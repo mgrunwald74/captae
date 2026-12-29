@@ -2,7 +2,7 @@
 //!
 //! - MPEG-TS（H.264 / HEVC 画面、ADTS 封装的 AAC 声音）：拆出每一帧。画面从 Annex B（起始码）改成带长度的格式，
 //!   参数集（SPS / PPS / VPS）放进 avcC / hvcC；声音去掉 ADTS 头、生成 AudioSpecificConfig（和 ffmpeg 的 `aac_adtstoasc` 一样）
-//! - fMP4（带 EXT-X-MAP 初始化分片的）：读 moov 和每个 moof 里的样本表，样本原样搬过去，sample entry（avc1 / mp4a……）原样用
+//! - MP4：fMP4（带 EXT-X-MAP 初始化分片的）读每个 moof 里的样本表，不分片的读 moov 里的；样本原样搬过去，sample entry（avc1 / mp4a……）原样用
 //! - 画面和单独一路声音（EXT-X-MEDIA）合进同一个 MP4，两路各自的起点用 edit list 对齐（ffmpeg `-c copy` 也是这样做的）
 //!
 //! 输出是普通（不分片）的 MP4，moov 在前（和 `-movflags +faststart` 一样），不重新编码。
@@ -1008,6 +1008,66 @@ const MAX_SAMPLES: usize = 8_000_000;
 /// 索引（moov、一个 moof）最多多大：真的只有几十 KB 到几 MB
 const MAX_INDEX: u64 = 64 << 20;
 
+/// 普通（不分片）的 MP4：样本都记在 moov 的样本表里（stts、ctts、stsz、stsc、stco / co64、stss）。
+/// 分片的那种这几张表是空的，样本在后面的 moof 里（`parse_moof`）
+fn parse_stbl(moov: &[u8], file_len: u64, tracks: &mut [FTrack]) -> Result<()> {
+    let broken = || anyhow!(tr!("下载到的分片不完整，封装不了"));
+    for (t, _, trak) in children(moov) {
+        let (Some(tkhd), Some(stbl)) = (child(trak, b"tkhd").filter(|b| &t == b"trak" && b.len() >= 84), path(trak, &[b"mdia", b"minf", b"stbl"])) else { continue };
+        let id = if tkhd[0] == 1 { be32(tkhd, 20) } else { be32(tkhd, 12) };
+        let Some(tr) = tracks.iter_mut().find(|x| x.id == id) else { continue };
+        let Some(stsz) = child(stbl, b"stsz").filter(|b| b.len() >= 12) else { continue };
+        let (same, count) = (be32(stsz, 4), be32(stsz, 8) as usize);
+        if count == 0 {
+            continue;
+        }
+        // 「4 字节标志 + 4 字节条数 + 每条 n 个 u32」这种表，条数按实际长度截
+        let rows = |typ: &[u8; 4], n: usize| -> Option<Vec<&[u8]>> { child(stbl, typ).filter(|b| b.len() >= 8).map(|b| b[8..].chunks_exact(n * 4).take(be32(b, 4) as usize).collect()) };
+        let chunks: Vec<u64> = match rows(b"stco", 1) {
+            Some(v) => v.iter().map(|r| be32(r, 0) as u64).collect(),
+            None => rows(b"co64", 2).unwrap_or_default().iter().map(|r| be64(r, 0)).collect(),
+        };
+        if count > MAX_SAMPLES || (same == 0 && stsz.len() < 12 + count * 4) {
+            return Err(broken());
+        }
+        let stsc = rows(b"stsc", 3).unwrap_or_default();
+        let sync: Option<std::collections::HashSet<u32>> = rows(b"stss", 1).map(|v| v.iter().map(|r| be32(r, 0)).collect());
+        // 时长、显示偏移都是「连着几个样本一样」的写法，摊开成每个样本一个
+        let spread = |v: Vec<&[u8]>| v.into_iter().flat_map(|r| std::iter::repeat_n(be32(r, 4), be32(r, 0) as usize)).take(count).collect::<Vec<u32>>();
+        let durs = spread(rows(b"stts", 2).unwrap_or_default());
+        let ctos = spread(rows(b"ctts", 2).unwrap_or_default());
+        let mut row = 0;
+        let mut dts = 0i64;
+        'all: for (c, start) in chunks.iter().enumerate() {
+            while stsc.get(row + 1).is_some_and(|r| be32(r, 0) as usize <= c + 1) {
+                row += 1;
+            }
+            let mut off = *start;
+            for _ in 0..stsc.get(row).map_or(0, |r| be32(r, 4)) {
+                let n = tr.samples.len();
+                if n == count {
+                    break 'all;
+                }
+                let size = if same != 0 { same } else { be32(stsz, 12 + n * 4) };
+                let dur = durs.get(n).copied().unwrap_or(0);
+                tr.bytes += size as u64;
+                if tr.bytes > file_len {
+                    return Err(broken());
+                }
+                let sync = !tr.video || sync.as_ref().is_none_or(|s| s.contains(&(n as u32 + 1)));
+                tr.samples.push(Sample { dts, dur, cto: ctos.get(n).copied().unwrap_or(0) as i32, size, sync, off });
+                dts += dur as i64;
+                off = off.wrapping_add(size as u64);
+            }
+        }
+        if tr.samples.len() != count {
+            return Err(broken());
+        }
+        tr.next = dts;
+    }
+    Ok(())
+}
+
 /// `file_len`：整个文件多大。样本不会重叠，一路的样本加起来超过它、个数多得不正常的，就是坏的分片
 fn parse_moof(moof: &[u8], moof_at: u64, file_len: u64, tracks: &mut [FTrack]) -> Result<()> {
     for (t, _, traf) in children(moof) {
@@ -1106,6 +1166,7 @@ fn demux_fmp4(p: &Path, want_video: bool, want_audio: bool) -> Result<Vec<Track>
                 // 每个分片前都可能重复一份初始化分片（拼接时只写了一次，这里也只认第一份）
                 if tracks.is_empty() {
                     tracks = parse_moov(&body)?;
+                    parse_stbl(&body, len, &mut tracks)?;
                 }
             } else {
                 parse_moof(&body, pos, len, &mut tracks)?;
@@ -1919,6 +1980,32 @@ mod tests {
         assert!(ffmpeg(&["-i", parts[0].to_str().unwrap(), "-i", parts[1].to_str().unwrap(), "-map", "0:v", "-map", "1:a", "-c", "copy", reference.to_str().unwrap()]));
         let want = starts(&parts[0])[0].2 - starts(&parts[1])[0].2;
         same_tracks(&out, &reference, want);
+    }
+
+    /// 不分片的画面、声音各一个文件（moov 在前、在后都有），顺序不管：合好和 ffmpeg 合的一样
+    #[test]
+    fn plain_mp4_parts() {
+        if !have("ffmpeg") || !have("ffprobe") {
+            return;
+        }
+        let d = tempfile::tempdir().unwrap();
+        let s = |n: &str| d.path().join(n).display().to_string();
+        let (v, a) = (s("v.mp4"), s("a.m4a"));
+        assert!(ffmpeg(&[&SRC[..], &["-map", "0:v", "-c:v", "libx264", "-bf", "2", "-g", "25", &v]].concat()));
+        assert!(ffmpeg(&[&SRC[..], &["-map", "1:a", "-c:a", "aac", "-movflags", "+faststart", &a]].concat()));
+        let reference = d.path().join("ref.mp4");
+        assert!(ffmpeg(&["-i", &v, "-i", &a, "-map", "0:v", "-map", "1:a", "-c", "copy", reference.to_str().unwrap()]));
+        let want = starts(Path::new(&v))[0].2 - starts(Path::new(&a))[0].2;
+        for (i, parts) in [[&v, &a], [&a, &v]].into_iter().enumerate() {
+            let out = d.path().join(format!("out{i}.mp4"));
+            let parts: Vec<PathBuf> = parts.iter().map(PathBuf::from).collect();
+            let r = join_with(&parts, &out, &d.path().join("work"), &mut |_| {}, &AtomicBool::new(false)).unwrap();
+            assert!(r.video && r.audio && decodes(&out));
+            same_tracks(&out, &reference, want);
+        }
+        // 两个都是画面：少了声音，不当成合好了
+        let e = join_with(&[PathBuf::from(&v), PathBuf::from(&v)], &d.path().join("x.mp4"), &d.path().join("work"), &mut |_| {}, &AtomicBool::new(false));
+        assert!(e.is_err() && !d.path().join("x.mp4").exists());
     }
 
     /// 认不得的编码（MP3 进 TS）说清楚

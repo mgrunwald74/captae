@@ -449,7 +449,11 @@ impl Toolbox {
 
     /// 用指定位置的 ffmpeg（`working_ffmpeg` 挑出来的那一份），环境和平时一样
     pub fn ffmpeg_at(&self, exe: &Path) -> Command {
-        self.prepare(Command::new(exe), Tool::Ffmpeg)
+        let mut c = self.prepare(Command::new(exe), Tool::Ffmpeg);
+        for (k, v) in self.runner.env() {
+            c.env(k, v);
+        }
+        c
     }
 
     /// 真的运行得了的 ffmpeg，和平时该用的那一份为什么不行（行就是 None）。
