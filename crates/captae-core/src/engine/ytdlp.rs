@@ -1252,10 +1252,40 @@ pub async fn download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &
         }
         r => r?,
     };
+    // 抖音 1080p 的声音是 HE-AAC v2，不少播放器、剪辑软件放不出来：放进保存位置之前换成普通 AAC。选了「保持原格式」的不动；
+    // 换不成照样留原来的文件，不算下载失败
+    if !out.reused && !snap.live && !snap.req.format.as_deref().is_some_and(|f| f == "保持原格式") {
+        plain_audio(ctx, &out.path).await?;
+    }
     out.path = place(&done_dir(&tmp), out_dir, &out.path, id.as_deref()).await?;
     let _ = tokio::fs::remove_dir_all(&tmp).await;
     let _ = tokio::fs::remove_dir(out_dir.join(".captae-tmp")).await;
     Ok(out)
+}
+
+/// 声音是 HE-AAC v2 的换成普通 AAC（[`crate::ffmpeg::plain_aac`]），进度写在 `merge` 里。只有 Captae 正在退出时才报错
+async fn plain_audio(ctx: &Ctx, path: &Path) -> Result<()> {
+    let h = ctx.h.clone();
+    let mut said = false;
+    let on = move |p: f64| {
+        h.update(|j| {
+            if !said {
+                j.phase = crate::model::Phase::Post;
+                j.speed = 0.0;
+                j.log(tr!("声音是 HE-AAC v2，有的播放器放不出来，正在转成普通 AAC（画面不动）"));
+            }
+            j.merge = p * 100.0;
+        });
+        said = true;
+    };
+    match crate::ffmpeg::plain_aac(&ctx.tools, path, on).await {
+        Ok(_) => Ok(()),
+        Err(e) if crate::tools::quitting() => Err(e),
+        Err(e) => {
+            tracing::warn!("声音没转成普通 AAC，留着原来的：{e:#}");
+            Ok(())
+        }
+    }
 }
 
 /// 存成 info.json 给下载用之前理一下。Giphy 的媒体地址看到浏览器式的 `Accept: text/html` 就回网页

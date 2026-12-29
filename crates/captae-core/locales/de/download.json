@@ -246,6 +246,7 @@
   "直播§YouTube 频道的标签页": "Live",
   "这个频道": "Dieser Kanal",
   "这个列表里没有视频": "In dieser Liste sind keine Videos",
+  "声音是 HE-AAC v2，有的播放器放不出来，正在转成普通 AAC（画面不动）": "Der Ton ist HE-AAC v2, das manche Player nicht abspielen können. Er wird in normales AAC konvertiert (das Bild bleibt unverändert)",
   "这个视频的格式装不进 MP4，先按原格式下完，再转成 MP4": "Das Format dieses Videos passt nicht in MP4. Es wird zuerst im Originalformat heruntergeladen und dann in MP4 konvertiert",
   "yt-dlp 没有按时收尾，直接结束它，录到的部分由 Captae 整理": "yt-dlp wurde nicht rechtzeitig fertig. Es wird beendet, und Captae bereitet das Aufgenommene auf",
   "这个视频没有无水印的版本，下载的是带水印的": "Von diesem Video gibt es keine Version ohne Wasserzeichen. Die Version mit Wasserzeichen wird heruntergeladen",

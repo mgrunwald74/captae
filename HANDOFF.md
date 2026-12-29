@@ -848,6 +848,13 @@ Linux r1 做完了：U8、V2、V4 没过，S1 做不了，其余必测都过（K
 Windows 用策略 `HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments` 打开调试端口，Playwright 连上去以后要 `page.emulateMedia({ colorScheme: null })`，不然一直是浅色；
 macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和附带程序取自上一版的 dmg，系统外观用私有框架 SkyLight 切。
 
+## 抖音 1080p 没声音（2026-12-29，1.1.0 之后，分支 `claude/project-thread-i09lhr`）
+
+- 微信群里有人说抖音 1080p 下来没声音，用格式工厂转一下就有了（没说系统、版本和播放器）。查到两件事，都改了，做法见 DESIGN 4.8：
+  1080p 的声音是 HE-AAC v2，下完转成普通 AAC；一分半以上的视频里混着只有画面的格式，原来都标成带声音。
+- 用一条真视频（1 分 49 秒，1080×1920）下过：改之前存下来是 HE-AAC v2，改之后是普通 AAC，画面的数据一个字节没变；只留分开的那份时也合得出声音。详情是从浏览器里取的，经本机的假服务喂给命令行。
+- 插件：抖音海外的视频域名 `zjcdn.com` 也算分段的，不再把只有画面的那一份列出来。
+
 ## 目录
 
 ```
