@@ -91,7 +91,7 @@ export function useLibrary(f: Filters) {
       r.items.forEach(remember);
       setSt((s) => {
         const items = reset ? r.items : s.items.concat(r.items.filter((a) => !s.items.some((b) => b.id === a.id)));
-        return { items, total: r.total, all: r.all, sites: r.sites, tags: r.tags, loaded: true, resetting: false, done: items.length >= r.total || !r.items.length };
+        return { items, total: r.total, all: r.all, sites: r.sites, tags: r.tags, loaded: true, resetting: false, done: items.length >= r.total || (!reset && items.length === s.items.length) || !r.items.length };
       });
     } catch (e) {
       if (my === gen.current) {

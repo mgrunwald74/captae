@@ -357,12 +357,13 @@ pub(crate) fn is_gone(p: &Path) -> std::io::Result<bool> {
     }
 }
 
-/// 一次「文件不在了的」查出来的全部编号，按列表的顺序
+/// 一次「文件不在了的」查出来的全部素材（编号、文件位置），按列表的顺序
 struct Gone {
     /// 查的时候的筛选条件（不含分页）
     key: String,
+    /// 开始查的时候
     at: std::time::Instant,
-    ids: Vec<i64>,
+    rows: Vec<(i64, PathBuf)>,
 }
 
 /// 查过这么久以后再往后翻，就重新看一遍盘
@@ -869,19 +870,26 @@ impl Library {
     fn query_missing(&self, db: std::sync::MutexGuard<'_, Connection>, sql: &str, args: &[Box<dyn rusqlite::ToSql>], q: &Query) -> Result<(Vec<Asset>, u64)> {
         let key = serde_json::to_string(&Query { limit: None, offset: None, ..q.clone() })?;
         let from = q.offset.unwrap_or(0) as usize;
-        let page = |db: &Connection, ids: &[i64]| -> Result<Vec<Asset>> {
-            let mut st = db.prepare_cached("SELECT * FROM assets WHERE id = ?1")?;
+        let page = |db: &Connection, rows: &[(i64, PathBuf)]| -> Result<Vec<Asset>> {
+            // 位置也要对得上：编号会重用，查完以后去掉了一条、又新下了一个，新的可能正好拿到这个编号
+            let mut st = db.prepare_cached("SELECT * FROM assets WHERE id = ?1 AND path = ?2")?;
+            let limit = q.limit.unwrap_or(200).min(1000) as usize;
             let mut page = vec![];
-            for id in ids.iter().skip(from).take(q.limit.unwrap_or(200).min(1000) as usize) {
-                page.extend(st.query_row([id], |r| Self::row(db, r)).optional()?);
+            // 查完以后又从素材库里去掉了的跳过，往后接着取满这一页：只有后面真没有了才会是空页（界面读到空页就停）
+            for (id, path) in rows.iter().skip(from) {
+                if page.len() == limit {
+                    break;
+                }
+                page.extend(st.query_row(params![id, path.to_string_lossy()], |r| Self::row(db, r)).optional()?);
             }
             Ok(page)
         };
         if from > 0 {
             if let Some(g) = self.gone.lock().unwrap().as_ref().filter(|g| g.key == key && g.at.elapsed() < GONE_FRESH) {
-                return Ok((page(&db, &g.ids)?, g.ids.len() as u64));
+                return Ok((page(&db, &g.rows)?, g.rows.len() as u64));
             }
         }
+        let at = std::time::Instant::now();
         let all: Vec<(i64, PathBuf)> = {
             let mut st = db.prepare(&format!("SELECT a.id, a.path{sql} ORDER BY a.created_at DESC"))?;
             let rows = st.query_map(rusqlite::params_from_iter(args.iter().map(|b| b.as_ref())), |r| Ok((r.get(0)?, PathBuf::from(r.get::<_, String>(1)?))))?;
@@ -891,9 +899,12 @@ impl Library {
         let mut gone: Vec<(i64, PathBuf)> = all.into_iter().filter(|(_, p)| is_gone(p).unwrap_or(false)).collect();
         let db = self.db.lock().unwrap();
         gone.retain(|(_, p)| !crate::storage::in_object_store(&db, p));
-        let ids: Vec<i64> = gone.into_iter().map(|(id, _)| id).collect();
-        let out = (page(&db, &ids)?, ids.len() as u64);
-        *self.gone.lock().unwrap() = Some(Gone { key, at: std::time::Instant::now(), ids });
+        let out = (page(&db, &gone)?, gone.len() as u64);
+        // 同样条件的两次同时在查：留开始得晚的那一次，慢的旧结果不盖掉新的
+        let mut kept = self.gone.lock().unwrap();
+        if !kept.as_ref().is_some_and(|g| g.key == key && g.at > at) {
+            *kept = Some(Gone { key, at, rows: gone });
+        }
         Ok(out)
     }
 
@@ -1535,6 +1546,21 @@ mod tests {
         assert_eq!(l.query(&Query { missing: true, kind: Some("video".into()), offset: Some(1), ..Default::default() }).unwrap().1, 2);
         assert_eq!(gone(60, 0).1, 3, "文件没了马上就算");
         assert_eq!(gone(1, 2).0.len(), 1);
+        // 翻页中途有一条从素材库里去掉了：跳过它，不给空页
+        let v = gone(60, 0).0;
+        l.remove(v[1].id).unwrap();
+        assert_eq!(gone(1, 1).0[0].id, v[2].id);
+        // 查完以后去掉了一条、新下的正好拿到它的编号：不把新的当成不在了的
+        let l = lib();
+        let last = l.query(&Query::default()).unwrap().0.iter().map(|a| a.id).max().unwrap();
+        // 让它排在最后（新的在前），翻页才翻得到它
+        l.db.lock().unwrap().execute("UPDATE assets SET created_at = 1 WHERE id = ?1", [last]).unwrap();
+        let gone = |offset| l.query(&Query { missing: true, limit: Some(2), offset: Some(offset), ..Default::default() }).unwrap().0;
+        gone(0);
+        assert_eq!(gone(2).iter().map(|a| a.id).collect::<Vec<_>>(), [last]);
+        l.remove(last).unwrap();
+        assert_eq!(l.add(&NewAsset { kind: "video".into(), title: "新的".into(), path: "/m/new.mp4".into(), ..Default::default() }).unwrap(), last, "编号重用了");
+        assert!(gone(2).is_empty());
     }
     #[test]
     fn cache_and_remove() {
