@@ -1252,7 +1252,7 @@ pub async fn download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &
         }
         r => r?,
     };
-    // 抖音 1080p 的声音是 HE-AAC v2，不少播放器、剪辑软件放不出来：放进保存位置之前换成普通 AAC。选了「保持原格式」的不动；
+    // 抖音 1080p 的声音是 HE-AAC v2，有的播放器、剪辑软件可能放不出来：放进保存位置之前换成普通 AAC。选了「保持原格式」的不动；
     // 换不成照样留原来的文件，不算下载失败
     if !out.reused && !snap.live && !snap.req.format.as_deref().is_some_and(|f| f == "保持原格式") {
         plain_audio(ctx, &out.path).await?;
@@ -1272,7 +1272,7 @@ async fn plain_audio(ctx: &Ctx, path: &Path) -> Result<()> {
             if !said {
                 j.phase = crate::model::Phase::Post;
                 j.speed = 0.0;
-                j.log(tr!("声音是 HE-AAC v2，有的播放器放不出来，正在转成普通 AAC（画面不动）"));
+                j.log(tr!("声音是 HE-AAC v2，有的播放器可能放不出来，正在转成普通 AAC（画面不动）"));
             }
             j.merge = p * 100.0;
         });

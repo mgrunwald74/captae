@@ -634,7 +634,7 @@ fn mp4_copyable_video(v: &str) -> bool {
     matches!(v, "h264" | "hevc" | "av1" | "vp9" | "mpeg4")
 }
 
-/// 声音是 HE-AAC v2（抖音 1080p 那几档都是，720p 的是普通 AAC）：文件里有声音，但不少播放器、剪辑软件放不出来，
+/// 声音是 HE-AAC v2（抖音 1080p 多半是，720p 的是普通 AAC）：文件里有声音，但有的播放器、剪辑软件可能放不出来，
 /// 要转成普通的 AAC（LC）
 pub fn needs_plain_aac(info: &Probe) -> bool {
     info.acodec.as_deref() == Some("aac") && info.aprofile.as_deref() == Some("HE-AACv2")

@@ -246,7 +246,7 @@
   "直播§YouTube 频道的标签页": "En direct",
   "这个频道": "Cette chaîne",
   "这个列表里没有视频": "Cette liste ne contient aucune vidéo",
-  "声音是 HE-AAC v2，有的播放器放不出来，正在转成普通 AAC（画面不动）": "Le son est en HE-AAC v2, que certains lecteurs ne lisent pas. Conversion en AAC standard (l’image n’est pas modifiée)",
+  "声音是 HE-AAC v2，有的播放器可能放不出来，正在转成普通 AAC（画面不动）": "Le son est en HE-AAC v2, que certains lecteurs pourraient ne pas lire. Conversion en AAC standard (l’image n’est pas modifiée)",
   "这个视频的格式装不进 MP4，先按原格式下完，再转成 MP4": "Le format de cette vidéo n’est pas compatible avec MP4. Téléchargement dans le format d’origine, puis conversion en MP4",
   "yt-dlp 没有按时收尾，直接结束它，录到的部分由 Captae 整理": "yt-dlp ne s’est pas arrêté à temps. Il est interrompu, et Captae finalise la partie enregistrée",
   "这个视频没有无水印的版本，下载的是带水印的": "Cette vidéo n’existe pas sans filigrane, c’est la version avec filigrane qui est téléchargée",
