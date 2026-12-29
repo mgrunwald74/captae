@@ -53,9 +53,13 @@ export function useMarquee(col: RefObject<HTMLElement | null>, grid: RefObject<H
       let raf = 0;
       let last = "";
       let rects: Rect[] = [];
+      // 拖着的时候网格里的卡片换了（滚着读进下一页、素材库刷新）：下一帧再量一次
+      let moved = false;
+      const watch = new MutationObserver(() => (moved = true));
 
-      /** 卡片的位置（按滚动内容算）。滚着滚着会读进下一页，张数变了再量一次 */
+      /** 卡片的位置（按滚动内容算）。卡片换了要再量，见 watch */
       const measure = () => {
+        moved = false;
         const v = host.getBoundingClientRect();
         const dx = host.scrollLeft - v.left;
         const dy = host.scrollTop - v.top;
@@ -72,7 +76,7 @@ export function useMarquee(col: RefObject<HTMLElement | null>, grid: RefObject<H
         const down = cy - (v.bottom - EDGE);
         if (up > 0) host.scrollTop -= Math.ceil((Math.min(up, EDGE) / EDGE) * SPEED);
         else if (down > 0) host.scrollTop += Math.ceil((Math.min(down, EDGE) / EDGE) * SPEED);
-        if (rects.length !== g.childElementCount) measure();
+        if (moved) measure();
         // 框不伸到这一栏外面，不然会把滚动的内容撑大
         const x = Math.max(0, Math.min(host.clientWidth, cx - v.left)) + host.scrollLeft;
         const y = Math.max(0, Math.min(host.clientHeight, cy - v.top)) + host.scrollTop;
@@ -99,6 +103,7 @@ export function useMarquee(col: RefObject<HTMLElement | null>, grid: RefObject<H
         getSelection()?.removeAllRanges();
         host.setAttribute("data-marquee", "");
         if (box.current) box.current.hidden = false;
+        watch.observe(g, { childList: true });
         measure();
         frame();
       };
@@ -107,6 +112,7 @@ export function useMarquee(col: RefObject<HTMLElement | null>, grid: RefObject<H
       const end = () => {
         stop.current = null;
         cancelAnimationFrame(raf);
+        watch.disconnect();
         removeEventListener("pointermove", move);
         removeEventListener("pointerup", up);
         removeEventListener("pointercancel", end);
@@ -116,16 +122,17 @@ export function useMarquee(col: RefObject<HTMLElement | null>, grid: RefObject<H
         host.removeAttribute("data-marquee");
         if (box.current) box.current.hidden = true;
       };
+      /** 松手会再来一次 click，落在卡片上就把刚框上的又点掉了：松手时拦住这一次 */
+      const noClick = () => {
+        const eat = (ev: Event) => {
+          ev.stopPropagation();
+          ev.preventDefault();
+        };
+        addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => removeEventListener("click", eat, true), 0);
+      };
       const up = () => {
-        if (on) {
-          // 松手会再来一次 click，落在卡片上就把刚框上的又点掉了
-          const eat = (ev: Event) => {
-            ev.stopPropagation();
-            ev.preventDefault();
-          };
-          addEventListener("click", eat, { capture: true, once: true });
-          setTimeout(() => removeEventListener("click", eat, true), 0);
-        }
+        if (on) noClick();
         end();
       };
       const key = (ev: KeyboardEvent) => {
@@ -135,6 +142,8 @@ export function useMarquee(col: RefObject<HTMLElement | null>, grid: RefObject<H
         ev.stopImmediatePropagation();
         live.current.setPicked(before);
         end();
+        // 鼠标还按着，等松手那一下
+        addEventListener("pointerup", noClick, { once: true });
       };
       addEventListener("pointermove", move);
       addEventListener("pointerup", up);

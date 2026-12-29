@@ -580,8 +580,8 @@
   },
   "它们的文件已经不在原来的地方了，这里只去掉素材库里的记录，不会删任何文件。几秒内可以撤销。文件在外置硬盘或网络盘上的，先不要移除，把盘接上就又能用了。": "Leurs fichiers ne sont plus à leur place. Seules les entrées de la Bibliothèque sont retirées, aucun fichier n'est supprimé. Vous pouvez annuler pendant quelques secondes. Si les fichiers sont sur un disque externe ou réseau, ne les retirez pas : connectez-le et ils fonctionneront à nouveau.",
   "有{n}项的文件又找到了，留着没动": {
-    "one": "Le fichier de {n} élément a été retrouvé, il a été conservé",
-    "other": "Les fichiers de {n} éléments ont été retrouvés, ils ont été conservés"
+    "one": "Le fichier de {n} élément a été retrouvé, l'élément a été conservé",
+    "other": "Les fichiers de {n} éléments ont été retrouvés, ces éléments ont été conservés"
   },
   "有{n}项没有移除": {
     "one": "Impossible de retirer {n} élément",

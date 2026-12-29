@@ -175,15 +175,17 @@ export function Library() {
   }, [picked, items]);
   /** 素材 → 多选的第几个（1 开始） */
   const pickNo = useMemo(() => new Map(picked.map((id, i) => [id, i + 1])), [picked]);
-  /** 符合筛选条件的全都选上了 */
-  const allPicked = lib.loaded && items.length > 0 && picked.length >= total && items.every((a) => pickNo.has(a.id));
+  /** 「全选」已经把没读到的几页也选上了，是按这份筛选条件选的 */
+  const [allOf, setAllOf] = useState<Filters | null>(null);
+  /** 符合筛选条件的全都选上了。还有没读到的页时光看张数不行：换过筛选的话，选中的里有不符合现在条件的 */
+  const allPicked = lib.loaded && !lib.resetting && items.length > 0 && items.every((a) => pickNo.has(a.id)) && (lib.done || (allOf === filters && picked.length >= total));
 
   // 主区 900px 以上才把详情放在右边一列（和下载页同一个分界）；窄了改成点开才出来的浮卡
   const wide = useWideEnough(mainRef, 900, [], () => innerWidth - 16 - (innerWidth <= 760 || getPref("sideOff", false) ? 0 : 244) >= 900);
 
   // 回调里要拿到最新的列表和状态，又不想每次都换函数（卡片是 memo 的）
-  const live = useRef({ items, selected, selecting, picked, pickedAssets, wide, filters, done: lib.done });
-  live.current = { items, selected, selecting, picked, pickedAssets, wide, filters, done: lib.done };
+  const live = useRef({ items, selected, selecting, picked, pickedAssets, wide, filters, done: lib.done, resetting: lib.resetting });
+  live.current = { items, selected, selecting, picked, pickedAssets, wide, filters, done: lib.done, resetting: lib.resetting };
 
   /* ---------------- 选中 ---------------- */
 
@@ -327,15 +329,22 @@ export function Library() {
   }, []);
 
   const onPick = useCallback((a: Asset) => togglePick(a.id), [togglePick]);
-  /** 全选：符合筛选条件的全部，不只是已经读到的几页。读到的马上选上，后面几页读回来再加（这期间又点过别的就不加了） */
+  /** 全选：符合筛选条件的全部，不只是已经读到的几页。读到的马上选上，后面几页读回来再加（这期间又点过别的、换了筛选就不加了）。
+   *  刚换了筛选、新的还没回来时，网格里还是上一次的，不拿来选，等新的回来一起选 */
   const pickAll = useCallback((kbd = false) => {
     const L = live.current;
-    const first = L.items.map((a) => a.id);
+    const first = L.resetting ? L.picked : L.items.map((a) => a.id);
     setKbdPick(kbd);
     setPicked(first);
-    if (L.done) return;
+    setAllOf(null);
+    if (L.done && !L.resetting) return;
     allMatching(L.filters).then(
-      (all) => setPicked((P) => (P === first ? all.map((a) => a.id) : P)),
+      (all) => {
+        // 这期间改了选中的、换了筛选：不加了
+        if (live.current.picked !== first || live.current.filters !== L.filters) return;
+        setPicked(all.map((a) => a.id));
+        setAllOf(L.filters);
+      },
       (e) => notify(t("素材库没有读出来"), errText(e)),
     );
   }, []);
@@ -547,7 +556,7 @@ export function Library() {
   /** 一次清掉现在筛出来的全部失效素材：先确认 */
   const clearGone = () => {
     allMatching(filters).then(
-      (L) => L.length && setTrashingMany(L),
+      (L) => L.length && live.current.filters === filters && setTrashingMany(L),
       (e) => notify(t("素材库没有读出来"), errText(e)),
     );
   };

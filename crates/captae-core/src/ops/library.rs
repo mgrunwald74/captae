@@ -65,6 +65,7 @@ pub struct RemovedMissing {
 
 /// `library_remove_missing`：把文件已经不在了的一批从素材库里去掉，任何文件都不碰。
 /// 每条去掉之前再看一眼：文件又回来了的（外置盘刚接上）留着不去——用户确认的是「清掉失效的」，不是删还在的素材。
+/// 看不了在不在的（没有权限、网络盘报错）也留着，报在 failed 里。
 /// 已经不在素材库里的算去掉了。最后只发一个 library 事件（几百条时界面只重读一次）
 pub fn remove_missing(core: &Core, ids: &[i64]) -> RemovedMissing {
     let mut r = RemovedMissing::default();
@@ -72,11 +73,12 @@ pub fn remove_missing(core: &Core, ids: &[i64]) -> RemovedMissing {
         match core.lib.get(id) {
             Ok(None) => r.done.push(id),
             Ok(Some(a)) if a.exists => r.back.push(id),
-            Ok(Some(a)) => match core.lib.remove(id) {
-                Ok(()) => {
+            Ok(Some(a)) => match crate::library::is_gone(&a.path).map_err(anyhow::Error::from).and_then(|gone| if gone { core.lib.remove(id).map(|_| true) } else { Ok(false) }) {
+                Ok(true) => {
                     drop_thumb(core, &a);
                     r.done.push(id);
                 }
+                Ok(false) => r.back.push(id),
                 Err(e) => r.failed.push(json!({"id": id, "err": e.to_string()})),
             },
             Err(e) => r.failed.push(json!({"id": id, "err": e.to_string()})),

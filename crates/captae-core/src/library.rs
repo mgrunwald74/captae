@@ -341,7 +341,32 @@ fn brief(v: &serde_json::Value) -> serde_json::Value {
 
 pub struct Library {
     db: Mutex<Connection>,
+    /// 最近一次查「文件不在了的」的结果，往后翻页接着用（见 `query_missing`）
+    gone: Mutex<Option<Gone>>,
 }
+
+/// 文件确实不在了。没有权限、网络盘报错这类「看不了」不算不在，原样报出来：要据此清掉记录，看不清的不能当成没了。
+/// （`Asset::exists` 是给界面显示用的，看不了也是 false）
+pub(crate) fn is_gone(p: &Path) -> std::io::Result<bool> {
+    use std::io::ErrorKind::{NotADirectory, NotFound};
+    match std::fs::metadata(p) {
+        Ok(_) => Ok(false),
+        // NotADirectory：上一级文件夹没了，同名的位置现在是个文件
+        Err(e) if matches!(e.kind(), NotFound | NotADirectory) => Ok(true),
+        Err(e) => Err(e),
+    }
+}
+
+/// 一次「文件不在了的」查出来的全部编号，按列表的顺序
+struct Gone {
+    /// 查的时候的筛选条件（不含分页）
+    key: String,
+    at: std::time::Instant,
+    ids: Vec<i64>,
+}
+
+/// 查过这么久以后再往后翻，就重新看一遍盘
+const GONE_FRESH: std::time::Duration = std::time::Duration::from_secs(60);
 
 /// 库正被别的进程用着时最多等多久
 const BUSY: std::time::Duration = std::time::Duration::from_secs(5);
@@ -368,7 +393,7 @@ impl Library {
         let db = Connection::open(path).with_context(|| crate::tr!("打开素材库失败：{path}", path = path.display()))?;
         db.busy_timeout(BUSY)?;
         Self::set_up(&db)?;
-        Ok(Library { db: Mutex::new(db) })
+        Ok(Library { db: Mutex::new(db), gone: Mutex::new(None) })
     }
 
     /// 建表、补列。新库切到 WAL 要独占一下，这时撞上别的进程，SQLite 当场报「database is locked」、不按 busy_timeout 等
@@ -389,7 +414,7 @@ impl Library {
         let db = Connection::open_in_memory()?;
         db.execute_batch(SCHEMA)?;
         Self::migrate(&db)?;
-        Ok(Library { db: Mutex::new(db) })
+        Ok(Library { db: Mutex::new(db), gone: Mutex::new(None) })
     }
 
     /// 后来加的列：没有就补上（9 月的第一版建的素材库、新建的素材库都走这里）。
@@ -839,23 +864,37 @@ impl Library {
     }
 
     /// `query` 的「只要文件已经不在了的」：别的条件照旧用 SQL 筛，再逐个看文件在不在，最后才分页（总数也是看完才知道）。
-    /// 看盘的时候不占着素材库的锁：几千条、又是机械盘或网络盘时要一会儿，别的读写不该跟着等
+    /// 看盘的时候不占着素材库的锁：几千条、又是机械盘或网络盘时要一会儿，别的读写不该跟着等。
+    /// 第一页每次都现查；往后翻的几页条件一样、又没隔多久，就用第一页查出来的，不为每一页把整库的文件再看一遍
     fn query_missing(&self, db: std::sync::MutexGuard<'_, Connection>, sql: &str, args: &[Box<dyn rusqlite::ToSql>], q: &Query) -> Result<(Vec<Asset>, u64)> {
+        let key = serde_json::to_string(&Query { limit: None, offset: None, ..q.clone() })?;
+        let from = q.offset.unwrap_or(0) as usize;
+        let page = |db: &Connection, ids: &[i64]| -> Result<Vec<Asset>> {
+            let mut st = db.prepare_cached("SELECT * FROM assets WHERE id = ?1")?;
+            let mut page = vec![];
+            for id in ids.iter().skip(from).take(q.limit.unwrap_or(200).min(1000) as usize) {
+                page.extend(st.query_row([id], |r| Self::row(db, r)).optional()?);
+            }
+            Ok(page)
+        };
+        if from > 0 {
+            if let Some(g) = self.gone.lock().unwrap().as_ref().filter(|g| g.key == key && g.at.elapsed() < GONE_FRESH) {
+                return Ok((page(&db, &g.ids)?, g.ids.len() as u64));
+            }
+        }
         let all: Vec<(i64, PathBuf)> = {
             let mut st = db.prepare(&format!("SELECT a.id, a.path{sql} ORDER BY a.created_at DESC"))?;
             let rows = st.query_map(rusqlite::params_from_iter(args.iter().map(|b| b.as_ref())), |r| Ok((r.get(0)?, PathBuf::from(r.get::<_, String>(1)?))))?;
             rows.collect::<rusqlite::Result<_>>()?
         };
         drop(db);
-        let mut gone: Vec<(i64, PathBuf)> = all.into_iter().filter(|(_, p)| !p.exists()).collect();
+        let mut gone: Vec<(i64, PathBuf)> = all.into_iter().filter(|(_, p)| is_gone(p).unwrap_or(false)).collect();
         let db = self.db.lock().unwrap();
         gone.retain(|(_, p)| !crate::storage::in_object_store(&db, p));
-        let mut st = db.prepare_cached("SELECT * FROM assets WHERE id = ?1")?;
-        let mut page = vec![];
-        for (id, _) in gone.iter().skip(q.offset.unwrap_or(0) as usize).take(q.limit.unwrap_or(200).min(1000) as usize) {
-            page.extend(st.query_row([id], |r| Self::row(&db, r)).optional()?);
-        }
-        Ok((page, gone.len() as u64))
+        let ids: Vec<i64> = gone.into_iter().map(|(id, _)| id).collect();
+        let out = (page(&db, &ids)?, ids.len() as u64);
+        *self.gone.lock().unwrap() = Some(Gone { key, at: std::time::Instant::now(), ids });
+        Ok(out)
     }
 
     /// 筛选条上的「来源」按钮
@@ -1489,8 +1528,13 @@ mod tests {
         assert_eq!(l.query(&Query { missing: true, kind: Some("audio".into()), ..Default::default() }).unwrap().1, 1);
         // 不加这个条件时照旧全都在
         assert_eq!(l.query(&Query::default()).unwrap().1, 3);
+        assert_eq!(gone(1, 0).1, 2);
         std::fs::remove_file(&here).unwrap();
+        // 往后翻用的是第一页查出来的那一份（不再看盘）；从头查、换了条件都现查
+        assert_eq!(gone(1, 1).1, 2);
+        assert_eq!(l.query(&Query { missing: true, kind: Some("video".into()), offset: Some(1), ..Default::default() }).unwrap().1, 2);
         assert_eq!(gone(60, 0).1, 3, "文件没了马上就算");
+        assert_eq!(gone(1, 2).0.len(), 1);
     }
     #[test]
     fn cache_and_remove() {

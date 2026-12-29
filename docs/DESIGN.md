@@ -613,8 +613,8 @@ AI 助手 `download` 的 `start` / `end` / `precise`（秒或「1:23」，错的
   「撤销」还点得到、点了什么都不发生（2026-12-18 Devin macOS 实测多选；单条从 0.x 起就这样，演示构建里复现，`work/release-1.0/undo/undo_late.py`）。
   **批量选和清掉失效的**（2026-12-29，用户反馈：文件移走以后留下一堆缩略图，只能一个一个点）：多选工具条上有「全选」（⌘A 同一件事），选的是符合筛选条件的全部，没读到的几页也算（`data.ts` 的 `allMatching`）；
   按住鼠标拖能框选（`library/marquee.ts`）：没在多选时从空白处开始，多选着时从卡片上也能开始、框到的加进已选的，拖到上下边自己滚，按 Esc 这次不算；触屏上拖是滚动，不框选。
-  筛选菜单有「只看文件不在了的」（`Query.missing`，在不在库里没有记，每次现查盘上，查的时候不占素材库的锁；桌面端的 `library_query` 因此改成在后台线程上跑），详情里「文件已经不在了」下面也有入口；筛出来以后能一次全部移除。
-  选中的全都是失效的时，工具条上的按钮变成「从素材库移除」，走 `library_remove_missing`：只去掉记录，去掉之前每条再看一眼，文件又回来了的（外置盘刚接上）留着。
+  筛选菜单有「只看文件不在了的」（`Query.missing`，在不在库里没有记，每次现查盘上，查的时候不占素材库的锁，往后翻页用第一页查出来的那一份、不再看一遍盘；桌面端的 `library_query` 因此改成在后台线程上跑），详情里「文件已经不在了」下面也有入口；筛出来以后能一次全部移除。
+  选中的全都是失效的时，工具条上的按钮变成「从素材库移除」，走 `library_remove_missing`：只去掉记录，去掉之前每条再看一眼，文件又回来了的（外置盘刚接上）留着，看不了在不在的（没有权限、网络盘报错）也留着。
   确认框和筛选后的说明都提醒外置硬盘、网络盘：盘没接上时上面的素材也算「不在了」。
 - 字幕：先用 yt-dlp 取网站字幕（包括自动字幕，去掉 YouTube 自动字幕的重复行），没有再用 faster-whisper 本地识别。可以导出 SRT、VTT、TXT，可以烧录（附带的 ffmpeg 带 libass；有中日韩文字时用 `force_style` 指定系统自带的字体，见下），
   可以翻译（走设置里的「AI 模型」，见 6.1，没填就不提供）。
@@ -2312,7 +2312,7 @@ Captae 更新带来了更新的 yt-dlp、而 yt-dlp 的自动更新关着（或�
   改设置、删素材、整理分类、订阅、转换这些手机都不能。
   手机也不能连 `/events`、不能取 `/files`：事件里有完整的设置和电脑上的路径，`captae-remote` 给手机的是筛过的事件、按素材编号取的文件。
 - 桌面端另外 60 条命令不在表里：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器、登录窗口、应用内更新、本机 MCP 配置、主窗口里的原生播放器、Mac 上的「音乐」，在服务器上没有意义。
-  `table.rs` 的 `ELSEWHERE` 逐条记着它们在网页版（第 3 阶段）换成什么。68 + 60 = 128，就是桌面端全部的 Tauri 命令（S3 归类时是 59 + 43 = 102，1.0 加了 `engine_parts`、只在桌面端有的 `open_licenses`，简单剪辑的 5 条（`edl_get`、`edl_set`、`task_export_edl`、`library_keyframes`、`library_frames_at`），和搜画面的 3 条（`library_frames_search`、`frame_index_status`、`frame_index_set`），和只在桌面端有的播放器 5 条 `player_*`：网页版用浏览器的 `<video>`；加入 Apple Music 的 6 条 `music_prepare`、`task_music_add`、`music_reveal`、`music_permission`、`music_open_privacy`、`pick_image_file`，和对歌词时间的组件 2 条 `music_pack_install`、`music_pack_remove`，都只在 macOS 注册，网页版没有 Apple Music，6.4；素材库多选以后一起移到废纸篓的 `library_trash_many`，issue #21，网页版的界面一条条调 `library_trash`；桌面端导入 cookies.txt 的 `login_import_cookies`，issue #17，网页版是上传），测试里核对这个数。
+  `table.rs` 的 `ELSEWHERE` 逐条记着它们在网页版（第 3 阶段）换成什么。69 + 60 = 129，就是桌面端全部的 Tauri 命令（S3 归类时是 59 + 43 = 102，1.0 加了 `engine_parts`、只在桌面端有的 `open_licenses`，简单剪辑的 5 条（`edl_get`、`edl_set`、`task_export_edl`、`library_keyframes`、`library_frames_at`），和搜画面的 3 条（`library_frames_search`、`frame_index_status`、`frame_index_set`），和只在桌面端有的播放器 5 条 `player_*`：网页版用浏览器的 `<video>`；加入 Apple Music 的 6 条 `music_prepare`、`task_music_add`、`music_reveal`、`music_permission`、`music_open_privacy`、`pick_image_file`，和对歌词时间的组件 2 条 `music_pack_install`、`music_pack_remove`，都只在 macOS 注册，网页版没有 Apple Music，6.4；素材库多选以后一起移到废纸篓的 `library_trash_many`，issue #21，网页版的界面一条条调 `library_trash`；桌面端导入 cookies.txt 的 `login_import_cookies`，issue #17，网页版是上传），测试里核对这个数。
 
 除了「能不能调」，有几条命令按入口多管一层参数（`guard.rs`）：
 
