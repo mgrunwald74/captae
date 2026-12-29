@@ -123,13 +123,17 @@ impl Formats {
 }
 
 /// 只有画面的格式（一分半以上的视频，抖音每档再给一份画面和声音分开的）：带声音的里有一样清晰或者更清晰的就不要。
-/// 剩下的（只有分开的那份才有的清晰度）留着，和单独的声音合在一起；一个都不剩时单独的声音也不要
+/// 剩下的（只有分开的那份才有的清晰度）留着，和单独的声音合在一起；一个都不剩时单独的声音也不要。
+/// 没有单独的声音可配、又有带声音的：只有画面的先去掉，不让它们参加码率的比较；码率低的 h265（[`drop_weak_h265`]）去掉以后再比清晰度，
+/// 不然被它们比下去的 1080p 就白丢了
 fn drop_silent(list: Vec<Value>) -> Vec<Value> {
     let is = |f: &Value, k: &str| f.get(k).and_then(Value::as_str) == Some("none");
     let side = |f: &Value| n(f, &["width"]).unwrap_or(0).min(n(f, &["height"]).unwrap_or(0));
-    let best = list.iter().filter(|f| !is(f, "vcodec") && !is(f, "acodec")).map(side).max();
-    let voiced = list.iter().any(|f| is(f, "vcodec"));
-    let list: Vec<Value> = list.into_iter().filter(|f| !is(f, "acodec") || best.map_or(true, |b| voiced && side(f) > b)).collect();
+    let muxed = |f: &Value| !is(f, "vcodec") && !is(f, "acodec");
+    let list: Vec<Value> = if list.iter().any(muxed) && !list.iter().any(|f| is(f, "vcodec")) { list.into_iter().filter(|f| !is(f, "acodec")).collect() } else { list };
+    let list = drop_weak_h265(list);
+    let best = list.iter().filter(|f| muxed(f)).map(side).max();
+    let list: Vec<Value> = list.into_iter().filter(|f| !is(f, "acodec") || best.map_or(true, |b| side(f) > b)).collect();
     let need = list.iter().any(|f| is(f, "acodec"));
     list.into_iter().filter(|f| need || !is(f, "vcodec")).collect()
 }
@@ -216,7 +220,7 @@ pub fn to_info(detail: &Value, page: &str) -> Result<Value, Failure> {
             t.add_audio(i, x);
         }
     }
-    let formats = drop_weak_h265(drop_silent(t.list));
+    let formats = drop_silent(t.list);
     if formats.is_empty() {
         return Err(errors::by_code(ErrorCode::NoMedia, page, format!("douyin page: no playable address in aweme detail: {page}")));
     }
@@ -359,8 +363,16 @@ mod tests {
         let v = to_info(&d, "https://www.douyin.com/video/1234567").unwrap();
         assert_eq!(v["formats"][2]["url"], "https://v5-dy-o.zjcdn.com/a/");
         // 没给单独的声音：不拿没声音的去顶更清晰的
-        d["aweme_detail"]["video"]["bit_rate_audio"] = json!(null);
+        let audio = d["aweme_detail"]["video"]["bit_rate_audio"].take();
         assert_eq!(ids(&d), ["normal_720_0 h264 aac"]);
+        // 只有画面的 h264 没声音可配：不能把带声音的 h265 比下去
+        let h265 = |mut f: Value| { f["is_h265"] = json!(1); f };
+        d["aweme_detail"]["video"]["bit_rate"] = json!([br("normal_1080_0", "dash", 1080, 1920, 1601), h265(br("adapt_720_0", "mp4", 720, 1280, 700))]);
+        assert_eq!(ids(&d), ["adapt_720_0 h265 aac"]);
+        // 低码率的 h265 4K 反正不要，不能拿它当理由丢掉分开的 1080p
+        d["aweme_detail"]["video"]["bit_rate_audio"] = audio;
+        d["aweme_detail"]["video"]["bit_rate"] = json!([h265(br("adapt_lowest_4_1", "mp4", 2160, 3840, 1000)), br("normal_1080_0", "dash", 1080, 1920, 1601), br("normal_720_0", "mp4", 720, 1280, 1724)]);
+        assert_eq!(ids(&d), ["normal_1080_0_dash h264 none", "normal_720_0 h264 aac", "audio_0 none aac"]);
     }
 
     #[test]

@@ -643,7 +643,7 @@ pub fn needs_plain_aac(info: &Probe) -> bool {
 /// 只把声音转成普通 AAC，画面照搬。单声道的核心加参数立体声解出来是双声道，192k 够用
 const PLAIN_AAC: [&str; 4] = ["-c:a", "aac", "-b:a", "192k"];
 
-/// 声音是 HE-AAC v2 的 MP4 / M4A / MOV：原地换成普通 AAC 的（画面一个字节不动）。不用换的回 false。
+/// 声音是 HE-AAC v2 的 MP4 / M4A / MOV：原地换成普通 AAC 的（画面、封面、内嵌的字幕照搬）。不用换的回 false。
 /// 先写到旁边的临时文件，写成了才换上；没成时原来的文件还在
 pub async fn plain_aac(tools: &Toolbox, path: &Path, on: impl FnMut(f64)) -> Result<bool> {
     let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
@@ -656,7 +656,7 @@ pub async fn plain_aac(tools: &Toolbox, path: &Path, on: impl FnMut(f64)) -> Res
     }
     let tmp = path.with_extension(format!("aac.{ext}"));
     let pre = vec!["-i".to_string(), path.display().to_string()];
-    let mut args: Vec<String> = ["-map", "0:v?", "-map", "0:a", "-c", "copy"].iter().chain(PLAIN_AAC.iter()).map(|s| s.to_string()).collect();
+    let mut args: Vec<String> = ["-map", "0:v?", "-map", "0:a", "-map", "0:s?", "-c", "copy"].iter().chain(PLAIN_AAC.iter()).map(|s| s.to_string()).collect();
     if info.vcodec.as_deref() == Some("hevc") {
         args.extend(["-tag:v:0".into(), "hvc1".into()]);
     }
@@ -1424,11 +1424,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let tools = Toolbox::default();
         let src = dir.path().join("v.mp4");
+        let srt = dir.path().join("s.srt");
+        std::fs::write(&srt, "1\n00:00:00,000 --> 00:00:00,900\nhi\n").unwrap();
         let make = |audio: &[&str], out: &Path| {
             let ok = std::process::Command::new("ffmpeg")
                 .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=d=1:size=320x180:rate=25", "-i"])
                 .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/he-aac-v2.m4a"))
-                .args(["-c:v", "mpeg4", "-c:a"])
+                .arg("-i")
+                .arg(&srt)
+                .args(["-map", "0", "-map", "1", "-map", "2", "-c:v", "mpeg4", "-c:s", "mov_text", "-c:a"])
                 .args(audio)
                 .arg(out)
                 .status()
@@ -1447,10 +1451,13 @@ mod tests {
         assert!(plain_aac(&tools, &src, |_| {}).await.unwrap());
         let after = probe(&tools, &src).await.unwrap();
         assert_eq!((after.vcodec.as_deref(), after.acodec.as_deref(), after.aprofile.as_deref()), (Some("mpeg4"), Some("aac"), Some("LC")), "{after:?}");
+        // 内嵌的字幕还在
+        let left = std::process::Command::new("ffmpeg").args(["-v", "error", "-i"]).arg(&src).args(["-map", "0:s:0", "-f", "srt", "-"]).output().unwrap();
+        assert!(String::from_utf8_lossy(&left.stdout).contains("hi"), "{left:?}");
         assert!((after.duration.unwrap() - before.duration.unwrap()).abs() < 0.2, "{after:?}");
         let mut names: Vec<String> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
         names.sort();
-        assert_eq!(names, ["v.mp4", "w.mp4"]);
+        assert_eq!(names, ["s.srt", "v.mp4", "w.mp4"]);
 
         let out = into_mp4(&tools, &again, |_| {}).await.unwrap();
         assert_eq!(probe(&tools, &out).await.unwrap().aprofile.as_deref(), Some("LC"));
