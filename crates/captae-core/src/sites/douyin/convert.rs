@@ -124,18 +124,19 @@ impl Formats {
 
 /// 只有画面的格式（一分半以上的视频，抖音每档再给一份画面和声音分开的）：带声音的里有一样清晰或者更清晰的就不要。
 /// 剩下的（只有分开的那份才有的清晰度）留着，和单独的声音合在一起；一个都不剩时单独的声音也不要。
-/// 没有单独的声音可配、又有带声音的：只有画面的先去掉，不让它们参加码率的比较；码率低的 h265（[`drop_weak_h265`]）去掉以后再比清晰度，
-/// 不然被它们比下去的 1080p 就白丢了
+/// 顺序有讲究：带声音的先自己去掉码率低的 h265（[`drop_weak_h265`]）再比清晰度，不然分开的 1080p 会被反正不要的 h265 4K 比下去；
+/// 只有画面的要等挑剩了才拿来比码率，反正不要的那些不能把带声音的 h265 比下去
 fn drop_silent(list: Vec<Value>) -> Vec<Value> {
     let is = |f: &Value, k: &str| f.get(k).and_then(Value::as_str) == Some("none");
     let side = |f: &Value| n(f, &["width"]).unwrap_or(0).min(n(f, &["height"]).unwrap_or(0));
-    let muxed = |f: &Value| !is(f, "vcodec") && !is(f, "acodec");
-    let list: Vec<Value> = if list.iter().any(muxed) && !list.iter().any(|f| is(f, "vcodec")) { list.into_iter().filter(|f| !is(f, "acodec")).collect() } else { list };
-    let list = drop_weak_h265(list);
-    let best = list.iter().filter(|f| muxed(f)).map(side).max();
-    let list: Vec<Value> = list.into_iter().filter(|f| !is(f, "acodec") || best.map_or(true, |b| side(f) > b)).collect();
-    let need = list.iter().any(|f| is(f, "acodec"));
-    list.into_iter().filter(|f| need || !is(f, "vcodec")).collect()
+    let (mut out, rest): (Vec<Value>, Vec<Value>) = list.into_iter().partition(|f| is(f, "acodec"));
+    let rest = drop_weak_h265(rest);
+    let best = rest.iter().filter(|f| !is(f, "vcodec")).map(side).max();
+    let voiced = rest.iter().any(|f| is(f, "vcodec"));
+    out.retain(|f| best.map_or(true, |b| voiced && side(f) > b));
+    let need = !out.is_empty();
+    out.extend(rest.into_iter().filter(|f| need || !is(f, "vcodec")));
+    drop_weak_h265(out)
 }
 
 /// 去掉码率比最好的 h264 还低的 h265。抖音给的 2160p、1440p 多半是低码率的 h265（`adapt_lowest_4_1`：4K 只有 2.4 Mbps，
@@ -369,8 +370,11 @@ mod tests {
         let h265 = |mut f: Value| { f["is_h265"] = json!(1); f };
         d["aweme_detail"]["video"]["bit_rate"] = json!([br("normal_1080_0", "dash", 1080, 1920, 1601), h265(br("adapt_720_0", "mp4", 720, 1280, 700))]);
         assert_eq!(ids(&d), ["adapt_720_0 h265 aac"]);
-        // 低码率的 h265 4K 反正不要，不能拿它当理由丢掉分开的 1080p
+        // 有声音可配、但反正不要的（带声音的一样清晰）：也不能把码率比带声音的 h264 高的 h265 比下去
         d["aweme_detail"]["video"]["bit_rate_audio"] = audio;
+        d["aweme_detail"]["video"]["bit_rate"] = json!([h265(br("adapt_4", "mp4", 2160, 3840, 1000)), br("normal_1080_0", "dash", 1080, 1920, 1601), br("normal_1080_0", "mp4", 1080, 1920, 900)]);
+        assert_eq!(ids(&d), ["adapt_4 h265 aac", "normal_1080_0 h264 aac"]);
+        // 低码率的 h265 4K 反正不要，不能拿它当理由丢掉分开的 1080p
         d["aweme_detail"]["video"]["bit_rate"] = json!([h265(br("adapt_lowest_4_1", "mp4", 2160, 3840, 1000)), br("normal_1080_0", "dash", 1080, 1920, 1601), br("normal_720_0", "mp4", 720, 1280, 1724)]);
         assert_eq!(ids(&d), ["normal_1080_0_dash h264 none", "normal_720_0 h264 aac", "audio_0 none aac"]);
     }
