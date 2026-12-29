@@ -1173,6 +1173,99 @@ fn files_under(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// yt-dlp 分开下的画面、声音叫「<标题>.f<格式编号>.<扩展名>」：返回标题那一段。字幕（「标题.fr.vtt」）、没下完的（.part）不算
+fn part_stem(name: &str) -> Option<&str> {
+    let (rest, ext) = name.rsplit_once('.')?;
+    let (stem, id) = rest.rsplit_once(".f")?;
+    (!stem.is_empty() && !id.is_empty() && matches!(crate::detect::media_kind_of_ext(&ext.to_ascii_lowercase()), "video" | "audio")).then_some(stem)
+}
+
+/// `dir` 里没合并的画面和声音，按标题归在一起（一个标题至少两个文件）
+fn parts_in(dir: &Path) -> HashMap<String, Vec<PathBuf>> {
+    let mut by: HashMap<String, Vec<PathBuf>> = HashMap::new();
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        if let Some(stem) = part_stem(&name).filter(|_| e.path().is_file()) {
+            by.entry(stem.to_string()).or_default().push(e.path());
+        }
+    }
+    by.retain(|_, v| v.len() > 1);
+    by.values_mut().for_each(|v| v.sort());
+    by
+}
+
+/// 上次没合并成、留在 `done` 里的画面和声音放回中间目录：重试时 yt-dlp 认出已经下好了，不用再下一遍；
+/// 留在 `done` 里的话，这次合好以后它们会跟着成品一起挪进保存位置
+fn take_back_parts(tmp: &Path) {
+    for p in parts_in(&done_dir(tmp)).into_values().flatten() {
+        let Some(to) = p.file_name().map(|n| tmp.join(n)) else { continue };
+        let _ = if to.exists() { std::fs::remove_file(&p) } else { std::fs::rename(&p, &to) };
+    }
+}
+
+/// yt-dlp 觉得 ffmpeg 用不了时，只警告一句「won't be merged」，画面和声音各留一个文件，退出码照样是 0，给出的路径是没做出来的那个
+///（2026-12-29 用户在 Windows 上碰到，报的是「系统找不到指定的文件」）。这里把它们合成 `file`：有能用的 ffmpeg 就用它，
+/// 不行就由 Captae 自己合（只能做 MP4）。都不行时说清楚是 ffmpeg 的问题，两个文件留着，修好以后重试不用重下
+async fn join_parts(ctx: &Ctx, file: &Path, tmp: &Path, ffmpeg: Option<&Path>, why: &str) -> Result<()> {
+    let stem = file.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+    let Some(parts) = file.parent().and_then(|d| parts_in(d).remove(&stem)) else { return Ok(()) };
+    ctx.h.update(|j| {
+        j.phase = crate::model::Phase::Merge;
+        j.merge = 0.0;
+        j.speed = 0.0;
+    });
+    let mut why = why.trim().to_string();
+    let mut joined = false;
+    if let Some(ff) = ffmpeg {
+        ctx.h.update(|j| j.log(tr!("下载完成，正在生成文件")));
+        let mut c = ctx.tools.ffmpeg_at(ff);
+        c.args(["-hide_banner", "-nostdin", "-y", "-loglevel", "error"]);
+        for p in &parts {
+            c.arg("-i").arg(p);
+        }
+        for i in 0..parts.len() {
+            c.arg("-map").arg(i.to_string());
+        }
+        c.args(["-dn", "-ignore_unknown", "-c", "copy"]);
+        if is_mp4(file) {
+            c.args(["-movflags", "+faststart"]);
+        }
+        c.arg(file);
+        let partial = crate::tasks::Partial::new(file);
+        match crate::tools::run_full(c, Duration::from_secs(3600)).await {
+            Ok(r) if r.ok => {
+                partial.keep();
+                joined = true;
+            }
+            Ok(r) => why = format!("{why}\n{}", r.stderr.trim()),
+            Err(f) => why = format!("{why}\n{}", f.raw),
+        }
+    }
+    if !joined && is_mp4(file) {
+        ctx.h.update(|j| j.warn(tr!("ffmpeg 用不了，画面和声音改由 Captae 自己合并")));
+        let h = ctx.h.clone();
+        let on = move |p: f64| {
+            h.update(|j| j.merge = p * 100.0);
+        };
+        match super::remux::join_async(parts.clone(), file.to_path_buf(), tmp.join("remux"), on).await {
+            Ok(r) => joined = r.video && r.audio,
+            Err(e) => why = format!("{why}\n{e:#}"),
+        }
+    }
+    if !joined {
+        let _ = tokio::fs::remove_file(file).await;
+        return Err(Failure::new(ErrorCode::Tool, tr!("ffmpeg 用不了，画面和声音没能合在一起。它可能被杀毒软件拦住或者删掉了"), why.trim().to_string()).into());
+    }
+    for p in parts {
+        let _ = tokio::fs::remove_file(p).await;
+    }
+    Ok(())
+}
+
+fn is_mp4(p: &Path) -> bool {
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("mp4"))
+}
+
 /// 把 `done` 里做好的文件挪进保存位置，返回成品的新路径。名字只有标题，有人占着时在后面带上视频编号（「标题 [编号].mp4」：
 /// Instagram 的标题都是「Video by 某某」，同一个人的第二条就会碰上），还占着再加 (2)。绝不动原来就在那儿的文件。
 /// 高级参数让 yt-dlp 另外写的（字幕、封面图）也一起挪，名字的前半段跟着成品走。
@@ -1286,7 +1379,15 @@ async fn run_download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &
     let snap = ctx.h.snapshot();
     let live = snap.live;
     let mut req = snap.req;
-    let ffmpeg = ctx.tools.path(Tool::Ffmpeg).ok();
+    // 平时该用的 ffmpeg 运行不了（设置里的路径失效了、被杀毒软件拦了）时换一份能用的。一份都没有时照旧把原来那份告诉 yt-dlp：
+    // 只有一个文件的视频用不着合并，照样能下
+    let (working, broken) = ctx.tools.working_ffmpeg().await;
+    if let (Some(p), Some(why)) = (&working, &broken) {
+        let (path, reason) = (p.display().to_string(), why.clone());
+        ctx.h.update(|j| j.warn(tr!("平时用的 ffmpeg 运行不了（{reason}），这次改用 {path}", reason = reason, path = path)));
+    }
+    let ffmpeg = working.clone().or_else(|| ctx.tools.path(Tool::Ffmpeg).ok());
+    take_back_parts(tmp);
     // 录直播不交给 aria2c（它录不了直播；`m3u8:native` 也会被 yt-dlp 改交给 ffmpeg，这里干脆不加）
     let aria = if ctx.settings.ytdlp_use_aria2 && !live { ctx.tools.path(Tool::Aria2).ok() } else { None };
     req.threads = req.threads.or(Some(ctx.settings.threads));
@@ -1449,6 +1550,9 @@ async fn run_download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &
         return Err(errors::classify(&stderr, url).into());
     }
     let path = file.ok_or_else(|| anyhow!(tr!("yt-dlp 没有返回文件路径")))?;
+    if !path.exists() {
+        join_parts(ctx, &path, tmp, working.as_deref(), &format!("{}\n{stderr}", broken.unwrap_or_default())).await?;
+    }
     // 成品在这个任务自己的中间目录里，都是它写的。只有高级参数另外指定了位置时，才会碰上原来就在那儿的同名文件
     //（yt-dlp 不重下，直接给出它）：用了 --no-mtime，这次写出来的修改时间一定在开始之后，早于开始的就是原来就在的，不能当自己的删
     let reused = !path.starts_with(done_dir(tmp)) && !saw_progress && std::fs::metadata(&path).and_then(|m| m.modified()).is_ok_and(|t| t < started);
@@ -1997,6 +2101,29 @@ mod tests {
         make(&["up/T.mp4"]);
         assert_eq!(place(&done, &out, &done.join("up/T.mp4"), None).await.unwrap(), out.join("up/T.mp4"));
         assert_eq!(place(&done, &out, Path::new("/elsewhere/T.mp4"), None).await.unwrap(), Path::new("/elsewhere/T.mp4"));
+    }
+
+    /// 没合并的画面和声音按名字认；上次剩在 done 里的放回中间目录，重试时不用重下，也不会跟着成品挪进保存位置
+    #[test]
+    fn unmerged_parts() {
+        assert_eq!(part_stem("电机.f137.mp4"), Some("电机"));
+        assert_eq!(part_stem("a.b.f140-drc.m4a"), Some("a.b"));
+        for n in ["T.mp4", "T.fr.vtt", "T.f137.mp4.part", ".f137.mp4", "T.f.mp4"] {
+            assert_eq!(part_stem(n), None, "{n}");
+        }
+        let d = tempfile::tempdir().unwrap();
+        let (tmp, done) = (d.path(), done_dir(d.path()));
+        std::fs::create_dir_all(&done).unwrap();
+        for n in ["T.f137.mp4", "T.f140.m4a", "My.final.mp4", "T.fr.vtt"] {
+            std::fs::write(done.join(n), n).unwrap();
+        }
+        std::fs::write(tmp.join("T.f140.m4a"), "newer").unwrap();
+        take_back_parts(tmp);
+        let mut left = files_under(&done);
+        left.sort();
+        assert_eq!(left, [PathBuf::from("My.final.mp4"), PathBuf::from("T.fr.vtt")], "只有一个的不算没合并的");
+        assert_eq!(std::fs::read_to_string(tmp.join("T.f137.mp4")).unwrap(), "T.f137.mp4");
+        assert_eq!(std::fs::read_to_string(tmp.join("T.f140.m4a")).unwrap(), "newer", "中间目录里已经有的不盖掉");
     }
 
     #[test]

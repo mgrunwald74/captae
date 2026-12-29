@@ -95,18 +95,43 @@ pub struct Remuxed {
 /// 把 `video`（TS 或 fMP4，可能也带着声音）和可选的单独一路声音 `audio` 封装成 `out`。
 /// `work` 放拆出来的临时文件，做完删掉；`on` 报进度（0..1）；`stop` 变成 true 时中途停下
 fn remux_with(video: &Path, audio: Option<&Path>, out: &Path, work: &Path, on: &mut dyn FnMut(f64), stop: &AtomicBool) -> Result<Remuxed> {
-    std::fs::create_dir_all(work)?;
-    let r = (|| {
+    pack(out, work, on, stop, || {
         // 有单独一路声音时，画面那个文件里只要画面（和 ffmpeg 的 `-map 0:v:0 -map 1:a:0` 一样）
         let mut tracks = load(video, work, "v", true, audio.is_none())?;
         if let Some(a) = audio {
             tracks.extend(load(a, work, "a", false, true)?);
         }
+        Ok(tracks)
+    })
+}
+
+/// 画面、声音各一个文件，不知道哪个是哪个（yt-dlp 没合并留下的）：各取一路合进 `out`。有哪个文件用不上就报错，不悄悄少一路
+fn join_with(parts: &[PathBuf], out: &Path, work: &Path, on: &mut dyn FnMut(f64), stop: &AtomicBool) -> Result<Remuxed> {
+    pack(out, work, on, stop, || {
+        let mut tracks: Vec<Track> = vec![];
+        for (i, p) in parts.iter().enumerate() {
+            let has = |video: bool| tracks.iter().any(|t| t.video == video);
+            let got = load(p, work, &format!("p{i}"), !has(true), !has(false))?;
+            if got.is_empty() {
+                bail!("nothing to use in {}", p.display());
+            }
+            tracks.extend(got);
+        }
+        // 画面排在前面
+        tracks.sort_by_key(|t| !t.video);
+        Ok(tracks)
+    })
+}
+
+/// 读出各路、写成 `out`。`work` 做完删掉，没写成时 `out` 也删掉
+fn pack(out: &Path, work: &Path, on: &mut dyn FnMut(f64), stop: &AtomicBool, tracks: impl FnOnce() -> Result<Vec<Track>>) -> Result<Remuxed> {
+    std::fs::create_dir_all(work)?;
+    let r = tracks().and_then(|tracks| {
         if tracks.is_empty() {
             bail!(tr!("下载到的分片里没有画面也没有声音"));
         }
         write_mp4(&tracks, out, on, stop)
-    })();
+    });
     let _ = std::fs::remove_dir_all(work);
     if r.is_err() {
         let _ = std::fs::remove_file(out);
@@ -121,6 +146,15 @@ pub fn remux(video: &Path, audio: Option<&Path>, out: &Path, work: &Path, mut on
 
 /// 放到后台线程里封装。这个 future 被丢掉（任务暂停、取消）时让后台线程停下、删掉没写完的 `out`
 pub async fn remux_async(video: PathBuf, audio: Option<PathBuf>, out: PathBuf, work: PathBuf, mut on: impl FnMut(f64) + Send + 'static) -> Result<Remuxed> {
+    in_background(move |stop| remux_with(&video, audio.as_deref(), &out, &work, &mut on, stop)).await
+}
+
+/// `join_with` 的后台线程版，丢掉时同样中途停下
+pub async fn join_async(parts: Vec<PathBuf>, out: PathBuf, work: PathBuf, mut on: impl FnMut(f64) + Send + 'static) -> Result<Remuxed> {
+    in_background(move |stop| join_with(&parts, &out, &work, &mut on, stop)).await
+}
+
+async fn in_background(f: impl FnOnce(&AtomicBool) -> Result<Remuxed> + Send + 'static) -> Result<Remuxed> {
     struct StopOnDrop(Arc<AtomicBool>);
     impl Drop for StopOnDrop {
         fn drop(&mut self) {
@@ -129,7 +163,7 @@ pub async fn remux_async(video: PathBuf, audio: Option<PathBuf>, out: PathBuf, w
     }
     let stop = Arc::new(AtomicBool::new(false));
     let _guard = StopOnDrop(stop.clone());
-    tokio::task::spawn_blocking(move || remux_with(&video, audio.as_deref(), &out, &work, &mut on, &stop)).await.map_err(|e| anyhow!("remux: {e}"))?
+    tokio::task::spawn_blocking(move || f(&stop)).await.map_err(|e| anyhow!("remux: {e}"))?
 }
 
 /// 录直播录到的原始数据（M3U8 引擎写的 video.ts / audio.ts，或者 fMP4）整理成 `dir` 下能播放的文件：
