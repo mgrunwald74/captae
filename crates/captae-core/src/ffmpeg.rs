@@ -654,7 +654,7 @@ pub async fn plain_aac(tools: &Toolbox, path: &Path, on: impl FnMut(f64)) -> Res
     if !needs_plain_aac(&info) {
         return Ok(false);
     }
-    let tmp = path.with_extension(format!("aac.{ext}"));
+    let tmp = crate::util::unique_path(path.with_extension(format!("aac.{ext}")));
     let pre = vec!["-i".to_string(), path.display().to_string()];
     let mut args: Vec<String> = ["-map", "0:v?", "-map", "0:a", "-map", "0:s?", "-c", "copy"].iter().chain(PLAIN_AAC.iter()).map(|s| s.to_string()).collect();
     if ext == "mkv" {
@@ -1453,7 +1453,11 @@ mod tests {
         let again = dir.path().join("w.mp4");
         std::fs::copy(&src, &again).unwrap();
 
+        // 旁边正好有叫这个临时名字的文件：不碰它
+        let other = dir.path().join("v.aac.mp4");
+        std::fs::write(&other, "x").unwrap();
         assert!(plain_aac(&tools, &src, |_| {}).await.unwrap());
+        assert_eq!(std::fs::read(&other).unwrap(), b"x");
         let after = probe(&tools, &src).await.unwrap();
         assert_eq!((after.vcodec.as_deref(), after.acodec.as_deref(), after.aprofile.as_deref()), (Some("mpeg4"), Some("aac"), Some("LC")), "{after:?}");
         // 内嵌的字幕还在
@@ -1468,7 +1472,7 @@ mod tests {
         assert_eq!(probe(&tools, &mkv).await.unwrap().aprofile.as_deref(), Some("LC"));
         let mut names: Vec<String> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
         names.sort();
-        assert_eq!(names, ["k.mkv", "s.srt", "v.mp4", "w.mp4"]);
+        assert_eq!(names, ["k.mkv", "s.srt", "v.aac.mp4", "v.mp4", "w.mp4"]);
 
         let out = into_mp4(&tools, &again, |_| {}).await.unwrap();
         assert_eq!(probe(&tools, &out).await.unwrap().aprofile.as_deref(), Some("LC"));
