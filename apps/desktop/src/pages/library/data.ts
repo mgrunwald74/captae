@@ -60,11 +60,13 @@ export type LibState = {
   loaded: boolean;
   /** 正在要第一页（换了筛选条件） */
   resetting: boolean;
+  /** 下一页从第几条开始。按读过的条数算，不按 items 的条数：「只看文件不在了的」往后翻时可能带来已经有的 */
+  next: number;
   /** 全部加载完了 */
   done: boolean;
 };
 
-const EMPTY: LibState = { items: [], total: 0, all: 0, sites: [], tags: [], loaded: false, resetting: true, done: false };
+const EMPTY: LibState = { items: [], total: 0, all: 0, sites: [], tags: [], loaded: false, resetting: true, next: 0, done: false };
 
 /** 素材库的一页一页：筛选条件变了从头要；滚到底附近 loadMore；素材库变了（library 事件）保持已加载的条数刷新 */
 export function useLibrary(f: Filters) {
@@ -83,16 +85,23 @@ export function useLibrary(f: Filters) {
     const my = reset ? ++gen.current : gen.current;
     busy.current = true;
     if (reset && !keep) setSt((s) => ({ ...s, resetting: true }));
-    const offset = reset ? 0 : cur.items.length;
+    let offset = reset ? 0 : cur.next;
     const limit = reset ? Math.min(1000, Math.max(PAGE, keep ? cur.items.length : 0)) : PAGE;
     try {
-      const r = await invoke<LibPage>("library_query", { q: queryOf(fRef.current, offset, limit) });
-      if (my !== gen.current) return;
-      r.items.forEach(remember);
-      setSt((s) => {
-        const items = reset ? r.items : s.items.concat(r.items.filter((a) => !s.items.some((b) => b.id === a.id)));
-        return { items, total: r.total, all: r.all, sites: r.sites, tags: r.tags, loaded: true, resetting: false, done: items.length >= r.total || (!reset && items.length === s.items.length) || !r.items.length };
-      });
+      for (;;) {
+        const r = await invoke<LibPage>("library_query", { q: queryOf(fRef.current, offset, limit) });
+        if (my !== gen.current) return;
+        r.items.forEach(remember);
+        const next = offset + r.items.length;
+        const done = next >= r.total || !r.items.length;
+        // 这一页全是已经有的：网格没变，不会有人再来要下一页，这里接着要
+        if (!reset && !done && r.items.every((a) => live.current.items.some((b) => b.id === a.id))) {
+          offset = next;
+          continue;
+        }
+        setSt((s) => ({ items: reset ? r.items : s.items.concat(r.items.filter((a) => !s.items.some((b) => b.id === a.id))), total: r.total, all: r.all, sites: r.sites, tags: r.tags, loaded: true, resetting: false, next, done }));
+        break;
+      }
     } catch (e) {
       if (my === gen.current) {
         setSt((s) => ({ ...s, loaded: true, resetting: false }));
