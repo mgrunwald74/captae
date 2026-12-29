@@ -179,6 +179,16 @@ async fn find_url_and_small_things() {
     library::remove(&c, id).unwrap();
     assert!(c.lib.get(id).unwrap().is_none() && library::remove(&c, id).is_err());
 
+    // 批量清掉失效的：文件不在的去掉，又回来了的留着、文件不动，已经不在库里的算去掉了
+    let (gone, back) = (add(&c, "video", "被移走的", "gone.mp4"), add(&c, "video", "又回来的", "back.mp4"));
+    let back_path = c.lib.get(back).unwrap().unwrap().path;
+    let _ = std::fs::remove_file(c.lib.get(gone).unwrap().unwrap().path);
+    std::fs::write(&back_path, b"x").unwrap();
+    let r = library::remove_missing(&c, &[gone, back, 9999]);
+    assert_eq!((r.done, r.back, r.failed.len()), (vec![gone, 9999], vec![back], 0));
+    assert!(c.lib.get(gone).unwrap().is_none() && c.lib.get(back).unwrap().is_some() && back_path.is_file());
+    library::remove(&c, back).unwrap();
+
     // 素材库一页的样子（界面按这几个键读）
     add(&c, "video", "一", "1.mp4");
     let page = serde_json::to_value(library::query(&c, &Default::default()).unwrap()).unwrap();

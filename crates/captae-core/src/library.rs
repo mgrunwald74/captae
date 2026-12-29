@@ -263,6 +263,8 @@ pub struct Query {
     pub cat: Option<i64>,
     /// 按分类名筛（AI 助手用名字）
     pub category: Option<String>,
+    /// 只要文件已经不在了的（被移走、删掉的）。库里没有记，每次现查盘上
+    pub missing: bool,
     pub limit: Option<u32>,
     pub offset: Option<u32>,
 }
@@ -821,6 +823,9 @@ impl Library {
             sql.push_str(" AND a.category_id IN (SELECT id FROM categories WHERE lower(name) = lower(?))");
             args.push(Box::new(name.to_string()));
         }
+        if q.missing {
+            return self.query_missing(db, &sql, &args, q);
+        }
         let total: u64 = {
             let mut st = db.prepare(&format!("SELECT count(*){sql}"))?;
             st.query_row(rusqlite::params_from_iter(args.iter().map(|b| b.as_ref())), |r| r.get::<_, i64>(0))? as u64
@@ -831,6 +836,26 @@ impl Library {
         let mut st = db.prepare(&format!("SELECT a.*{sql}"))?;
         let rows = st.query_map(rusqlite::params_from_iter(args.iter().map(|b| b.as_ref())), |r| Self::row(&db, r))?;
         Ok((rows.collect::<rusqlite::Result<Vec<_>>>()?, total))
+    }
+
+    /// `query` 的「只要文件已经不在了的」：别的条件照旧用 SQL 筛，再逐个看文件在不在，最后才分页（总数也是看完才知道）。
+    /// 看盘的时候不占着素材库的锁：几千条、又是机械盘或网络盘时要一会儿，别的读写不该跟着等
+    fn query_missing(&self, db: std::sync::MutexGuard<'_, Connection>, sql: &str, args: &[Box<dyn rusqlite::ToSql>], q: &Query) -> Result<(Vec<Asset>, u64)> {
+        let all: Vec<(i64, PathBuf)> = {
+            let mut st = db.prepare(&format!("SELECT a.id, a.path{sql} ORDER BY a.created_at DESC"))?;
+            let rows = st.query_map(rusqlite::params_from_iter(args.iter().map(|b| b.as_ref())), |r| Ok((r.get(0)?, PathBuf::from(r.get::<_, String>(1)?))))?;
+            rows.collect::<rusqlite::Result<_>>()?
+        };
+        drop(db);
+        let mut gone: Vec<(i64, PathBuf)> = all.into_iter().filter(|(_, p)| !p.exists()).collect();
+        let db = self.db.lock().unwrap();
+        gone.retain(|(_, p)| !crate::storage::in_object_store(&db, p));
+        let mut st = db.prepare_cached("SELECT * FROM assets WHERE id = ?1")?;
+        let mut page = vec![];
+        for (id, _) in gone.iter().skip(q.offset.unwrap_or(0) as usize).take(q.limit.unwrap_or(200).min(1000) as usize) {
+            page.extend(st.query_row([id], |r| Self::row(&db, r)).optional()?);
+        }
+        Ok((page, gone.len() as u64))
     }
 
     /// 筛选条上的「来源」按钮
@@ -1443,6 +1468,29 @@ mod tests {
         // 关键词 + 标签 + 分页一起用
         let (v, n) = l.query(&Query { q: Some("sintel".into()), tags: vec!["短片".into()], limit: Some(1), ..Default::default() }).unwrap();
         assert_eq!((v.len(), n), (1, 1));
+    }
+    #[test]
+    fn query_only_missing_files() {
+        let l = lib();
+        // lib() 里的三条都是假路径，都算不在了；给其中一条换成真有的文件
+        let here = std::env::temp_dir().join(format!("captae-missing-{}.mp4", std::process::id()));
+        std::fs::write(&here, b"x").unwrap();
+        let id = l.by_path(Path::new("/m/tos.mp4")).unwrap().unwrap().id;
+        l.set_path(id, &here).unwrap();
+        let gone = |limit, offset| l.query(&Query { missing: true, limit: Some(limit), offset: Some(offset), ..Default::default() }).unwrap();
+        let (v, n) = gone(60, 0);
+        assert_eq!((v.len(), n), (2, 2));
+        assert!(v.iter().all(|a| !a.exists && a.id != id));
+        // 分页：总数不受影响，两页拼起来就是全部，顺序和不分页时一样
+        let ((a, n1), (b, n2)) = (gone(1, 0), gone(1, 1));
+        assert_eq!((a[0].id, b[0].id, n1, n2), (v[0].id, v[1].id, 2, 2));
+        assert!(gone(60, 2).0.is_empty());
+        // 和别的条件一起用
+        assert_eq!(l.query(&Query { missing: true, kind: Some("audio".into()), ..Default::default() }).unwrap().1, 1);
+        // 不加这个条件时照旧全都在
+        assert_eq!(l.query(&Query::default()).unwrap().1, 3);
+        std::fs::remove_file(&here).unwrap();
+        assert_eq!(gone(60, 0).1, 3, "文件没了马上就算");
     }
     #[test]
     fn cache_and_remove() {

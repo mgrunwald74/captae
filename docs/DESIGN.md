@@ -611,6 +611,11 @@ AI 助手 `download` 的 `start` / `end` / `precise`（秒或「1:23」，错的
   窗口在中途关了也照样做完，回移成的和没移成的各是哪几条）；网页版一条条调 `library_trash`，同时最多 4 条（每次请求都短，不怕被代理掐断）。没移成的放回网格，提示「有 N 项没移到废纸篓」和第一条的原因。
   真删的时刻跟着提示条走（`act.ts` 的 `deferUndoable`：`onAutoClose`、`onDismiss` 时做，撤销和真删只会有一个发生）。原来另有一个 6 秒的计时器，鼠标停在提示条上时过了 6 秒照样删，
   「撤销」还点得到、点了什么都不发生（2026-12-18 Devin macOS 实测多选；单条从 0.x 起就这样，演示构建里复现，`work/release-1.0/undo/undo_late.py`）。
+  **批量选和清掉失效的**（2026-12-29，用户反馈：文件移走以后留下一堆缩略图，只能一个一个点）：多选工具条上有「全选」（⌘A 同一件事），选的是符合筛选条件的全部，没读到的几页也算（`data.ts` 的 `allMatching`）；
+  按住鼠标拖能框选（`library/marquee.ts`）：没在多选时从空白处开始，多选着时从卡片上也能开始、框到的加进已选的，拖到上下边自己滚，按 Esc 这次不算；触屏上拖是滚动，不框选。
+  筛选菜单有「只看文件不在了的」（`Query.missing`，在不在库里没有记，每次现查盘上，查的时候不占素材库的锁；桌面端的 `library_query` 因此改成在后台线程上跑），详情里「文件已经不在了」下面也有入口；筛出来以后能一次全部移除。
+  选中的全都是失效的时，工具条上的按钮变成「从素材库移除」，走 `library_remove_missing`：只去掉记录，去掉之前每条再看一眼，文件又回来了的（外置盘刚接上）留着。
+  确认框和筛选后的说明都提醒外置硬盘、网络盘：盘没接上时上面的素材也算「不在了」。
 - 字幕：先用 yt-dlp 取网站字幕（包括自动字幕，去掉 YouTube 自动字幕的重复行），没有再用 faster-whisper 本地识别。可以导出 SRT、VTT、TXT，可以烧录（附带的 ffmpeg 带 libass；有中日韩文字时用 `force_style` 指定系统自带的字体，见下），
   可以翻译（走设置里的「AI 模型」，见 6.1，没填就不提供）。
   取网站字幕时先读字幕列表，只下要的那一条（`subtitle::platform` → `fetch_one`，2026-11-28 改）：原来一次要 `zh.*,en.*,ja.*`，YouTube 会连机翻出来的几十种语言一起下，常被 429 拦。
@@ -1809,7 +1814,7 @@ assets/               字体（Geist）、上手引导的剧照、站点图标
 
 - `cargo test -p captae-core`：单元测试 + 端到端（本机有 ffmpeg、aria2c、yt-dlp 时真的跑下载、合并、入库、转换、剪辑、拼接、换音轨、字幕、预设）。
   `cargo test -p captae-desktop`：命令白名单、登录窗口的地址和导航规则、旧地址的路由。
-  `cargo test -p captae-api`：后端接口（第 16 节）的 68 条命令每条至少调一次、入口权限表、`/files` 的越界路径、`/events`；本机有 ffmpeg 时转换、剪辑这些真的跑。
+  `cargo test -p captae-api`：后端接口（第 16 节）的 69 条命令每条至少调一次、入口权限表、`/files` 的越界路径、`/events`；本机有 ffmpeg 时转换、剪辑这些真的跑。
   搜画面（6.3）要真模型的测试（分词和预处理对着 Python 的输出、平均向量、改存外部数据、S2 测试集的命中率、模型自检；**按精度各有一份**：fp32、fp16 的各平台都执行，
   int8 的「和 Python 接近」「平均向量」「命中率」只在 macOS 上有，macOS 以外另有一条看着「int8 过不了自检」）在没设 `CAPTAE_TEST_VISION_MODELS=<放着 S2 模型的目录>` 时跳过并打印一行（跳过的测试照样算通过，所以验收和真机上另设 `CAPTAE_TEST_VISION_REQUIRE=1`：找不到模型就失败。2026-12-03 Linux 容器里一次「7 条都过」其实一条都没执行，就是这样看错的）；
   队列、下载（本机假服务）、两道门、抽帧规则不用模型。Linux 上另设 `CAPTAE_ORT_DYLIB=<libonnxruntime.so 的路径>`。
@@ -2298,9 +2303,9 @@ Captae 更新带来了更新的 yt-dlp、而 yt-dlp 的自动更新关着（或�
 
 ### 16.3 入口权限表（`crates/captae-api/src/table.rs`）
 
-`COMMANDS` 里登记了 68 条命令各自能调的入口，**没登记的一律 403**（沿用 `captae-remote`「没列出来的一律拒绝」的做法）。先查表、再看请求体。
+`COMMANDS` 里登记了 69 条命令各自能调的入口，**没登记的一律 403**（沿用 `captae-remote`「没列出来的一律拒绝」的做法）。先查表、再看请求体。
 
-- `Desktop`、`Web`（主人）：68 条都能调。
+- `Desktop`、`Web`（主人）：69 条都能调。
 - `Lan`（手机）：只有 14 条。`captae-remote` 现在的白名单对应的 6 条（`add_job`、`job_action`、`set_variant`、`choose_entries`、`library_query`、`library_get`），
   加上只读的 `library_categories`、`library_cues`、`library_cues_search`、`library_frames_search`（搜画面，6.3；开关、暂停、下载模型手机不能），和 1.0 第 4 阶段放开的 4 条：`edl_get`、`edl_set`、`library_keyframes`、`library_waveform`（回去的东西里没有路径）。
   `task_export_edl`、`library_frames_at` 回的是电脑上的路径，这个入口不给手机；手机导出、取时间轴的小图走 `captae-remote` 里不带路径的写法（`/v1/exports`、`/v1/library/{id}/frame`，第 18 节）。

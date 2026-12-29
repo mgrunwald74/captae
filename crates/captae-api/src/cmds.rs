@@ -146,6 +146,7 @@ pub(crate) async fn run(api: &Api, cmd: &str, a: &Args) -> Result<Value, Fail> {
             ops::library::remove(c, a.req("id")?)?;
             NONE
         }
+        "library_remove_missing" => j(ops::library::remove_missing(c, &a.req::<Vec<i64>>("ids")?)),
         "library_cues" => j(ops::library::cues(c, a.req("id")?, a.opt::<String>("lang")?.as_deref())?),
         "library_cues_search" => j(ops::library::cues_search(c, &a.req::<String>("q")?, a.opt("per")?, a.opt("kind")?)?),
         "library_find_url" => j(ops::library::find_url(c, &a.req::<String>("url")?)?),

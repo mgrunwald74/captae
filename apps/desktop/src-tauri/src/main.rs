@@ -307,9 +307,11 @@ fn window_ctl(window: tauri::Window, action: String) -> R<()> {
 
 /// 素材库一页：`items` 是这一页，`total` 是符合筛选的总数，`all` 是库里一共多少，
 /// `sites` / `tags` 给筛选条用。翻页用 q.limit / q.offset。
+/// 在后台线程上查：「只看文件不在了的」要把符合条件的文件都看一遍，放在主线程上窗口会卡住。
 #[tauri::command]
-fn library_query(handle: tauri::AppHandle, app: State<App>, q: Query) -> R<Value> {
-    let page = ops::library::query(&app.core, &q).map_err(e)?;
+async fn library_query(handle: tauri::AppHandle, app: State<'_, App>, q: Query) -> R<Value> {
+    let core = app.core.clone();
+    let page = tokio::task::spawn_blocking(move || ops::library::query(&core, &q)).await.map_err(e)?.map_err(e)?;
     // 这一页素材所在的文件夹（网格里图片素材直接用原文件、预览播放用原文件）
     asset_scope::allow_assets(&handle, &page.items);
     Ok(json!(page))
@@ -824,7 +826,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
             reveal, open_path, copy_text, read_clipboard, clip_ask::clip_check, media_server::media_src, choose_save_dir, save_dir_label, window_ctl, library_query, library_tags,
             task_convert, task_subtitle, task_trim, js_log, deps_status, open_url, install_whisper, extension_path, extension_install_help,
             subs_cmds::subs_list, subs_cmds::sub_add, subs_cmds::sub_update, subs_cmds::sub_remove, subs_cmds::sub_check, subs_cmds::sub_item,
-            library_cmds::library_get, library_cmds::library_find_url, library_cmds::library_import, library_cmds::copy_files, drag_link::drag_link, library_cmds::library_cues_search, library_cmds::library_cues, library_cmds::task_cut_lines, library_cmds::library_remove, library_cmds::library_trash, library_cmds::library_trash_many, library_cmds::library_share,
+            library_cmds::library_get, library_cmds::library_find_url, library_cmds::library_import, library_cmds::copy_files, drag_link::drag_link, library_cmds::library_cues_search, library_cmds::library_cues, library_cmds::task_cut_lines, library_cmds::library_remove, library_cmds::library_remove_missing, library_cmds::library_trash, library_cmds::library_trash_many, library_cmds::library_share,
             library_cmds::library_frames, library_cmds::library_waveform, library_cmds::subtitle_tracks, library_cmds::pick_audio_file,
             library_cmds::task_concat, library_cmds::site_open, library_cmds::site_project_dir, library_cmds::site_open_project, library_cmds::site_snapshot,
             category_cmds::library_categories, category_cmds::category_save, category_cmds::category_delete, category_cmds::category_merge,

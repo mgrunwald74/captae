@@ -127,6 +127,18 @@ export function useLibrary(f: Filters) {
   return { ...st, loadMore, reload };
 }
 
+/** 符合筛选条件的全部素材，不只是网格里已经读到的几页（全选、一次清掉失效的用）。刚移走、还能撤销的不算 */
+export async function allMatching(f: Filters): Promise<Asset[]> {
+  const L = new Map<number, Asset>();
+  for (let offset = 0; ; ) {
+    const r = await invoke<LibPage>("library_query", { q: queryOf(f, offset, 1000) });
+    r.items.forEach((a) => L.set(a.id, remember(a)));
+    offset += r.items.length;
+    if (!r.items.length || offset >= r.total) break;
+  }
+  return [...L.values()].filter((a) => !hidden.has(a.id));
+}
+
 /* ---------------- 按素材缓存：波形、胶片条、网站字幕 ---------------- */
 
 type Cached<T> = T | "loading" | "err";
