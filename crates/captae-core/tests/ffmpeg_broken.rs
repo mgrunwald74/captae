@@ -11,7 +11,7 @@ use std::process::Command;
 use std::time::Duration;
 
 fn found(name: &str) -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(name)).find(|p| p.is_file())
+    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))).find(|p| p.is_file())
 }
 
 fn ffmpeg(args: &[&str]) {

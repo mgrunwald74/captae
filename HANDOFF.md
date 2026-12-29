@@ -854,7 +854,7 @@ macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和
 原因是 ffmpeg 运行不了：yt-dlp 这时只警告一句，留下两个没合并的文件，退出码还是 0，Captae 去挪那个没做出来的文件。做法见 `docs/DESIGN.md` 的 yt-dlp 一段。
 
 - 那位用户的 ffmpeg 为什么运行不了**没有查到**（可能是杀毒软件，可能是设置里的路径失效）。这次只保证下载能合上；截缩略图、转格式、烧字幕还是要能用的 ffmpeg。
-- 测试：`cargo test -p captae-core --test ffmpeg_broken`（要本机有 ffmpeg、yt-dlp，缺了悄悄跳过），`CAPTAE_TEST_PATH_ONLY=1` 让调试版只在 PATH 里找程序。
+- 测试：`cargo test -p captae-core --test ffmpeg_broken`（要本机有 ffmpeg、ffprobe、yt-dlp，缺了悄悄跳过），`CAPTAE_TEST_PATH_ONLY=1` 让调试版只在 PATH 里找程序。
 - Windows 实测（GitHub 的 windows-2025，装官方 1.1.0，存到 G 盘根目录，本机 DASH 视频，不是真的 YouTube）：1.1.0 在 ffmpeg 正常时没问题，删掉或弄坏 ffmpeg 就是上面那句；
   新的命令行两种情况都合得上，接着 1.1.0 剩下的文件重试不用重下。脚本在提交 631371e 的 `.github/e2e-tmp/merge.py`。桌面端窗口没有单独点过。
 

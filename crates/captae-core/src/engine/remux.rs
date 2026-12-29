@@ -97,9 +97,9 @@ pub struct Remuxed {
 fn remux_with(video: &Path, audio: Option<&Path>, out: &Path, work: &Path, on: &mut dyn FnMut(f64), stop: &AtomicBool) -> Result<Remuxed> {
     pack(out, work, on, stop, || {
         // 有单独一路声音时，画面那个文件里只要画面（和 ffmpeg 的 `-map 0:v:0 -map 1:a:0` 一样）
-        let mut tracks = load(video, work, "v", true, audio.is_none())?;
+        let mut tracks = load(video, work, "v", true, audio.is_none(), stop)?;
         if let Some(a) = audio {
-            tracks.extend(load(a, work, "a", false, true)?);
+            tracks.extend(load(a, work, "a", false, true, stop)?);
         }
         Ok(tracks)
     })
@@ -111,7 +111,7 @@ fn join_with(parts: &[PathBuf], out: &Path, work: &Path, on: &mut dyn FnMut(f64)
         let mut tracks: Vec<Track> = vec![];
         for (i, p) in parts.iter().enumerate() {
             let has = |video: bool| tracks.iter().any(|t| t.video == video);
-            let got = load(p, work, &format!("p{i}"), !has(true), !has(false))?;
+            let got = load(p, work, &format!("p{i}"), !has(true), !has(false), stop)?;
             if got.is_empty() {
                 bail!("nothing to use in {}", p.display());
             }
@@ -214,10 +214,18 @@ fn sniff(p: &Path) -> Result<Input> {
     bail!(tr!("下载到的分片不是 MPEG-TS 也不是 MP4，封装不了"))
 }
 
-fn load(p: &Path, work: &Path, tag: &str, want_video: bool, want_audio: bool) -> Result<Vec<Track>> {
+/// 任务暂停、取消了就停下（拆 TS、写成品都可能要读写几个 GB）
+fn go_on(stop: &AtomicBool) -> Result<()> {
+    if stop.load(Ordering::Relaxed) {
+        bail!("remux stopped");
+    }
+    Ok(())
+}
+
+fn load(p: &Path, work: &Path, tag: &str, want_video: bool, want_audio: bool, stop: &AtomicBool) -> Result<Vec<Track>> {
     match sniff(p)? {
-        Input::Ts => demux_ts(p, work, tag, want_video, want_audio),
-        Input::Mp4 => demux_fmp4(p, want_video, want_audio),
+        Input::Ts => demux_ts(p, work, tag, want_video, want_audio, stop),
+        Input::Mp4 => demux_fmp4(p, want_video, want_audio, stop),
     }
 }
 
@@ -544,7 +552,7 @@ fn fill_durations(s: &mut [Sample], fallback: u32) {
     }
 }
 
-fn demux_ts(p: &Path, work: &Path, tag: &str, want_video: bool, want_audio: bool) -> Result<Vec<Track>> {
+fn demux_ts(p: &Path, work: &Path, tag: &str, want_video: bool, want_audio: bool, stop: &AtomicBool) -> Result<Vec<Track>> {
     let mut r = BufReader::with_capacity(1 << 20, File::open(p)?);
     let mut pkt = [0u8; TS];
     let mut pmt: Option<u16> = None;
@@ -568,6 +576,7 @@ fn demux_ts(p: &Path, work: &Path, tag: &str, want_video: bool, want_audio: bool
     };
 
     loop {
+        go_on(stop)?;
         if read_full(&mut r, &mut pkt)? < TS {
             break;
         }
@@ -1021,41 +1030,39 @@ fn parse_stbl(moov: &[u8], file_len: u64, tracks: &mut [FTrack]) -> Result<()> {
         if count == 0 {
             continue;
         }
-        // 「4 字节标志 + 4 字节条数 + 每条 n 个 u32」这种表，条数按实际长度截
-        let rows = |typ: &[u8; 4], n: usize| -> Option<Vec<&[u8]>> { child(stbl, typ).filter(|b| b.len() >= 8).map(|b| b[8..].chunks_exact(n * 4).take(be32(b, 4) as usize).collect()) };
-        let chunks: Vec<u64> = match rows(b"stco", 1) {
-            Some(v) => v.iter().map(|r| be32(r, 0) as u64).collect(),
-            None => rows(b"co64", 2).unwrap_or_default().iter().map(|r| be64(r, 0)).collect(),
-        };
         if count > MAX_SAMPLES || (same == 0 && stsz.len() < 12 + count * 4) {
             return Err(broken());
         }
-        let stsc = rows(b"stsc", 3).unwrap_or_default();
-        let sync: Option<std::collections::HashSet<u32>> = rows(b"stss", 1).map(|v| v.iter().map(|r| be32(r, 0)).collect());
+        // 「4 字节标志 + 4 字节条数 + 每条 n 个 u32」这种表，条数按实际长度截。边读边用，不先整张摊到内存里（坏文件的表可以有几十 MB）
+        let rows = |typ: &[u8; 4], n: usize| child(stbl, typ).filter(|b| b.len() >= 8).map(|b| b[8..].chunks_exact(n * 4).take(be32(b, 4) as usize));
+        let wide = child(stbl, b"stco").is_none();
+        let chunks = if wide { rows(b"co64", 2) } else { rows(b"stco", 1) };
+        let mut stsc = rows(b"stsc", 3).into_iter().flatten().peekable();
+        let sync: Option<std::collections::HashSet<u32>> = rows(b"stss", 1).map(|v| v.take(count).map(|r| be32(r, 0)).collect());
         // 时长、显示偏移都是「连着几个样本一样」的写法，摊开成每个样本一个
-        let spread = |v: Vec<&[u8]>| v.into_iter().flat_map(|r| std::iter::repeat_n(be32(r, 4), be32(r, 0) as usize)).take(count).collect::<Vec<u32>>();
-        let durs = spread(rows(b"stts", 2).unwrap_or_default());
-        let ctos = spread(rows(b"ctts", 2).unwrap_or_default());
-        let mut row = 0;
+        let spread = |typ: &[u8; 4]| rows(typ, 2).into_iter().flatten().flat_map(|r| std::iter::repeat_n(be32(r, 4), be32(r, 0) as usize));
+        let (mut durs, mut ctos) = (spread(b"stts"), spread(b"ctts"));
+        let mut per = 0;
         let mut dts = 0i64;
-        'all: for (c, start) in chunks.iter().enumerate() {
-            while stsc.get(row + 1).is_some_and(|r| be32(r, 0) as usize <= c + 1) {
-                row += 1;
+        'all: for (c, r) in chunks.into_iter().flatten().enumerate() {
+            while let Some(r) = stsc.next_if(|r| be32(r, 0) as usize <= c + 1) {
+                per = be32(r, 4);
             }
-            let mut off = *start;
-            for _ in 0..stsc.get(row).map_or(0, |r| be32(r, 4)) {
+            let mut off = if wide { be64(r, 0) } else { be32(r, 0) as u64 };
+            for _ in 0..per {
                 let n = tr.samples.len();
                 if n == count {
                     break 'all;
                 }
                 let size = if same != 0 { same } else { be32(stsz, 12 + n * 4) };
-                let dur = durs.get(n).copied().unwrap_or(0);
+                // 时长不够数：照 0 写会把后面的画面全挤在一起
+                let dur = durs.next().ok_or_else(broken)?;
                 tr.bytes += size as u64;
                 if tr.bytes > file_len {
                     return Err(broken());
                 }
                 let sync = !tr.video || sync.as_ref().is_none_or(|s| s.contains(&(n as u32 + 1)));
-                tr.samples.push(Sample { dts, dur, cto: ctos.get(n).copied().unwrap_or(0) as i32, size, sync, off });
+                tr.samples.push(Sample { dts, dur, cto: ctos.next().unwrap_or(0) as i32, size, sync, off });
                 dts += dur as i64;
                 off = off.wrapping_add(size as u64);
             }
@@ -1134,13 +1141,14 @@ fn parse_moof(moof: &[u8], moof_at: u64, file_len: u64, tracks: &mut [FTrack]) -
     Ok(())
 }
 
-fn demux_fmp4(p: &Path, want_video: bool, want_audio: bool) -> Result<Vec<Track>> {
+fn demux_fmp4(p: &Path, want_video: bool, want_audio: bool, stop: &AtomicBool) -> Result<Vec<Track>> {
     let mut f = File::open(p)?;
     let len = f.metadata()?.len();
     let mut pos = 0u64;
     let mut tracks: Vec<FTrack> = vec![];
     let mut hdr = [0u8; 16];
     while pos + 8 <= len {
+        go_on(stop)?;
         f.seek(SeekFrom::Start(pos))?;
         read_full(&mut f, &mut hdr[..8])?;
         let mut size = be32(&hdr, 0) as u64;
@@ -1561,9 +1569,7 @@ fn write_mp4(tracks: &[Track], out: &Path, on: &mut dyn FnMut(f64), stop: &Atomi
     let mut done = 0u64;
     let mut last_pct = -1i64;
     for c in &list {
-        if stop.load(Ordering::Relaxed) {
-            bail!("remux stopped");
-        }
+        go_on(stop)?;
         let (r, pos) = &mut readers[c.track];
         for s in &tracks[c.track].samples[c.first..c.first + c.n] {
             if *pos != s.off {
@@ -2006,6 +2012,20 @@ mod tests {
         // 两个都是画面：少了声音，不当成合好了
         let e = join_with(&[PathBuf::from(&v), PathBuf::from(&v)], &d.path().join("x.mp4"), &d.path().join("work"), &mut |_| {}, &AtomicBool::new(false));
         assert!(e.is_err() && !d.path().join("x.mp4").exists());
+        // 时长表缺了后面一截：报错，不写出挤成一团的视频
+        let mut b = std::fs::read(&v).unwrap();
+        let at = b.windows(4).position(|w| w == b"stts").unwrap() + 12;
+        b[at..at + 4].copy_from_slice(&3u32.to_be_bytes());
+        let cut = s("cut.mp4");
+        std::fs::write(&cut, b).unwrap();
+        assert!(load(Path::new(&cut), d.path(), "s", true, true, &AtomicBool::new(false)).is_err());
+        // 取消：拆的时候就停，不等到写成品
+        let ts = s("v.ts");
+        assert!(ffmpeg(&["-i", &v, "-c", "copy", &ts]));
+        for p in [&v, &ts] {
+            let e = load(Path::new(p), d.path(), "s", true, true, &AtomicBool::new(true)).err().unwrap();
+            assert!(e.to_string().contains("stopped"), "{e}");
+        }
     }
 
     /// 认不得的编码（MP3 进 TS）说清楚

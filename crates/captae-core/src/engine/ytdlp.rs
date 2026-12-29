@@ -1197,8 +1197,14 @@ fn parts_in(dir: &Path) -> HashMap<String, Vec<PathBuf>> {
 /// 上次没合并成、留在 `done` 里的画面和声音放回中间目录：重试时 yt-dlp 认出已经下好了，不用再下一遍；
 /// 留在 `done` 里的话，这次合好以后它们会跟着成品一起挪进保存位置
 fn take_back_parts(tmp: &Path) {
-    for p in parts_in(&done_dir(tmp)).into_values().flatten() {
-        let Some(to) = p.file_name().map(|n| tmp.join(n)) else { continue };
+    let done = done_dir(tmp);
+    // 高级参数的文件名模板可以带子文件夹（「%(uploader)s/%(title)s」），中间目录里是同样的一层
+    let dirs: std::collections::BTreeSet<PathBuf> = files_under(&done).iter().filter_map(|f| f.parent().map(|d| done.join(d))).collect();
+    for p in dirs.iter().flat_map(|d| parts_in(d).into_values().flatten()) {
+        let Ok(to) = p.strip_prefix(&done).map(|r| tmp.join(r)) else { continue };
+        if let Some(d) = to.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
         let _ = if to.exists() { std::fs::remove_file(&p) } else { std::fs::rename(&p, &to) };
     }
 }
@@ -2124,6 +2130,13 @@ mod tests {
         assert_eq!(left, [PathBuf::from("My.final.mp4"), PathBuf::from("T.fr.vtt")], "只有一个的不算没合并的");
         assert_eq!(std::fs::read_to_string(tmp.join("T.f137.mp4")).unwrap(), "T.f137.mp4");
         assert_eq!(std::fs::read_to_string(tmp.join("T.f140.m4a")).unwrap(), "newer", "中间目录里已经有的不盖掉");
+        // 文件名模板带子文件夹：放回中间目录里同样的位置
+        std::fs::create_dir_all(done.join("甲/乙")).unwrap();
+        for n in ["甲/乙/S.f137.mp4", "甲/乙/S.f140.m4a"] {
+            std::fs::write(done.join(n), n).unwrap();
+        }
+        take_back_parts(tmp);
+        assert!(["甲/乙/S.f137.mp4", "甲/乙/S.f140.m4a"].iter().all(|n| tmp.join(n).is_file() && !done.join(n).exists()));
     }
 
     #[test]
