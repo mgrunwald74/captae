@@ -434,6 +434,8 @@
     "other": "Aún quedan {n} elementos sin categoría"
   },
   "要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算": "Necesita un modelo de IA: elige un servicio en Ajustes y añade tu clave. Conectar un «Asistente de IA» no sirve para esto",
+  "识别模型只管把声音转成文字。翻译还要一个 AI 模型：在设置里选一家服务、填上密钥": "El modelo de voz solo pasa el audio a texto. Para traducir también necesitas un modelo de IA: elige un servicio en Ajustes y añade tu clave",
+  "只把声音转成原文，不翻译；翻译用的是设置里的 AI 模型": "Solo pasa la voz a texto en el idioma original; para traducir se usa el modelo de IA de Ajustes",
   "还没填 AI 模型的密钥": "Falta la clave del modelo de IA",
   "用你在设置里填的 AI 模型翻译": "Usa el modelo de IA de Ajustes",
   "没有放进分类": "No se pudo mover a la categoría",

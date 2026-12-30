@@ -690,6 +690,8 @@ function Whisper() {
       <div>
         <b>{t("语音转文字")}</b>
         <small>{sub}</small>
+        {/* 群里有人下了识别模型，以为就能翻译了（2026-12-30） */}
+        <small>{t("只把声音转成原文，不翻译；翻译用的是设置里的 AI 模型")}</small>
         {state === "installing" && (
           <div className="cp-tprog">
             <ProgressBar p={(task?.pct ?? 0) / 100} indeterminate={!task || task.pct <= 0} tick={900} label={t("安装语音识别")} />

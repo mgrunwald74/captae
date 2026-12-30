@@ -178,6 +178,7 @@ export function Subtitle({ a }: { a: Asset }) {
           </div>
           <div className="lib-switches">
             <Switch
+              className={!sameLang && !canTranslate ? "lib-needai" : undefined}
               placement="end"
               size="sm"
               label={t("翻译成中文§字幕翻译成界面语言：每种语言都写「翻译成这种语言」（英文 Translate to English）")}
@@ -186,7 +187,7 @@ export function Subtitle({ a }: { a: Asset }) {
                   t("已经是中文了§字幕已经是界面语言，不用翻译：每种语言都写「已经是这种语言了」（英文 It's already in English）")
                 ) : !canTranslate ? (
                   <>
-                    {ai === "key" ? t("还没填 AI 模型的密钥") : t("要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算")}{" "}
+                    {ai === "key" ? t("还没填 AI 模型的密钥") : mode === "whisper" ? t("识别模型只管把声音转成文字。翻译还要一个 AI 模型：在设置里选一家服务、填上密钥") : t("要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算")}{" "}
                     <button className="cp-link" onClick={() => openSettingsAt("ai")}>
                       {t("去设置")}
                     </button>
@@ -355,6 +356,7 @@ function WhisperSetup() {
     <div className="lib-setup">
       <b>{state === "need_model" ? t("还差「{model}」识别模型", { model: m.label }) : t("先装一下语音转文字")}</b>
       <span>{state === "need_model" ? t("要下载{size}，装好以后没有字幕的视频也能生成字幕", { size: m.model }) : t("在这台电脑上识别，不上传。第一次要下载{size}", { size: m.full })}</span>
+      <span>{t("只把声音转成原文，不翻译；翻译用的是设置里的 AI 模型")}</span>
       <div className="acts">
         <Button size="sm" className="cp-pill" onClick={installWhisper}>
           {state === "need_model" ? t("下载模型") : t("安装")}
