@@ -245,7 +245,7 @@ function mediaHTML(media, imgs, orig = false, W = CARD_W - 56) {
 }
 function headHTML(p, imgs, small) {
   const av = `<img class="av${p.square ? ' sq' : ''}" src="${esc(imgs[p.avatar] || '')}" alt=""/>`;
-  // Threads 的网页上只有用户名：名字下面不再写一遍，写是哪个网站（引用的小头里不写）
+  // 只有用户名时（Threads 的网页上、没填名字的 Instagram 帐号）：名字下面不再写一遍，写是哪个网站（引用的小头里不写）
   const under = p.from && p.name === p.handle ? (small ? '' : p.from) : '@' + p.handle;
   const badge = p.verified ? `<span class="bd" style="color:${BADGE_COLOR[p.verified]}">${svg(BADGE, small ? 15 : 19)}</span>` : '';
   return `<div class="hd${small ? ' sm' : ''}">${av}<div class="who"><div class="nm"><b>${esc(p.name)}</b>${badge}</div>${under ? `<div class="hn">${esc(under)}</div>` : ''}</div></div>`;
