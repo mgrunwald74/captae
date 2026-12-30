@@ -40,6 +40,11 @@ pub fn is_short(url: &str) -> bool {
     host_of(url).is_some_and(|(h, _)| h == "v.douyin.com")
 }
 
+/// 是不是抖音的链接（视频、短链、个人主页里点开的都算）
+pub fn is_douyin(url: &str) -> bool {
+    host_of(url).is_some_and(|(h, _)| under(&h, "douyin.com") || under(&h, "iesdouyin.com"))
+}
+
 /// 链接里的视频编号：`douyin.com/video/<id>`、`iesdouyin.com/share/video/<id>`、`douyin.com/…?modal_id=<id>`（精选页、个人主页里点开的视频）。
 /// 图集（`/note/`）、直播（`live.douyin.com`）、短链不算
 pub fn video_id(url: &str) -> Option<String> {

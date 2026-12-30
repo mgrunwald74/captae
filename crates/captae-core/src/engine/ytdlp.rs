@@ -73,7 +73,11 @@ pub const MP4_SORT: &str = "res,ext:mp4:m4a,vcodec:h264,acodec:m4a";
 /// 画质选项 → yt-dlp 格式选择器。清晰度按短边叫：竖屏视频的「1080p」是宽 1080，按宽度选
 pub fn format_selector(req: &AddRequest, no_watermark: bool, vertical: bool) -> String {
     let side = if vertical { "width" } else { "height" };
-    let base = if req.audio_only {
+    let base = if req.audio_only && crate::sites::douyin::is_douyin(&req.url) {
+        // 短视频没有单独的声音，只能从带画面的里抽：`normal_540_0`、`normal_720_0` 是 128k 的普通 AAC，
+        // 最大的 1080p 反而只有五六十 k（DESIGN 4.8），下它又慢又难听
+        "ba/b[format_id=normal_540_0]/b[format_id=normal_720_0]/b".to_string()
+    } else if req.audio_only {
         "ba/b".to_string()
     } else {
         match req.quality.as_deref().and_then(|q| q.trim_end_matches('p').parse::<u32>().ok()) {
@@ -1561,6 +1565,11 @@ mod tests {
         r.audio_only = true;
         assert_eq!(format_selector(&r, false, false), "ba/b");
         assert_eq!(format_selector(&r, true, false), "ba[format_note!*=watermark]/b[format_note!*=watermark]/ba/b");
+        // 抖音只要声音：没有单独的声音时不拿最大的 1080p
+        for u in ["https://www.douyin.com/user/self?modal_id=7693510493986868901", "https://v.douyin.com/abc/"] {
+            r.url = u.into();
+            assert_eq!(format_selector(&r, false, false), "ba/b[format_id=normal_540_0]/b[format_id=normal_720_0]/b");
+        }
     }
     /// 网页里写的「只有一条」的地址：长得像选项的、不是网址的都不接着读（2026-12-08 安全扫描 F3）
     #[test]
