@@ -1255,10 +1255,11 @@ async function menus() {
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: 'captae-dl', title: tr('用 Captae 下载'), contexts: ['link', 'video', 'audio', 'image'] });
   chrome.contextMenus.create({ id: 'captae-ai', title: tr('用 Captae 发给 AI'), contexts: ['link', 'video', 'page'] });
-  // X 帖子：帖子的链接上、帖子页面上
+  // X、Threads、Instagram 的帖子：帖子的链接上、帖子页面上
   const X = ['*://x.com/*/status/*', '*://twitter.com/*/status/*', '*://mobile.x.com/*/status/*'];
-  chrome.contextMenus.create({ id: 'captae-ximg', title: tr('把这条帖子做成图片'), contexts: ['link'], targetUrlPatterns: X });
-  chrome.contextMenus.create({ id: 'captae-ximg-page', title: tr('把这条帖子做成图片'), contexts: ['page'], documentUrlPatterns: X });
+  const CARD = [...X, '*://*.threads.com/@*/post/*', '*://*.threads.net/@*/post/*', '*://www.instagram.com/p/*', '*://www.instagram.com/*/p/*', '*://www.instagram.com/reel/*', '*://www.instagram.com/*/reel/*'];
+  chrome.contextMenus.create({ id: 'captae-ximg', title: tr('把这条帖子做成图片'), contexts: ['link'], targetUrlPatterns: CARD });
+  chrome.contextMenus.create({ id: 'captae-ximg-page', title: tr('把这条帖子做成图片'), contexts: ['page'], documentUrlPatterns: CARD });
   // X 帖子的链接上存那条帖子；网页上存文章，X 上存点的那条帖子（content.js 的 saveFromMenu）
   chrome.contextMenus.create({ id: 'captae-md-post', title: tr('存成 Markdown'), contexts: ['link'], documentUrlPatterns: ['*://x.com/*', '*://twitter.com/*', '*://mobile.x.com/*'], targetUrlPatterns: X });
   chrome.contextMenus.create({ id: 'captae-md', title: tr('存成 Markdown'), contexts: ['page'], documentUrlPatterns: ['http://*/*', 'https://*/*'] });

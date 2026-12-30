@@ -848,6 +848,13 @@ Linux r1 做完了：U8、V2、V4 没过，S1 做不了，其余必测都过（K
 Windows 用策略 `HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments` 打开调试端口，Playwright 连上去以后要 `page.emulateMedia({ colorScheme: null })`，不然一直是浅色；
 macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和附带程序取自上一版的 dmg，系统外观用私有框架 SkyLight 切。
 
+## 1.1.0 之后：Threads、Instagram 的帖子做成图片（2026-12-30）
+
+- 用户群反馈「推文变成图片用不了，无法读取这则帖子」：那是 1.0.0（12 月 29 日晚上说的，1.1.0 是 30 日凌晨发布的），1.1.0 已经改成从网页读，没有再改。
+- 同一位用户要 Instagram、Threads 也能做：加了，做法见 `docs/DESIGN.md` 第 8 节「Threads、Instagram 的帖子做成图片」。
+- 实测：真 Threads（没登录，插件装进 Chromium）文字、多图、图片视频混着、链接卡片、引用、深色都出了图、存下来了；真 Instagram 没登录的帖子页出了图。
+  登录后的 Instagram 只在信息流和个人主页的弹窗里核对过「按钮放哪、是哪条、接口的数据」，插件没有装进去点过。Threads 登录后的首页、投票帖没看过。
+
 ## 目录
 
 ```
