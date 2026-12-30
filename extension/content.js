@@ -1833,10 +1833,10 @@
       }
       if (!o.choose && o.ch.q && o.ch.q !== 'audio') send({ t: 'settings', patch: { qpref: o.ch.q } }).catch(() => {});
       const info = { post: m.own ? m.url : '', name: o.name || m.name || (m.own ? tr('这条帖子的视频') : ''), img: m.img, label: o.choose ? '' : o.ch.q === 'audio' ? tr('只要声音 · MP3') : [o.label, o.fmt].filter(Boolean).join(' '), size: o.size };
-      // 整个合集：地址是合集的，和网页上这个视频下没下过没关系
+      // 整个合集：地址是合集的，和网页上这个视频下没下过没关系；还要在 Captae 里选条目，这里不问「下载过了」
       const target = o.group ? { url: o.group } : m.item ? { itemId: m.item.id } : { url: o.ch.uri || m.url };
       // 菜单上已经说了「下载过了」，用户还是选了一档：就是要再下一次
-      startDownload(target, o.ch, info, !o.group && !!mm.o.got);
+      startDownload(target, o.ch, info, !!o.group || !!mm.o.got);
     });
     /* 悬停的那一项拿到焦点：鼠标和键盘的高亮是同一个（课程：高亮即时，不渐变） */
     el.addEventListener('pointermove', e => {
