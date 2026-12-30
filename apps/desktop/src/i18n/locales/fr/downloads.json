@@ -171,10 +171,10 @@
   "下载整个列表": "Télécharger toute la playlist",
   "下载整个合集": "Télécharger toute la collection",
   "这个视频在合集「{title}」里（共{n}个），只下了这一个。": {
-    "one": "Cette vidéo est dans la collection « {title} » ({n} vidéo). Seule celle-ci a été téléchargée.",
-    "other": "Cette vidéo est dans la collection « {title} » ({n} vidéos). Seule celle-ci a été téléchargée."
+    "one": "Cette vidéo est dans la collection « {title} » ({n} vidéo). Seule celle-ci a été téléchargée.",
+    "other": "Cette vidéo est dans la collection « {title} » ({n} vidéos). Seule celle-ci a été téléchargée."
   },
-  "这个视频在合集「{title}」里，只下了这一个。": "Cette vidéo est dans la collection « {title} ». Seule celle-ci a été téléchargée.",
+  "这个视频在合集「{title}」里，只下了这一个。": "Cette vidéo est dans la collection « {title} ». Seule celle-ci a été téléchargée.",
   "这个视频在一个合集里，只下了这一个。": "Cette vidéo est dans une collection. Seule celle-ci a été téléchargée.",
   "就用{quality}": "Utiliser {quality}",
   "已经开始下载，清晰度不能再改了": "Le téléchargement a commencé, la qualité ne peut plus être modifiée",

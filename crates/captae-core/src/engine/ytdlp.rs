@@ -333,10 +333,11 @@ pub fn youtube_id(url: &str) -> Option<String> {
 pub fn youtube_list_of(url: &str) -> Option<PlaylistRef> {
     let video = youtube_id(url)?;
     let u = url::Url::parse(url.trim()).ok()?;
-    if u.path().starts_with("/playlist") {
+    let id = list_param(&u)?;
+    // 合辑的列表地址本来就当列表读（youtube_mix）；普通列表的地址带着 v= 时 yt-dlp 只读那一个视频，照样说它在哪个列表里
+    if u.path().starts_with("/playlist") && is_mix(&id) {
         return None;
     }
-    let id = list_param(&u)?;
     // 合辑的列表页打不开（YouTube 回「This playlist type is unviewable」），要从里面的一个视频打开：把视频编号也写进地址（youtube_mix 认它）
     let url = if is_mix(&id) { format!("https://www.youtube.com/playlist?list={id}&v={video}") } else { format!("https://www.youtube.com/playlist?list={id}") };
     Some(PlaylistRef { url, id, ..Default::default() })
@@ -1593,6 +1594,9 @@ mod tests {
         assert_eq!(p.url, "https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG");
         assert!(youtube_list_of("https://www.youtube.com/watch?v=M7XYiGAYKJ4").is_none());
         assert!(youtube_list_of("https://www.youtube.com/playlist?list=PLabc").is_none());
+        // 列表地址里带着视频编号：读的是那个视频，列表照样认得出来；合辑的这种地址直接当列表读
+        assert_eq!(youtube_list_of("https://www.youtube.com/playlist?list=PLabc&v=M7XYiGAYKJ4").unwrap().url, "https://www.youtube.com/playlist?list=PLabc");
+        assert!(youtube_list_of("https://www.youtube.com/playlist?list=RDM7XYiGAYKJ4&v=M7XYiGAYKJ4").is_none());
     }
 
     #[test]

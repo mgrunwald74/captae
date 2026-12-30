@@ -158,7 +158,7 @@
   "这是分 P 视频里的第 {index} P（共 {n} P），只下载这一 P（全部分 P：{url}）": "C’est la partie {index} sur {n} d’une vidéo en plusieurs parties. Seule cette partie est téléchargée (toutes les parties : {url})",
   "这是分 P 视频里的一 P，只下载这一 P（全部分 P：{url}）": "C’est une partie d’une vidéo en plusieurs parties. Seule cette partie est téléchargée (toutes les parties : {url})",
   "这是播放列表里的一个视频，只下载这一个（整个列表：{url}）": "Cette vidéo fait partie d’une playlist. Seule celle-ci est téléchargée (playlist complète : {url})",
-  "这个视频在合集「{title}」里，只下载这一个（整个合集：{url}）": "Cette vidéo est dans la collection « {title} ». Seule celle-ci est téléchargée (collection complète : {url})",
+  "这个视频在合集「{title}」里，只下载这一个（整个合集：{url}）": "Cette vidéo est dans la collection « {title} ». Seule celle-ci est téléchargée (collection complète : {url})",
   "抖音这次没给出列表，过一会儿再试": "Douyin n’a pas renvoyé la liste cette fois. Réessayez dans un moment",
   "抖音的作者主页列不出作品。作者建了合集的，粘合集的链接能整个下；没有合集的，可以一次粘好几个视频链接": "Captae ne peut pas lister les vidéos d’un profil Douyin. Si l’auteur a des collections, collez le lien de l’une d’elles pour tout télécharger. Sinon, vous pouvez coller plusieurs liens de vidéos à la fois",
   "哔哩哔哩这次没给这个 UP 主的投稿列表。登录哔哩哔哩以后再试，还不行就过几分钟": "Bilibili n’a pas renvoyé les vidéos de cet auteur cette fois. Connectez-vous à Bilibili et réessayez. Si cela ne suffit pas, attendez quelques minutes",

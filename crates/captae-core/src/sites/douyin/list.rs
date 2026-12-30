@@ -144,7 +144,12 @@ async fn read(signer: &sign::Signer, id: &str, note: &(dyn Fn(String) + Send + S
             }
             break;
         }
-        if v.get("has_more").and_then(Value::as_i64) != Some(1) || next == cursor {
+        if v.get("has_more").and_then(Value::as_i64) != Some(1) {
+            break;
+        }
+        if next == cursor {
+            // 说还有，却没给下一页从哪开始
+            cut = Some("cursor did not move".into());
             break;
         }
         cursor = next;
@@ -214,6 +219,9 @@ mod tests {
         let Ok(Probed::List { title, entries, .. }) = read(&s, "7000000002", &note).await else { panic!() };
         assert_eq!((title.as_deref(), entries.len()), (Some("测试合集"), 2));
         assert_eq!(notes.lock().unwrap().len(), 1);
+        // 说还有，翻页的位置却没动：同样说一句
+        let Ok(Probed::List { entries, .. }) = read(&s, "7000000003", &note).await else { panic!() };
+        assert_eq!((entries.len(), notes.lock().unwrap().len()), (2, 2));
         assert_eq!(read(&s, "7000000001", &note).await.unwrap_err().code, ErrorCode::NoMedia);
         assert_eq!(no_user_page("MS4wLjABAAAAexampleexample").code.action(), "use_extension");
     }

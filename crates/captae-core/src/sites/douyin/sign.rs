@@ -648,6 +648,9 @@ pub(crate) mod tests {
                 "0" => serde_json::json!({"status_code": 0, "has_more": 1, "cursor": 2, "aweme_list": [item(1), item(2)]}),
                 _ => serde_json::json!({"status_code": 0}),
             }
+        } else if g("mix_id") == "7000000003" {
+            // 说还有，翻页的位置却没动
+            serde_json::json!({"status_code": 0, "has_more": 1, "cursor": 0, "aweme_list": [item(1), item(2)]})
         } else if g("mix_id") == "7000000000" {
             let at: u64 = g("cursor").parse().unwrap_or(0);
             let end = (at + 2).min(5);
