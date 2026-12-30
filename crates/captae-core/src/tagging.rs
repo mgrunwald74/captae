@@ -299,6 +299,8 @@ mod tests {
     struct Seen {
         tags: String,
         chapters: Vec<(String, f64)>,
+        /// 最后一章到哪为止
+        last: f64,
         /// 每一路：种类、是不是封面
         streams: Vec<(String, bool)>,
     }
@@ -310,6 +312,7 @@ mod tests {
         Seen {
             tags: format!("{}{}", v["format"]["tags"], list("streams").iter().map(|s| s["tags"].to_string()).collect::<String>()),
             chapters: list("chapters").iter().map(|c| (c["tags"]["title"].as_str().unwrap_or("").to_string(), c["start_time"].as_str().unwrap().parse().unwrap())).collect(),
+            last: list("chapters").last().map_or(0.0, |c| c["end_time"].as_str().unwrap().parse().unwrap()),
             streams: list("streams").iter().map(|s| (s["codec_type"].as_str().unwrap_or("").to_string(), s["disposition"]["attached_pic"] == 1)).collect(),
         }
     }
@@ -413,6 +416,7 @@ mod tests {
             let q = ffmpeg::probe(&tools, &o).await.unwrap();
             assert!((q.duration.unwrap() - 3.0).abs() < 1.3, "{p:?}: {:?}", q.duration);
             assert_eq!(look(&o).pictures(), (p != &a) as usize, "{p:?}");
+            assert!(look(&o).last < 4.3, "{p:?}：章节没跟着剪短，到 {}", look(&o).last);
         }
         for p in [&v, &k] {
             let o = ffmpeg::concat(&tools, &[p.clone(), p.clone()], None, |_| {}).await.unwrap();

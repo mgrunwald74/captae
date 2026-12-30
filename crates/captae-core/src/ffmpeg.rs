@@ -764,6 +764,10 @@ pub async fn trim(tools: &Toolbox, src: &Path, o: &TrimOpts, out_dir: Option<&Pa
     if !reencode_v {
         mid.extend(["-avoid_negative_ts", "make_zero"].map(String::from));
     }
+    // 「-to」写在输入前面只管画面和声音，章节不跟着剪短：最后一章会超出片尾，MP4 里章节那一路比画面长，ffmpeg 4.4 还把它当成总时长
+    if replace.is_none() && o.end > ss {
+        mid.extend(["-t".into(), format!("{:.3}", o.end - ss)]);
+    }
     if matches!(ext.as_str(), "mp4" | "mov" | "m4v" | "m4a") {
         mid.extend(["-movflags", "+faststart"].map(String::from));
     }
