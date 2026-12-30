@@ -254,7 +254,6 @@ pub async fn check(core: &Core, id: i64) -> Result<bool> {
         core.lib.with_db(|db| Ok(db.execute("UPDATE subs SET live_now = ?2 WHERE id = ?1", params![id, s.id])?))?;
         changed = true;
     }
-    stop_stalled(core, id);
     let auto = mode == "auto";
     if auto && recorded_by_hand(core, &url) {
         tell(changed);
@@ -337,9 +336,10 @@ fn busy(core: &Core, sub: i64) -> bool {
 }
 
 /// 录着的任务两分钟没有新内容（网断了 ffmpeg 还挂着等）：停下来保存，下次查到还在播就接着录
-fn stop_stalled(core: &Core, sub: i64) {
+/// 每次看有没有到点的都查一遍，不跟着查直播间走：网断了，直播间也查不成
+fn stop_stalled(core: &Core) {
     let now = crate::util::now_ms();
-    let jobs = recordings(core, sub);
+    let jobs: Vec<Job> = core.jobs().into_iter().filter(|j| j.req.sub_item.is_some() && j.recording()).collect();
     let mut g = core.live.growth.lock().unwrap();
     let mut stuck = vec![];
     for j in &jobs {
@@ -411,11 +411,11 @@ pub fn again(core: &Core, item: i64) -> Result<i64> {
     insert(core, sub, &url, &Session { id: session, title, cover }, last.as_ref())
 }
 
-/// 到点该查的直播间：一分钟一次，连着没查成的翻倍，最长半小时
+/// 到点该查的直播间：一分钟一次，连着没查成的翻倍，最长半小时。正在播的最长两分钟：断网录到一半停了，网好了要马上接着录
 pub fn due(core: &Core) -> Result<Vec<i64>> {
     let now = crate::util::now_ms();
     core.lib.with_db(|db| {
-        let mut st = db.prepare("SELECT id, last_check, fails FROM subs WHERE kind = 'live' ORDER BY last_check ASC")?;
+        let mut st = db.prepare("SELECT id, last_check, CASE WHEN live_now IS NULL THEN fails ELSE MIN(fails, 1) END FROM subs WHERE kind = 'live' ORDER BY last_check ASC")?;
         let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(rows.into_iter().filter(|(_, at, fails)| now - at >= (EVERY_MS << (*fails).clamp(0, 8)).min(EVERY_MAX_MS)).map(|r| r.0).collect())
     })
@@ -423,6 +423,7 @@ pub fn due(core: &Core) -> Result<Vec<i64>> {
 
 /// 看一遍到点的直播间。回查了几个
 pub async fn check_due(core: &Core) -> usize {
+    stop_stalled(core);
     let Ok(ids) = due(core) else { return 0 };
     for (k, id) in ids.iter().enumerate() {
         if k > 0 {
@@ -432,6 +433,8 @@ pub async fn check_due(core: &Core) -> usize {
         if !news.is_empty() {
             subs::tell(core, news);
         }
+        // 断网时一个要等二十秒才算没查成，直播间多的话一遍要好几分钟
+        stop_stalled(core);
     }
     ids.len()
 }
@@ -474,6 +477,13 @@ mod tests {
                         } else {
                             json!({"code": 0, "data": {"info": {"uname": "某主播", "face": ""}}})
                         };
+                        // 抖音 App 分享出来的短链
+                        if path.starts_with("/share-") {
+                            let to = if path == "/share-live" { "webcast.amemv.com/douyin/webcast/reflow/1?sec_user_id=MS4wOn" } else { "www.douyin.com/video/7693510493986868901" };
+                            let port = c.local_addr().unwrap().port();
+                            let _ = write!(c, "HTTP/1.1 302 Found\r\nLocation: http://{}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", to.replacen(".com/", &format!(".com:{port}/"), 1));
+                            return;
+                        }
                         let body = if head.starts_with("HEAD") { String::new() } else { v.to_string() };
                         let _ = write!(c, "HTTP/1.1 200 OK\r\nSet-Cookie: ttwid=abc; path=/\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
                     });
@@ -483,7 +493,7 @@ mod tests {
         });
     }
 
-    /// 假的 yt-dlp：一直录，收到 SIGINT 整理好给出文件。`die` 那个文件在的话马上失败，`end` 在的话自己录完
+    /// 假的 yt-dlp：一直录，收到 SIGINT 整理好给出文件。`die` 那个文件在的话马上失败，`end` 在的话自己录完，`hang` 在的话没有新内容
     async fn core() -> (tempfile::TempDir, Core) {
         serve();
         let dir = tempfile::tempdir().unwrap();
@@ -496,7 +506,7 @@ mod tests {
         crate::tools::testkit::write_script(
             &fake,
             &format!(
-                "#!/bin/sh\nhome=\"\"; tmp=\"\"; prev=\"\"\nfor a; do\n  if [ \"$prev\" = \"-P\" ]; then case \"$a\" in temp:*) tmp=\"${{a#temp:}}\";; *) home=\"$a\";; esac; fi\n  prev=\"$a\"\ndone\n[ -e '{d}/die' ] && {{ echo 'ERROR: HTTP Error 404' >&2; exit 1; }}\nmkdir -p \"$tmp\" \"$home\"\nfin() {{ f=\"$home/live-$$.mp4\"; mv \"$tmp/live.mp4.part\" \"$f\"; echo \"CAPTAE|F|$f\"; exit 0; }}\ntrap fin INT\nwhile :; do printf '0123456789abcdef' >> \"$tmp/live.mp4.part\"; [ -e '{d}/end' ] && {{ rm '{d}/end'; fin; }}; sleep 0.1; done\n"
+                "#!/bin/sh\nhome=\"\"; tmp=\"\"; prev=\"\"\nfor a; do\n  if [ \"$prev\" = \"-P\" ]; then case \"$a\" in temp:*) tmp=\"${{a#temp:}}\";; *) home=\"$a\";; esac; fi\n  prev=\"$a\"\ndone\n[ -e '{d}/die' ] && {{ echo 'ERROR: HTTP Error 404' >&2; exit 1; }}\nmkdir -p \"$tmp\" \"$home\"\nfin() {{ f=\"$home/live-$$.mp4\"; mv \"$tmp/live.mp4.part\" \"$f\"; echo \"CAPTAE|F|$f\"; exit 0; }}\ntrap fin INT\nwhile :; do [ -e '{d}/hang' ] || printf '0123456789abcdef' >> \"$tmp/live.mp4.part\"; [ -e '{d}/end' ] && {{ rm '{d}/end'; fin; }}; sleep 0.1; done\n"
             ),
         );
         core.patch_settings(&json!({"ytdlpPath": fake, "ffmpegPath": "/nonexistent/captae-test/ffmpeg", "proxyMode": "none", "ytdlpUseAria2": false, "maxConcurrent": 1})).unwrap();
@@ -540,6 +550,30 @@ mod tests {
         assert_eq!(subs::list_kind("https://live.bilibili.com/6"), "live");
         assert_eq!(name_title("东方甄选", "美好生活"), "东方甄选 - 美好生活");
         assert_eq!((name_title("东方甄选", "东方甄选的直播"), name_title("甲", "")), ("东方甄选的直播".to_string(), "甲".to_string()));
+    }
+
+    /// 分享短链落到直播间：没有取抖音视频详情的办法（没装 deno、没配浏览器）也读得了；落到视频的照旧不归这里
+    #[tokio::test]
+    async fn short_link_without_video_reader() {
+        use crate::sites::Site;
+        serve();
+        set("70000001", Some("a"));
+        let port = url::Url::parse(ORIGIN.get().unwrap()).unwrap().port().unwrap();
+        let mut b = reqwest::Client::builder().no_proxy();
+        for h in ["v.douyin.com", "www.douyin.com", "webcast.amemv.com"] {
+            b = b.resolve(h, ([127, 0, 0, 1], port).into());
+        }
+        let http = b.build().unwrap();
+        let tools = crate::tools::Toolbox::default().with_runner(std::sync::Arc::new(crate::tools::InProcessRunner));
+        let note = |_: String| {};
+        let req = crate::engine::ytdlp::ProbeReq { url: "", headers: &Default::default(), item: None, record_live: true, note: &note, auth: None, extra: vec![] };
+        let cx = crate::sites::Cx { tools: &tools, http: &http, req: &req };
+        let live = format!("http://v.douyin.com:{port}/share-live");
+        assert!(douyin::Douyin.matches(&live) && douyin::Douyin.ready(&tools));
+        let Some(Ok(crate::engine::ytdlp::Probed::Video { info, .. })) = douyin::Douyin.probe(&cx, &live).await else { panic!("没读成") };
+        assert_eq!(info.webpage_url.as_deref(), Some("https://live.douyin.com/70000001"));
+        assert!(douyin::Douyin.probe(&cx, &format!("http://v.douyin.com:{port}/share-video")).await.is_none());
+        assert!(douyin::Douyin.probe(&cx, "https://www.douyin.com/video/7693510493986868901").await.is_none());
     }
 
     /// 自动录：开播就录（别的下载占满了也录），断了接着录下一段，下播两次才算、停下来保存；换一场重新录
@@ -632,6 +666,33 @@ mod tests {
         std::fs::remove_file(dir.path().join("die")).unwrap();
         check(&core, sub).await.unwrap();
         until("录起来了", &core, || !recordings(&core, sub).is_empty()).await;
+    }
+
+    /// 录到一半断网：直播间也查不成，录着的照样两分钟后停下来存好；正在播的查得勤，网好了接着录
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn network_lost_while_recording() {
+        let (dir, core) = core().await;
+        set("80000005", Some("a"));
+        let sub = subs::insert_room(&core, "https://live.douyin.com/80000005", "甲", None, "auto", "best").unwrap();
+        check(&core, sub).await.unwrap();
+        until("在录", &core, || recordings(&core, sub).iter().any(|j| j.got > 0.0)).await;
+        std::fs::write(dir.path().join("hang"), "").unwrap();
+        ROOMS.lock().unwrap().as_mut().unwrap().remove("80000005");
+        core.lib.with_db(|db| Ok(db.execute("UPDATE subs SET last_check = 0, fails = 7", [])?)).unwrap();
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        check_due(&core).await;
+        assert_eq!(recordings(&core, sub).len(), 1, "还没到两分钟");
+        for g in core.live.growth.lock().unwrap().values_mut() {
+            g.1 -= STALL_MS;
+        }
+        check_due(&core).await;
+        until("存好了", &core, || is(&core, sub, &[("live:a", "done")])).await;
+        let ago = |ms: i64| core.lib.with_db(|db| Ok(db.execute("UPDATE subs SET last_check = ?1", [crate::util::now_ms() - ms])?)).unwrap();
+        ago(EVERY_MS * 2 - 10_000);
+        assert!(due(&core).unwrap().is_empty());
+        ago(EVERY_MS * 2 + 1000);
+        assert_eq!(due(&core).unwrap(), [sub], "失败过很多次，正在播的也只隔两分钟");
     }
 
     /// 只提醒：开播记一条，不录；点了才录；下播了没录的写成 over、不能再录

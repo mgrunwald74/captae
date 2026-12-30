@@ -10,7 +10,7 @@
 //!
 //! 直播间另有接口，不用这几种取法，在 `live.rs`。
 //!
-//! 一种取法都没有的机器（手机端；没有 deno 也没配浏览器的命令行）上 [`Site::ready`] 是 false，照旧交给 yt-dlp。
+//! 一种取法都没有的机器（手机端；没有 deno 也没配浏览器的命令行）上不读，照旧交给 yt-dlp；短链要跟一次跳转才知道是不是直播间，是的话照样读（[`probe`]）。
 
 pub mod convert;
 pub mod crawler;
@@ -92,13 +92,16 @@ async fn follow(http: &reqwest::Client, url: &str) -> Option<String> {
 /// 读抖音的视频、图集。不是抖音的视频或图集（短链落到别处）、隐藏网页打不开时返回 None，照旧交给 yt-dlp
 pub async fn probe(cx: &Cx<'_>, url: &str) -> Option<Result<Probed, Failure>> {
     let ways = detail::ways(cx.tools);
-    if ways.is_empty() {
+    if ways.is_empty() && !is_short(url) {
         return None;
     }
     let landed = if is_short(url) { follow(cx.http, url).await? } else { url.to_string() };
-    // 短链落到直播间（App 里分享直播）
+    // 短链落到直播间（App 里分享直播）。读直播间不用取详情的那几种办法，一种都没有的机器上也行
     if live::is_link(&landed) {
         return live::DouyinLive.probe(cx, &landed).await;
+    }
+    if ways.is_empty() {
+        return None;
     }
     let (id, page, note) = match (video_id(&landed), note_id(&landed)) {
         (Some(id), _) => (id.clone(), format!("https://www.douyin.com/video/{id}"), false),
@@ -136,10 +139,6 @@ impl Site for Douyin {
         Env::Script
     }
 
-    fn ready(&self, tools: &Toolbox) -> bool {
-        !detail::ways(tools).is_empty()
-    }
-
     fn probe<'a>(&'a self, cx: &'a Cx<'a>, url: &'a str) -> BoxFuture<'a, Option<Result<Probed, Failure>>> {
         Box::pin(probe(cx, url))
     }
@@ -173,6 +172,5 @@ mod tests {
         let phone = Toolbox::default().with_runner(std::sync::Arc::new(crate::tools::InProcessRunner));
         assert!(detail::ways(&phone).is_empty());
         assert!(!handles(&phone, "https://www.douyin.com/video/7693510493986868901"));
-        assert!(!Douyin.ready(&phone));
     }
 }
