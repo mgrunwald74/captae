@@ -112,7 +112,7 @@
   const DEBUG = !!S.debug;
 
   chrome.runtime.onMessage.addListener((m, _sender, reply) => {
-    if (m.t === 'collect') { reply(domMedia()); return; }
+    if (m.t === 'collect') { reply({ media: domMedia(), small: smallImages(), posts: seenPosts() }); return; }
     if (m.t === 'settings') { S = { ...S, ...m.s }; if (S.lang && S.lang !== lang()) setLang(S.lang).then(() => hostEl.setAttribute('lang', lang()), () => {}); scan(); }
     if (m.t === 'share-item') shareAI({ itemId: m.itemId, name: m.name, img: m.img, dur: m.dur });
     // 右键菜单只知道地址：先用地址占位，Captae 读到标题后换上（guess）
@@ -157,6 +157,55 @@
       if (/^https?:/.test(u)) out.push({ kind: m.tagName === 'AUDIO' ? 'audio' : 'video', url: u });
     }
     return out;
+  }
+  /** 小图片：网页上长宽都到 48 像素、又没到上面那个大小的图（<img> 和样式里的背景图）。只在面板打开时找一次，更小的多半是图标、占位 */
+  function smallImages() {
+    const out = new Map();
+    const add = (url, w, h) => { if (/^https?:/.test(url || '') && !out.has(url)) out.set(url, { url, w, h }); };
+    for (const im of document.images) {
+      const w = im.naturalWidth, hh = im.naturalHeight;
+      if (w >= 48 && hh >= 48 && !(w >= 800 && hh >= 450)) add(im.currentSrc || im.src, w, hh);
+    }
+    let n = 0;
+    for (const el of document.body ? document.body.getElementsByTagName('*') : []) {
+      // 背景图要一个个问样式，网页太大时只看前面这些
+      if (++n > 6000) break;
+      if (el.offsetWidth < 48 || el.offsetHeight < 48) continue;
+      const m = getComputedStyle(el).backgroundImage.match(/url\("(https?:[^"]+)"\)/);
+      if (m) add(m[1], 0, 0);
+    }
+    return [...out.values()].slice(0, 300);
+  }
+  /* 一页里有好几个视频的网站（站点模块有 posts() 的，现在是抖音）：一条条记下来，看过的也留着，交给后台列在面板里（lib/found.js 的 mergePosts）。
+   * 换了网页（路径变了；弹窗只换 modal_id，算同一页）就重新记 */
+  const posts = new Map();
+  let postsPath = '', postsSig = '';
+  function seenPosts() {
+    if (!site || !site.posts) return [];
+    if (postsPath !== location.pathname) { postsPath = location.pathname; posts.clear(); }
+    let list = [];
+    try { list = site.posts(); } catch { /* 站点模块出错时照旧 */ }
+    for (const p of posts.values()) p.now = false;
+    for (const p of list) {
+      const old = posts.get(p.url);
+      // 切到下一条的那一下，标题、封面会空一会儿：用上一次读到的
+      const next = { ...p, name: p.name || (old && old.name) || '', img: p.img || (old && old.img) || '', dur: p.dur || (old && old.dur) || 0 };
+      // 正在看的排到最后（最近看的）；旁边先载好的那一条留在原来的位置
+      if (p.now) posts.delete(p.url);
+      posts.set(p.url, next);
+    }
+    while (posts.size > 40) posts.delete(posts.keys().next().value);
+    const all = [...posts.values()].reverse();
+    return [...all.filter(p => p.now), ...all.filter(p => !p.now)];
+  }
+  function reportPosts() {
+    if (!site || !site.posts) return;
+    const list = seenPosts();
+    // 网址变了后台会清空这一页的列表，所以网址也算进去
+    const sig = location.href + JSON.stringify(list.map(p => [p.url, !!p.name, !!p.img, !!p.dur, p.now]));
+    if (sig === postsSig) return;
+    postsSig = sig;
+    if (list.length) send({ t: 'posts', posts: list }).catch(() => {});
   }
   function reportPage() {
     const v = mainVideo();
@@ -2201,6 +2250,7 @@ svg { display: block; flex: none; }
     // （2026-12-18 Devin 的 Windows、macOS：B 站视频页重新加载插件后旧按钮还在）。网页一有变动就扫，扫之前先看一眼
     if (!chrome.runtime?.id) return teardown();
     stay();
+    reportPosts();
     if (!S.inj) {
       for (const o of overlays.values()) o.box.remove();
       overlays.clear();

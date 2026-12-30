@@ -815,7 +815,7 @@ test('去向怎么定：服务器连着才看选的是哪边；服务器连不�
 
 test('settings 消息只收设置表里的键、类型要对：网页部件也发这条消息，不能借它改去向、服务器、登录状态的开关', () => {
   const P = settingsLib.settingsPatch;
-  assert.deepEqual(Object.keys(settingsLib.DEF).sort(), ['inj', 'intro', 'qpref', 'xorig', 'xtheme']);
+  assert.deepEqual(Object.keys(settingsLib.DEF).sort(), ['inj', 'intro', 'qpref', 'small', 'xorig', 'xtheme']);
   assert.deepEqual(P({ inj: false, intro: true, qpref: '720p', xorig: true, xtheme: 'dark' }), { inj: false, intro: true, qpref: '720p', xorig: true, xtheme: 'dark' });
   assert.deepEqual(P({ qpref: '' }), { qpref: '' });
   // 别的键一律丢掉（审查里的做法：把 server.url 换成别的地址、host 照旧，再把 dest 改成 server）
@@ -1376,4 +1376,88 @@ test('X 帖子做成图片：旧版网页（data-testid）', t => {
   // 网页上没写宽高：0，content.js 量取回来的图
   assert.deepEqual(p.media, [{ kind: 'photo', url: 'https://pbs.twimg.com/media/OLD?format=jpg&name=large', w: 0, h: 0 }]);
   assert.deepEqual([p.quote.handle, p.quote.verified, p.quote.segs[0].s, p.quote.media.length, p.quote.id], ['bob', 'blue', 'Quoted', 1, '2136000000000000001']);
+});
+
+const dy = await import('../extension/lib/sites/douyin.js');
+const found = await import('../extension/lib/found.js');
+
+/** 抖音推荐流、弹窗里的一格（2026-12-30 在真网页上看的样子） */
+function dyCell({ id, e2e = 'feed-video', desc = '', cover = '', dur = NaN, width = 1024, video = true, live = false }) {
+  const imgs = [{ src: 'https://p3-pc.douyinpic.com/aweme/100x100/a.jpeg?from=1&biz_tag=feed_avatar' }, ...(cover ? [{ src: cover }] : [])];
+  return {
+    getAttribute: a => ({ 'data-e2e-vid': id, 'data-e2e': e2e })[a] ?? null,
+    getBoundingClientRect: () => ({ width }),
+    closest: () => (live ? {} : null),
+    querySelector: q => (q === 'video' ? (video ? { duration: dur } : null) : q === '[data-e2e="video-desc"]' ? { innerText: desc } : null),
+    querySelectorAll: () => imgs,
+  };
+}
+const dyDoc = (cells, player = null) => ({ querySelectorAll: () => cells, querySelector: () => player });
+const COVER = 'https://p9-pc-sign.douyinpic.com/tos-cn-p-0015/abc~tplv-dy-360p.jpeg?biz_tag=pcweb_cover&from=1';
+
+test('抖音：推荐流里一格一条，封面不拿头像，标题取第一个话题之前的；藏着的、直播间的、没有视频的不算', () => {
+  const list = dy.posts(dyDoc([
+    dyCell({ id: '7707257961332215091', e2e: 'feed-active-video', desc: '第22集：深度解析周星驰电影《功夫》\n#深度解析 #周星驰展开', cover: COVER, dur: 810.82 }),
+    dyCell({ id: '7715337347079916851', desc: '#影视飓风 #躲猫猫' }),
+    dyCell({ id: '7717209643680970602', width: 0 }),
+    dyCell({ id: '7717209643680970603', live: true }),
+    dyCell({ id: '7717209643680970604', video: false }),
+  ]), loc('https://www.douyin.com/?recommend=1'));
+  assert.deepEqual(list, [
+    { url: 'https://www.douyin.com/video/7707257961332215091', name: '第22集：深度解析周星驰电影《功夫》', img: COVER, dur: 810.82, now: true },
+    { url: 'https://www.douyin.com/video/7715337347079916851', name: '#影视飓风 #躲猫猫', img: '', dur: 0, now: false },
+  ]);
+  // 单个视频页没有这些格子：编号看网址，封面取播放器里的
+  const one = dy.posts(dyDoc([], dyCell({ cover: COVER, dur: 1697 })), loc('https://www.douyin.com/video/7723607986614095154'));
+  assert.deepEqual(one, [{ url: 'https://www.douyin.com/video/7723607986614095154', name: '', img: COVER, dur: 1697, now: true }]);
+});
+
+test('帖子并进列表：正在看的在最前面，嗅探到的视频直链去掉（正在下的留着），图片不动；再报一次编号不变', () => {
+  const t = { items: [
+    { id: 'i1', src: 'sniff', kind: 'video', url: 'https://pull-flv-l1.douyincdn.com/third/stream-408931559678673382_or4.flv' },
+    { id: 'i2', src: 'sniff', kind: 'video', url: 'https://v3.example.com/a.mp4' },
+    { id: 'i3', src: 'sniff', kind: 'image', url: 'https://p3.example.com/a.jpg' },
+  ], dl: { i2: { job: 3 } } };
+  const A = 'https://www.douyin.com/video/7707257961332215091', B = 'https://www.douyin.com/video/7715337347079916851';
+  assert.equal(found.mergePosts(t, [{ url: A, name: '甲', img: COVER, dur: 65, now: true }, { url: B, name: '', img: 'javascript:1', dur: 0 }, { url: 'https://evil.example/x' }], sniff.clock), true);
+  assert.deepEqual(t.items.map(i => i.url), [A, B, 'https://v3.example.com/a.mp4', 'https://p3.example.com/a.jpg']);
+  assert.deepEqual([t.items[0].src, t.items[0].name, t.items[0].dur, t.items[0].img, t.items[0].now], ['post', '甲', '1:05', COVER, true]);
+  assert.deepEqual([t.items[1].name, t.items[1].img], ['抖音', undefined]);
+  const ids = t.items.map(i => i.id);
+  assert.equal(found.mergePosts(t, [{ url: B, name: '乙', dur: 9, now: true }, { url: A, name: '甲', img: COVER, dur: 65 }], sniff.clock), true);
+  assert.deepEqual(t.items.map(i => i.id), [ids[1], ids[0], ids[2], ids[3]]);
+  assert.equal(t.items[0].now, true);
+  assert.equal('now' in t.items[1], false);
+  // 没认出帖子：原来的列表不动
+  assert.equal(found.mergePosts(t, [], sniff.clock), false);
+  assert.equal(found.mergePosts(t, undefined, sniff.clock), false);
+});
+
+test('单个视频页：不另列一条，封面、标题补到网页那一条上（地址带着来源参数也认得）', () => {
+  const t = { items: [{ id: 'page', src: 'page', kind: 'video', name: '抖音', url: 'https://www.douyin.com/video/7723607986614095154?previous_page=app' }], dl: {} };
+  found.mergePosts(t, [{ url: 'https://www.douyin.com/video/7723607986614095154', name: '', img: COVER, dur: 1697, now: true }], sniff.clock);
+  assert.equal(t.items.length, 1);
+  assert.deepEqual([t.items[0].id, t.items[0].name, t.items[0].img, t.items[0].dur], ['page', '抖音', COVER, '28:17']);
+});
+
+test('帖子很多时最多留 60 条，先去掉最早看过的，图片不挤掉', () => {
+  const img = k => ({ id: 'g' + k, src: 'sniff', kind: 'image', url: `https://p.example.com/${k}.jpg` });
+  const t = { items: Array.from({ length: 40 }, (_, k) => img(k)), dl: {} };
+  found.mergePosts(t, Array.from({ length: 40 }, (_, k) => ({ url: `https://www.douyin.com/video/77072579613322150${10 + k}`, name: 'v' + k })), sniff.clock);
+  assert.equal(t.items.length, 60);
+  assert.equal(t.items.filter(i => i.kind === 'image').length, 40);
+  assert.deepEqual([t.items[0].name, t.items[19].name], ['v0', 'v19']);
+});
+
+test('小图片：另外放着；已经列成大图的、看不出是图片的地址不收；换了一批时编号照旧，正在下的留着', () => {
+  const t = { items: [{ id: 'i1', src: 'sniff', kind: 'image', url: 'https://a.example/big.jpg' }], small: [], dl: {} };
+  const go = list => found.mergeSmall(t, list, sniff.classify, sniff.fileName);
+  go([{ url: 'https://a.example/big.jpg', w: 640, h: 360 }, { url: 'https://a.example/s.png?x=1#y', w: 100, h: 90 }, { url: 'https://a.example/s.png?x=1', w: 100, h: 90 }, { url: 'https://a.example/noext', w: 90, h: 90 }, { url: 'https://a.example/i.svg', w: 90, h: 90 }, { url: 'https://a.example/bg.webp', w: 0, h: 0 }]);
+  assert.deepEqual(t.small.map(i => [i.name, i.ext, i.dims]), [['s.png', 'png', [100, 90]], ['bg.webp', 'webp', undefined]]);
+  assert.equal(t.items.length, 1);
+  const [a, b] = t.small.map(i => i.id);
+  assert.equal(found.findItem(t, a).name, 's.png');
+  t.dl[a] = { job: 1 };
+  go([{ url: 'https://a.example/bg.webp', w: 0, h: 0 }]);
+  assert.deepEqual(t.small.map(i => i.id), [b, a]);
 });
