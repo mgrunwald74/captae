@@ -1222,6 +1222,8 @@ impl Core {
                 None => {
                     req.url = e.url.clone();
                     req.playlist_item = None;
+                    // 合集里的一条自己又分 P：选的时候就是要它，不再一条一条停下来问（AI 助手、命令行在等这个任务的结果，照旧交回去让它选）
+                    req.all_parts = ytdlp::bilibili_parts(&e.url) && !req.origin.as_deref().is_some_and(|o| o.starts_with("agent:"));
                 }
             }
             req.page_title = Some(e.title.clone()).filter(|t| !t.is_empty());
@@ -1419,6 +1421,15 @@ impl Core {
                                 j.untitled = false;
                                 j.log(tr!("这里有 {n} 个视频，选好要下载的再开始", n = n));
                             });
+                            if req.all_parts {
+                                // 选条目会把这个任务自己拿掉，不能在它自己的流程里做
+                                let c = self.clone();
+                                tokio::spawn(async move {
+                                    if let Err(e) = c.choose(id, &["all".to_string()]) {
+                                        tracing::warn!("任务 {id}：分 P 没有自动展开：{e:#}");
+                                    }
+                                });
+                            }
                             return Ok(());
                         }
                         ytdlp::Probed::Video { info, mut raw, playlist, extra } => {
@@ -1449,6 +1460,8 @@ impl Core {
                                             (Some(i), Some(n)) => tr!("这是分 P 视频里的第 {index} P（共 {n} P），只下载这一 P（全部分 P：{url}）", index = i, n = n, url = p.url),
                                             _ => tr!("这是分 P 视频里的一 P，只下载这一 P（全部分 P：{url}）", url = p.url),
                                         });
+                                    } else if let Some(t) = &p.title {
+                                        j.log(tr!("这个视频在合集「{title}」里，只下载这一个（整个合集：{url}）", title = t, url = p.url));
                                     } else {
                                         j.log(tr!("这是播放列表里的一个视频，只下载这一个（整个列表：{url}）", url = p.url));
                                     }

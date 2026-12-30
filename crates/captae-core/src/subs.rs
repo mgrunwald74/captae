@@ -36,6 +36,10 @@ pub fn list_kind(url: &str) -> &'static str {
         return "podcast";
     }
     if under("youtube.com") {
+        // 合辑是按一个视频现推荐出来的，没有「出了新的」这回事
+        if ytdlp::youtube_mix(url).is_some() {
+            return "post";
+        }
         if u.query_pairs().any(|(k, _)| k == "list") && !p.starts_with("/watch") || p.starts_with("/playlist") {
             return "playlist";
         }
