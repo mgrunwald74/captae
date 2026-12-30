@@ -1274,15 +1274,19 @@ pub(crate) async fn put(from: &Path, to: &Path) -> Result<()> {
     }
 }
 
-/// 设置里自定义了文件名：照模板算出这个文件的相对路径，不带扩展名。没自定义、高级参数里自己写了文件名的：None
+/// 设置里自定义了文件名、或者标题太长要留住分集名（`naming::needed`）：照模板算出这个文件的相对路径，不带扩展名。
+/// 用不着的、高级参数里自己写了文件名的：None
 async fn own_name(ctx: &Ctx, file: &Path) -> Option<PathBuf> {
     let tpl = &ctx.settings.name_template;
     let snap = ctx.h.snapshot();
     let by_hand = snap.req.raw_args.iter().flatten().any(|a| a.starts_with("--output") || a.starts_with("-o") || a.starts_with("--paths") || a.starts_with("-P"));
-    if !crate::naming::custom(tpl) || by_hand {
+    if by_hand {
         return None;
     }
     let mut f = crate::naming::Fields::of(snap.meta.as_ref(), snap.meta.as_ref().and_then(|m| m.title.as_deref()).unwrap_or(&snap.title), &snap.url);
+    if !crate::naming::needed(tpl, &f) {
+        return None;
+    }
     if crate::naming::wants_quality(tpl) {
         // 读取时说的是最高那档，选了 720p 的要看实际下到多大
         f.quality = crate::ffmpeg::probe(&ctx.tools, file).await.map(|p| crate::naming::quality(p.width, p.height)).unwrap_or_default();

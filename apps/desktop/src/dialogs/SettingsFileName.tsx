@@ -19,6 +19,7 @@ const PRESETS = [
   { value: "", label: N_("标题§文件名") },
   { value: "{author} - {title}", label: N_("作者 - 标题§文件名") },
   { value: "{date} {title}", label: N_("日期 标题§文件名") },
+  { value: "{part}", label: N_("只要分集名§文件名") },
   { value: "{author}/{title}", label: N_("按作者分文件夹") },
   { value: "{site}/{title}", label: N_("按网站分文件夹") },
 ];
@@ -30,6 +31,7 @@ const KEY_NAMES = {
   site: N_("网站§文件名"),
   id: N_("编号§文件名"),
   quality: N_("清晰度§文件名"),
+  part: N_("分集名§文件名"),
 };
 
 export function FileNameSettings({ s }: { s: Settings }) {
@@ -45,7 +47,8 @@ export function FileNameSettings({ s }: { s: Settings }) {
     if (next !== saved) setSettings({ nameTemplate: next });
   };
   const sample = { title: t("雨后的第一个早晨§文件名例子里的视频标题"), author: t("小林§文件名例子里的作者"), date: "2026-12-30", site: "YouTube", id: "aqz-KE-bpKQ", quality: "1080p" };
-  const example = `${renderName(custom ? draft : saved, sample).join(" › ")}.mp4`;
+  const sampled = { ...sample, part: `p02 ${sample.title}` };
+  const example = `${renderName(custom ? draft : saved, sampled).join(" › ")}.mp4`;
 
   // 插在光标那里，插完光标停在后面
   const insert = (key: string) => {

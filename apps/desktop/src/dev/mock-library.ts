@@ -492,6 +492,16 @@ function lib(ctx: MockCtx): Map<number, Asset> {
       const hand = handmade(ctx.img);
       const low = Math.min(...hand.map((s) => s.id));
       for (const s of [...hand, ...generated(ctx.img, low - 1)]) db.set(s.id, make(s));
+      // &bili=parts：前三条换成同一套分 P 的三集，看卡片上分不分得出
+      if (new URLSearchParams(location.search).get("bili") === "parts") {
+        const names = ["p01 第一单元 01 认识界面", "p02 第一单元 02 认识时间轴", "p03 第一单元 03 剪第一刀"];
+        [128, 127, 126].forEach((id, i) => {
+          const a = db?.get(id);
+          if (!a) return;
+          a.title = `【零基础学剪辑】三十天学会视频剪辑 从入门到独立做完一条片子 全套课程完整版 2026 新版 ${names[i]}`;
+          a.url = `https://www.bilibili.com/video/BV1qJ411m7Sg?p=${i + 1}`;
+        });
+      }
       // &long：长标题（看网格卡片、详情会不会被挤坏）：前两条换成一条很长的中文标题、一条很长的英文文件名
       if (LONG) {
         const a = db.get(128);

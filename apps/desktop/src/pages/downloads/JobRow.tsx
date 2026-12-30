@@ -22,6 +22,7 @@ import { notify } from "@/lib/notify";
 import { jobAction, setVariant } from "@/lib/store";
 import type { Job } from "@/lib/types";
 import { Countdown, Elapsed, Icon, IconSwap, ProgressBar, SiteIcon, Swap, Thumb, TipIcon } from "@/parts";
+import { PartTitle } from "@/parts/PartTitle";
 import { cancelLogin, copyWithToast, pickEntries } from "@/shell/actions";
 import { canSubtitle, retried, revealJob, rowMenu, runFail, stopRecording } from "./act";
 import { errorText, etaOf, failInfo, isHls, probeSince, progress, recBusy, recLimit, segCount, tickOf, untitled, variantName, type View } from "./model";
@@ -89,7 +90,7 @@ export const JobRow = memo(function JobRow({ ref, job: j, view, waitKind, select
       <Thumb src={j.thumb} dur={j.dur} site={j.plat ?? j.url} />
       <div className="cp-job-body">
         <div className="cp-job-title" title={noTitle ? j.url : j.title}>
-          {noTitle ? j.src : j.title}
+          {noTitle ? j.src : <PartTitle title={j.title} urls={[j.url]} />}
         </div>
         <div className="cp-meta">
           <SiteIcon site={j.plat ?? j.url} />

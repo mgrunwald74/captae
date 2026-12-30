@@ -2137,8 +2137,8 @@ impl Core {
         let title = meta.title.as_deref()?;
         let ext = ytdlp::final_ext(req, Some(meta))?;
         let tpl = self.settings().name_template;
-        let by_tpl = crate::naming::custom(&tpl).then(|| crate::naming::Fields::of(Some(meta), title, &job.url));
-        // 自定义了文件名：按模板算出来就是这个名字的（可能在子文件夹里）也算
+        let by_tpl = Some(crate::naming::Fields::of(Some(meta), title, &job.url)).filter(|f| crate::naming::needed(&tpl, f));
+        // 自定义了文件名、标题太长留住分集名的：按模板算出来就是这个名字的（可能在子文件夹里）也算
         let named = |p: &Path, a: &crate::library::Asset| {
             let Some(mut f) = by_tpl.clone() else { return false };
             f.quality = crate::naming::quality(a.width, a.height);

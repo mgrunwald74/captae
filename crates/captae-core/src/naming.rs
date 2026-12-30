@@ -1,6 +1,7 @@
 //! 自定义文件名（设置里的「文件名」，docs/DESIGN.md 4.1）。
 //!
-//! 模板是一行字，花括号里的会换掉：`{title}` 标题、`{author}` 作者、`{date}` 上传日期、`{site}` 网站、`{id}` 视频编号、`{quality}` 清晰度。
+//! 模板是一行字，花括号里的会换掉：`{title}` 标题、`{author}` 作者、`{date}` 上传日期、`{site}` 网站、`{id}` 视频编号、`{quality}` 清晰度、
+//! `{part}` 分集名（B 站分 P 的「p19 课本解读」，没有分集的就是标题）。
 //! `/` 分出子文件夹（「{author}/{title}」）。空的（默认）就是标题，和没有这项设置时一样。
 //!
 //! 设置界面的预览（`apps/desktop/src/lib/fileName.ts`）照同一个规则算，两边用同一组例子核对（`naming_cases.json`）。
@@ -24,12 +25,15 @@ pub struct Fields {
     pub id: String,
     /// `1080p`
     pub quality: String,
+    /// 标题最后那段分集名（`p19 课本解读`），没有分集的是空的。标题太长时截前面、留住这一段
+    pub part: String,
 }
 
 impl Fields {
     pub fn of(meta: Option<&MediaInfo>, title: &str, url: &str) -> Fields {
         let m = meta.cloned().unwrap_or_default();
         let site = crate::queue::site_label(url, m.webpage_url.as_deref(), m.extractor.as_deref());
+        let part = crate::sites::bilibili::part_of(title, url, m.id.as_deref()).unwrap_or_default().to_string();
         Fields {
             title: title.to_string(),
             author: m.uploader.unwrap_or_default(),
@@ -37,6 +41,7 @@ impl Fields {
             site: crate::i18n::dynamic(&site),
             id: m.id.unwrap_or_default(),
             quality: quality(m.width, m.height),
+            part,
         }
     }
 
@@ -48,6 +53,8 @@ impl Fields {
             "site" => &self.site,
             "id" => &self.id,
             "quality" => &self.quality,
+            "part" if self.part.trim().is_empty() => &self.title,
+            "part" => &self.part,
             _ => return None,
         })
     }
@@ -61,6 +68,12 @@ pub fn quality(w: Option<u32>, h: Option<u32>) -> String {
 /// 用不用模板：空的、只有标题的都是默认
 pub fn custom(tpl: &str) -> bool {
     !matches!(tpl.trim(), "" | "{title}")
+}
+
+/// 要不要由 Captae 起名：自定义了的；没自定义、标题长得要截断、最后又有分集名的
+/// （下载引擎从后面截，一套课三十集截完都一样，分不出哪个是哪个）
+pub fn needed(tpl: &str, f: &Fields) -> bool {
+    custom(tpl) || (!f.part.is_empty() && f.title.len() > util::NAME_BYTES)
 }
 
 /// 模板里用没用清晰度（用了的话，下完要看一眼文件实际多大）
@@ -175,6 +188,18 @@ fn fill(seg: &str, f: &Fields) -> String {
     o.trim_matches(|c: char| c == '.' || c.is_whitespace()).to_string()
 }
 
+/// 标题截到 `max` 字节。最后有分集名的留住分集名，截它前面那段：「初中英语暑假预习… p19 课本解读」
+fn shorten(title: &str, part: &str, max: usize) -> String {
+    const DOTS: &str = "… ";
+    let head = title.strip_suffix(part).filter(|_| !part.is_empty()).map(str::trim_end);
+    let Some(head) = head else { return util::cut_bytes(title, max).trim_end().to_string() };
+    let head = util::cut_bytes(head, max.saturating_sub(part.len() + DOTS.len())).trim_end();
+    if head.is_empty() {
+        return util::cut_bytes(part, max).trim_end().to_string();
+    }
+    format!("{head}{DOTS}{part}")
+}
+
 /// 填好的一段截到 `max` 字节：先截标题，编号、日期这些尽量留着
 fn fit(seg: &str, f: &Fields, max: usize) -> String {
     let s = fill(seg, f);
@@ -184,8 +209,8 @@ fn fit(seg: &str, f: &Fields, max: usize) -> String {
     let title = clean(&f.title);
     let mut f = f.clone();
     let left = title.trim().len().saturating_sub(s.len() - max);
-    if seg.contains("{title}") && left > 0 {
-        f.title = util::cut_bytes(title.trim(), left).trim_end().to_string();
+    if (seg.contains("{title}") || (seg.contains("{part}") && f.part.trim().is_empty())) && left > 0 {
+        f.title = shorten(title.trim(), clean(&f.part).trim(), left);
     }
     let s = fill(seg, &f);
     guard(util::cut_bytes(&s, max).trim_end_matches(|c: char| c == '.' || c.is_whitespace()).to_string())
@@ -259,6 +284,31 @@ mod tests {
         assert!(p.parent().unwrap().as_os_str().len() <= DIR_BYTES && p.ends_with("T"));
         // 没有标题可截：整段截
         assert!(render("{author}", &f, "").as_os_str().len() <= util::NAME_BYTES);
+    }
+
+    /// 一套课每一集的标题前面都一样、只有最后不同：截完还分得出是哪一集（2026-12-30 群里反馈的那套）
+    #[test]
+    fn parts_stay_apart() {
+        let set = "【初中英语暑假预习】一个暑假学完人教版英语七上  人教版英语七年级上册全书精讲 2026秋季人教版英语提前学";
+        let of = |n: u32, name: &str| {
+            let m = MediaInfo { id: Some(format!("BV1jRNkz5Eo8_p{n}")), ..Default::default() };
+            Fields::of(Some(&m), &format!("{set} p{n:02} {name}"), &format!("https://www.bilibili.com/video/BV1jRNkz5Eo8?p={n}"))
+        };
+        let f = of(19, "新人教版 七年级上册 1单元 01 课本解读");
+        assert!(needed("", &f));
+        let name = |tpl: &str, f: &Fields, tail: &str| render(tpl, f, tail).to_string_lossy().to_string();
+        assert_eq!(name("", &f, ""), "【初中英语暑假预习】一个暑假学完人教版英语七上  人教版英语七… p19 新人教版 七年级上册 1单元 01 课本解读");
+        assert_eq!(name("{part}", &f, ""), "p19 新人教版 七年级上册 1单元 01 课本解读");
+        let t = name("{title} [{id}]", &f, " 1.23-4.56");
+        assert!(t.len() <= util::NAME_BYTES && t.ends_with("… p19 新人教版 七年级上册 1单元 01 课本解读 [BV1jRNkz5Eo8_p19] 1.23-4.56"), "{t}");
+        assert_ne!(name("", &of(2, ""), ""), name("", &of(3, ""), ""));
+        // 分集名自己就很长：留它的开头
+        let long = name("", &of(7, &"长".repeat(100)), "");
+        assert!(long.len() <= util::NAME_BYTES && long.starts_with("p07 长长"), "{long}");
+        // 标题不长、没有分集的：和原来一样，下载引擎自己起名
+        assert!(!needed("", &Fields { title: "短 p02 二".into(), part: "p02 二".into(), ..Default::default() }));
+        assert!(!needed("", &Fields { title: "长".repeat(100), ..Default::default() }));
+        assert_eq!(name("{author} - {part}", &Fields { title: "单个视频".into(), author: "甲".into(), ..Default::default() }, ""), "甲 - 单个视频");
     }
 
     /// 标题、作者、模板都是外面来的：不管写什么，都是保存位置下面的普通名字

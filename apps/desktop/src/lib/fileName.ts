@@ -1,8 +1,8 @@
 // 设置里「文件名」的预览：照模板算出一个例子。规则和核心库的 naming.rs 一样（真正起名字的是核心库），
 // 两边用同一组例子核对（crates/captae-core/src/naming_cases.json；这边的测试是同目录的 fileName.test.mjs）。
 
-export type NameFields = { title: string; author: string; date: string; site: string; id: string; quality: string };
-export const NAME_KEYS = ["title", "author", "date", "site", "id", "quality"] as const;
+export type NameFields = { title: string; author: string; date: string; site: string; id: string; quality: string; part?: string };
+export const NAME_KEYS = ["title", "author", "date", "site", "id", "quality", "part"] as const;
 
 const NAME_BYTES = 150;
 const DIR_BYTES = 80;
@@ -38,9 +38,9 @@ function fill(seg: string, f: NameFields): string {
   let gone = false;
   const last = () => (o.length > keep ? o[o.length - 1] : "");
   // 奇数项是花括号里的名字
-  seg.split(/\{(title|author|date|site|id|quality)\}/).forEach((part, k) => {
+  seg.split(/\{(title|author|date|site|id|quality|part)\}/).forEach((part, k) => {
     if (k % 2) {
-      const v = clean(f[part as keyof NameFields]).trim();
+      const v = clean((part === "part" && f.part?.trim()) || f[part === "part" ? "title" : (part as "title")]).trim();
       if (!v) gone = true;
       else {
         o += v;
@@ -66,12 +66,20 @@ function fill(seg: string, f: NameFields): string {
   return edge(o);
 }
 
+/** 标题截到 `max` 字节。最后有分集名的留住分集名，截它前面那段 */
+function shorten(title: string, part: string, max: number): string {
+  if (!part || !title.endsWith(part)) return cut(title, max).trimEnd();
+  const head = cut(title.slice(0, -part.length).trimEnd(), max - bytes(part) - bytes("… ")).trimEnd();
+  return head ? `${head}… ${part}` : cut(part, max).trimEnd();
+}
+
 function fit(seg: string, f: NameFields, max: number): string {
   let s = fill(seg, f);
   if (bytes(s) > max) {
     const title = clean(f.title).trim();
     const left = bytes(title) - (bytes(s) - max);
-    if (seg.includes("{title}") && left > 0) s = fill(seg, { ...f, title: cut(title, left).trimEnd() });
+    const part = clean(f.part ?? "").trim();
+    if ((seg.includes("{title}") || (seg.includes("{part}") && !part)) && left > 0) s = fill(seg, { ...f, title: shorten(title, part, left) });
     s = cut(s, max).replace(/[.\s]+$/, "");
   }
   return RESERVED.test(s.split(".")[0].trimEnd()) ? `_${s}` : s;

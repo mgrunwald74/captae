@@ -155,9 +155,13 @@ Opera 另外写 Chrome 的目录，Chrome for Testing 另外写 Chromium 的目�
   ext4、APFS 单个文件名最多 255 字节，一个汉字 3 字节，原来只按字数截，中文长标题拼上「.语言.srt」在 Linux 上存不下（2026-11-28 发版前审查第 3 项）。
   剩下的 100 多字节留给后缀（`.zh-Hans.srt`、`.f137.mp4.part-Frag123`、同名时的「 (2)」）；前面那段可能是别的软件存的长文件名时，拼后缀用 `util::fit_name` 再截一次（整个不超过 240 字节），
   网站给的带扩展名的文件名用 `util::safe_file_name`（太长时截前面、留住扩展名）。
-- **自定义文件名**（设置 `nameTemplate`，`naming.rs`，2026-12-30）：一行模板，`{title}` `{author}` `{date}` `{site}` `{id}` `{quality}` 会换掉，`/` 分出子文件夹。空的是默认（只有标题），和没有这项设置时一样。
+- **自定义文件名**（设置 `nameTemplate`，`naming.rs`，2026-12-30）：一行模板，`{title}` `{author}` `{date}` `{site}` `{id}` `{quality}` `{part}` 会换掉，`/` 分出子文件夹。空的是默认（只有标题），和没有这项设置时一样。
   - 名字由 Captae 起，不交给 yt-dlp 的 `-o`：yt-dlp 照旧在中间目录里按标题写，`ytdlp::place` 挪出来时换名字，旁边的字幕、封面图跟着放到一起。M3U8、视频号、图集的文件夹名用同一套。直链的名字是网站给的，不改。
   - 某一项没有时（没有作者、日期）去掉它和旁边的「 - 」、空括号；整段空的文件夹去掉；都空时用标题。值里的 `/ : ?` 这些换成全角的（和 yt-dlp 一样），所以不管标题、模板写什么都跑不出保存位置。
+  - **分集名**（`sites::bilibili::part_of`，2026-12-30 群里反馈）：B 站分 P 的标题是「整套标题 p19 课本解读」，从后面截的话一套课每一集都剩同一个开头。
+    所以标题超过 150 字节、又有分集名时，没自定义也由 Captae 起名（`naming::needed`）：截整套标题，中间放「… 」，留住「p19 课本解读」。标题不长的和原来一样。
+    第几 P 看地址里的 `?p=`，没有就看视频编号 `BV…_p19`。`{part}` 是只要这一段，没有分集的视频用标题。
+    界面上只有一行的标题（下载列表、侧栏、素材库卡片）也这样截（`parts/PartTitle.tsx`、`lib/partTitle.ts`）。
   - 太长时只截标题，编号、日期留着；文件夹名最多 80 字节。只下一段的时间接在最后。重名时照旧加「 [编号]」「 (2)」，名字里已经有编号的不再加一遍。
   - `{quality}` 是下完以后看文件实际多大写的（M3U8 是选的那一档），只有声音的文件是空的。高级参数里自己写了 `-o` / `-P` 的听他的。
   - 以前下过的直接用（`queue::same_download`）：自定义以后连子文件夹一起找，名字和模板算出来的一样才算。
@@ -1845,7 +1849,7 @@ assets/               字体（Geist）、上手引导的剧照、站点图标
   `node --test apps/desktop/src/pages/library/player/edl.test.mjs`：按字幕改剪辑方案的换算（和核心库用同一组例子，6.2）、撤销重做，不用装任何包。
   `node --test apps/desktop/src/web/events.test.mjs`：网页版事件连接的开合（标签页看不见时断开、看得见再连、重试的间隔，见 9.3），不用装任何包（Node 22.18 以上能直接读 .ts）。
   同一种写法的另外两个：`apps/desktop/src/web/longcall.test.mjs`（长命令被代理掐断以后跟着任务等结果）、`apps/desktop/src/lib/reconcile.test.mjs`（重连以后对后台任务），都见 9.3。
-  `node --test apps/desktop/src/lib/fileName.test.mjs`：设置里文件名的例子和核心库算的一样（4.1）。
+  `node --test apps/desktop/src/lib/fileName.test.mjs`：设置里文件名的例子和核心库算的一样（4.1）；`partTitle.test.mjs`：分 P 的标题怎么拆。
   `apps/ios/scripts/test-logic.sh`：iOS 上不用模拟器就能测的纯逻辑（存到手机的起名、扫码页的再认规矩，第 18 节），和 `test-ink.sh` 同一种做法。
 - **测试数据目录**：设 `CAPTAE_HOME=<目录>` 后所有数据放在这个目录下（`data/`、`Movies/`、`Music/`、`Pictures/`），测试版的登录存储也和正式版分开；
   这时桌面端不注册插件宿主（不然会把浏览器里的插件指到测试版上），要测插件时另设 `CAPTAE_REGISTER_HOST=1`。测试数据目录的 `data/settings.json` 写 `"autoUpdate": false`，免得每次都去下新版引擎。
