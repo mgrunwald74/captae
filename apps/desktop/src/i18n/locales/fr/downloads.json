@@ -335,8 +335,8 @@
   "先粘贴一个视频链接": "Collez d’abord le lien d’une vidéo",
   "正在读取这个视频有哪几档…": "Lecture des versions disponibles de cette vidéo…",
   "这个链接里有{n}个视频。先点下载，选好要下哪几个；清晰度用「保存成」里选的": {
-    "one": "Ce lien contient {n} vidéo. Cliquez d’abord sur télécharger et choisissez. La qualité est celle de « Enregistrer en »",
-    "other": "Ce lien contient {n} vidéos. Cliquez d’abord sur télécharger et choisissez lesquelles. La qualité est celle de « Enregistrer en »"
+    "one": "Ce lien contient {n} vidéo. Cliquez d’abord sur télécharger et choisissez. La qualité est celle de « Enregistrer en »",
+    "other": "Ce lien contient {n} vidéos. Cliquez d’abord sur télécharger et choisissez lesquelles. La qualité est celle de « Enregistrer en »"
   },
   "这个链接没有别的清晰度可选，直接下载就行": "Ce lien ne propose pas d’autre qualité. Téléchargez-le directement"
 }

@@ -48,7 +48,7 @@ export function StreamPopover({ open, anchor, url, picked, onClose, onPick, onAu
 
   const info = now?.info;
   const list = info?.streams ?? [];
-  const rec = list.find((s) => s.height <= REC_MAX && !s.hdr) ?? list[list.length - 1];
+  const rec = list.find((s) => s.height <= REC_MAX && !s.hdr) ?? list.filter((s) => !s.hdr).pop();
   const row = (key: string, on: boolean, name: string, fmt: string, tag: string, kbps: string, size: string, pick: () => void) => (
     <li key={key}>
       <button

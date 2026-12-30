@@ -307,11 +307,17 @@ fn streams_of(formats: &[Value], dur: Option<f64>) -> Vec<Stream> {
         best(all.iter().copied().filter(|f| s(f, "ext") == ext).collect()).or_else(|| best(all))
     };
     let (mp4, webm) = (sound("MP4"), sound("WebM"));
-    let mut best: HashMap<(u32, bool, &str, &str, bool, bool), ((bool, f64), Stream)> = HashMap::new();
+    let no_webm_sound = mp4.is_some() && !formats.iter().filter(ok).any(|f| s(f, "vcodec") == "none" && s(f, "acodec") != "none" && s(f, "ext") == "webm");
+    let mut best: HashMap<(u32, u32, &str, &str, bool, bool), ((bool, f64), Stream)> = HashMap::new();
     for f in video {
         let id = s(f, "format_id");
         let Some(h) = short_edge(f).filter(|h| *h >= 144 && crate::engine::ytdlp::stream_id_ok(&id) && !(clean && marked(f))) else { continue };
-        let (codec, fmt) = codec_name(&s(f, "vcodec"));
+        let (codec, mut fmt) = codec_name(&s(f, "vcodec"));
+        // WebM 装不下 AAC：VP9 只配得上 AAC 的（自己带的，或者没有 WebM 的声音可配）存成 MP4，不然合不成文件
+        let aac = |f: &Value| s(f, "acodec").starts_with("mp4a") || s(f, "acodec").starts_with("aac");
+        if codec == "VP9" && (aac(f) || (s(f, "acodec") == "none" && no_webm_sound)) {
+            fmt = "MP4";
+        }
         let fps = n(f, "fps").unwrap_or(0.0).round() as u32;
         let hdr = !matches!(s(f, "dynamic_range").as_str(), "" | "SDR");
         let premium = s(f, "format_note").contains("Premium");
@@ -330,7 +336,7 @@ fn streams_of(formats: &[Value], dur: Option<f64>) -> Vec<Stream> {
             hdr,
             premium,
         };
-        let e = best.entry((h, fps > 30, codec, fmt, hdr, premium)).or_insert_with(|| (rank, st.clone()));
+        let e = best.entry((h, if fps > 30 { fps } else { 0 }, codec, fmt, hdr, premium)).or_insert_with(|| (rank, st.clone()));
         if rank > e.0 {
             *e = (rank, st);
         }
@@ -477,6 +483,15 @@ mod tests {
         assert_eq!(s.iter().map(|x| (x.id.as_str(), x.kbps, x.bytes, x.hdr)).collect::<Vec<_>>(), [("http-720", Some(2000), Some(25_000_000), false), ("337", Some(3100), Some(38_750_000), true), ("raw", None, None, false)]);
         // 编码不知道时不带这个字段
         assert!(serde_json::to_value(&s[2]).unwrap().get("codec").is_none());
+        // 只有 AAC 可配的 VP9 存成 MP4（WebM 装不下 AAC）；有 WebM 的声音就还是 WebM
+        assert_eq!((s[1].fmt.as_str(), s[1].codec.as_str()), ("MP4", "VP9"));
+        let mut v = v;
+        v["formats"].as_array_mut().unwrap().push(json!({"format_id": "o", "ext": "webm", "vcodec": "none", "acodec": "opus", "tbr": 90.0}));
+        assert_eq!(from_ytdlp(&v).streams[1].fmt, "WebM");
+        // 50 帧和 60 帧是两行；30 帧以下的算一行，留码率高的
+        let f = |id: &str, fps: f64, tbr: f64| json!({"format_id": id, "ext": "mp4", "vcodec": "avc1", "acodec": "mp4a", "height": 720, "fps": fps, "tbr": tbr});
+        let v = json!({"duration": 100.0, "formats": [f("a", 24.0, 900.0), f("b", 30.0, 1000.0), f("c", 50.0, 1500.0), f("d", 59.94, 1400.0)]});
+        assert_eq!(from_ytdlp(&v).streams.iter().map(|x| (x.id.as_str(), x.label.as_str())).collect::<Vec<_>>(), [("c", "720p50"), ("d", "720p60"), ("b", "720p")]);
     }
 
     /// 插件比对用的编号：X 的帖子 yt-dlp 回的 `id` 是媒体编号（和网页上封面地址 amplify_video_thumb/<编号>/ 里的一样，2026-11-28 实测）

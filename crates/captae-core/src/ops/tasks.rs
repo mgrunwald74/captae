@@ -34,16 +34,19 @@ pub async fn probe_link(core: &Core, url: &str) -> Result<crate::probe::ProbeInf
         async move { crate::probe::probe_with(tools, http, url, none, &auth).await }
     };
     let auth = core.auth_for_url(&url, &req, true, false).await;
-    let (had, browser) = (!auth.is_empty(), auth.browser.is_some());
+    let (had, mut browser) = (!auth.is_empty(), auth.browser.clone());
     let mut r = read(auth).await;
-    if browser && r.is_err() {
-        // 浏览器里的登录状态读不出来时整个读取都会失败：不带它再读一次
-        r = read(Default::default()).await;
-    } else if !had && r.as_ref().err().and_then(failure_in).is_some_and(|f| matches!(f.code, ErrorCode::NeedLogin | ErrorCode::NeedVerify)) {
+    if !had && r.as_ref().err().and_then(failure_in).is_some_and(|f| matches!(f.code, ErrorCode::NeedLogin | ErrorCode::NeedVerify)) {
         let a = core.auth_for_url(&url, &req, true, true).await;
         if !a.is_empty() {
+            browser = a.browser.clone();
             r = read(a).await;
         }
+    }
+    // 浏览器里的登录状态读不出来时整个读取都会失败：不带它再读一次（下载时也是这样，queue.rs）
+    let unreadable = |b: &String| r.as_ref().err().and_then(failure_in).is_some_and(|f| crate::login::browser_failure_hint(&format!("{}\n{}", f.raw, f.message), b).is_some());
+    if browser.as_ref().is_some_and(unreadable) {
+        r = read(Default::default()).await;
     }
     r.map_err(|e| anyhow!(from_anyhow(&e, &url).message))
 }
