@@ -1852,7 +1852,11 @@ async fn busy_is_only_for_the_one_holding_the_key() {
     assert_eq!(*hits.lock().unwrap(), [KEY.to_string()], "变忙时叫了一声，带着口令");
     go.send(()).unwrap();
     running.await.unwrap().unwrap();
-    t3.srv.shutdown();
+    // 只停后台循环，不调 `shutdown`：它会把整个进程标成「正在退出」（`tools::kill_all`），
+    // 同时在跑的别的测试里，任务失败就不记了（`device_tokens_are_scoped_and_revocable` 等不到失败就是这样来的）
+    if let Some(b) = t3.srv.background.lock().unwrap().take() {
+        b.stop();
+    }
 
     // 没配口令的服务器：带什么都是 401
     let t2 = start(PW).await;
