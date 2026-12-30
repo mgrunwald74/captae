@@ -25,6 +25,13 @@ export function revealJob(j: Job) {
   reveal(j.path).catch((e) => notify(t("打不开文件夹"), errText(e)));
 }
 
+/** 视频旁边的整个合集、播放列表：另加一个任务，读出来以后停着让用户选条目 */
+export function addGroup(p: NonNullable<Job["playlist"]>) {
+  addJob({ url: p.url, origin: "ui" })
+    .then((n) => go("downloads", { t: n.id }))
+    .catch((e) => notify(t("没有开始下载"), errText(e)));
+}
+
 /** 录直播「停止并保存」：录制的进程收尾，录到的部分整理好放进素材库（后端 JobAction::Stop）。
  *  store.ts 的 jobAction 类型里没有 stop，这里直接调 job_action */
 export function stopRecording(j: Job) {

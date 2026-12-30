@@ -1130,6 +1130,9 @@ button {
 .cp-meta svg {
   flex: none;
 }
+.cp-meta .cp-link {
+  flex: none;
+}
 .cp-meta .u {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -16,6 +16,7 @@
   "类型：{kind}  时长：{dur}  来源：{site}": "種類：{kind}  再生時間：{dur}  ソース：{site}",
   "文件大小 {size}": "ファイルサイズ {size}",
   "这是播放列表里的一个视频（整个列表：{url}）": "これはプレイリスト内の動画です（プレイリスト全体：{url}）",
+  "这个视频在合集「{title}」里（整个合集：{url}）": "この動画はコレクション「{title}」に入っています（コレクション全体：{url}）",
   "用了 {sec} 秒": "所要時間 {sec} 秒",
   "--sample 后面写要下多少 MB，比如 --sample 5": "--sample のあとにはダウンロードする量を MB で指定してください（例：--sample 5）",
   "{bytes} 字节（{method}），ffprobe：{kind} {format} {dur} {size}{codecs}，用了 {sec} 秒": "{bytes} バイト（{method}）、ffprobe：{kind} {format} {dur} {size}{codecs}、所要時間 {sec} 秒",

@@ -169,6 +169,13 @@
   "选别的分 P": "Choose other parts",
   "下载全部分 P": "Download all parts",
   "下载整个列表": "Download the whole playlist",
+  "下载整个合集": "Download the whole collection",
+  "这个视频在合集「{title}」里（共{n}个），只下了这一个。": {
+    "one": "This video is in the collection “{title}” ({n} video). Only this one was downloaded.",
+    "other": "This video is in the collection “{title}” ({n} videos). Only this one was downloaded."
+  },
+  "这个视频在合集「{title}」里，只下了这一个。": "This video is in the collection “{title}”. Only this one was downloaded.",
+  "这个视频在一个合集里，只下了这一个。": "This video is in a collection. Only this one was downloaded.",
   "就用{quality}": "Use {quality}",
   "已经开始下载，清晰度不能再改了": "The download has started, so the quality can't be changed",
   "计算中": "Calculating",

@@ -16,6 +16,7 @@
   "类型：{kind}  时长：{dur}  来源：{site}": "유형: {kind}  길이: {dur}  출처: {site}",
   "文件大小 {size}": "파일 크기 {size}",
   "这是播放列表里的一个视频（整个列表：{url}）": "재생목록에 있는 동영상입니다(전체 목록: {url})",
+  "这个视频在合集「{title}」里（整个合集：{url}）": "이 동영상은 모음집 ‘{title}’에 있습니다(전체 모음집: {url})",
   "用了 {sec} 秒": "{sec}초 걸림",
   "--sample 后面写要下多少 MB，比如 --sample 5": "--sample 뒤에 다운로드할 크기를 MB 단위로 쓰세요. 예: --sample 5",
   "{bytes} 字节（{method}），ffprobe：{kind} {format} {dur} {size}{codecs}，用了 {sec} 秒": "{bytes}바이트({method}), ffprobe: {kind} {format} {dur} {size}{codecs}, {sec}초 걸림",

@@ -158,6 +158,13 @@
   "这是分 P 视频里的第 {index} P（共 {n} P），只下载这一 P（全部分 P：{url}）": "Esta es la parte {index} de {n} de un vídeo en varias partes. Solo se descarga esta parte (todas las partes: {url})",
   "这是分 P 视频里的一 P，只下载这一 P（全部分 P：{url}）": "Esta es una parte de un vídeo en varias partes. Solo se descarga esta parte (todas las partes: {url})",
   "这是播放列表里的一个视频，只下载这一个（整个列表：{url}）": "Este vídeo forma parte de una lista de reproducción. Solo se descarga este (lista completa: {url})",
+  "这个视频在合集「{title}」里，只下载这一个（整个合集：{url}）": "Este vídeo está en la colección “{title}”. Solo se descarga este (colección completa: {url})",
+  "抖音这次没给出列表，过一会儿再试": "Douyin no ha devuelto la lista esta vez. Inténtalo de nuevo dentro de un rato",
+  "抖音不登录只给看最新的一部分作品，这里列出了 {n} 个；更早的可以一个一个粘链接，或者从合集下": {
+    "one": "Sin iniciar sesión, Douyin solo muestra las publicaciones más recientes. Aquí hay {n}. Para las anteriores, pega sus enlaces uno a uno o descárgalas desde una colección",
+    "other": "Sin iniciar sesión, Douyin solo muestra las publicaciones más recientes. Aquí hay {n}. Para las anteriores, pega sus enlaces uno a uno o descárgalas desde una colección"
+  },
+  "读到第 {n} 个以后抖音没再给，先列出这些": "Douyin dejó de responder después del elemento {n}. Se muestra lo leído hasta ahora",
   "有 {n} 种清晰度可选：{list}": {
     "one": "Hay {n} calidad disponible: {list}",
     "other": "Hay {n} calidades disponibles: {list}"
