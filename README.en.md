@@ -1,6 +1,6 @@
 # Captae
 
-[简体中文](README.md) | English
+[Home](README.md) | [简体中文](README.zh-CN.md) | English
 
 <a href="https://trendshift.io/repositories/382919?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-382919" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/382919/daily" alt="sol1560%2FCaptae | Trendshift" width="250" height="55"/></a>
 <a href="https://trendshift.io/repositories/382919?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-382919" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/382919/daily?language=Rust" alt="sol1560%2FCaptae | Trendshift" width="250" height="55"/></a>
@@ -8,7 +8,7 @@
 A local media downloader and manager for macOS, Windows and Linux. Paste a link, or click “Download” next to a video in your browser: Captae picks the quality, downloads it, saves it as a file that's easy to use, and adds it to a library you can search by subtitles.
 AI assistants such as Claude and Cursor can also have it download, find items and transcribe through MCP. All files, items and sign-ins stay on your own computer. From 1.0 you can also deploy Captae on your own server and open it in a browser, and then they stay on that server. Open source under AGPL-3.0.
 
-![Downloads](screenshots/downloads.png)
+![Downloads](screenshots/downloads.en.png)
 
 ## What it does
 
@@ -41,8 +41,8 @@ AI assistants such as Claude and Cursor can also have it download, find items an
 
 | | |
 |---|---|
-| ![Library](screenshots/library.jpg) | ![Welcome tour](screenshots/onboarding.jpg) |
-| ![Settings: Signed-in sites](screenshots/settings.png) | ![AI assistant](screenshots/agent.png) |
+| ![Library](screenshots/library.en.jpg) | ![Welcome tour](screenshots/onboarding.en.jpg) |
+| ![Settings: Signed-in sites](screenshots/settings.en.png) | ![AI assistant](screenshots/agent.en.png) |
 
 ## Downloading only part of a video
 

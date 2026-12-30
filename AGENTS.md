@@ -17,7 +17,8 @@
 - 改了插件的站点模块（`extension/lib/sites/`）、字幕语言代码（`extension/lib/subs.js`），或者设置消息、去向、连服务器的状态（`extension/lib/settings.js`、`server.js`、`vault.js`）
   跑 `node --test scripts/test-extension.mjs`；插件的 js 都过一遍 `node --check`。
 - 改了给人看的文字跑 `python3 scripts/i18n.py check`（英文词表必须齐）；发版前跑 `python3 scripts/i18n.py check --strict`（8 种语言都要齐）。
-- README 有中文 `README.md` 和英文 `README.en.md` 两份，改一份就同步改另一份（界面上的名字照 `docs/I18N.md` 第 8 节的术语表）。
+- README 有三份：首页 `README.md`（左边英文、右边中文，只放简介、下载和各节的链接），完整说明 `README.zh-CN.md`（中文）和 `README.en.md`（英文）。
+  完整说明改一份就同步改另一份，行数保持一样（界面上的名字照 `docs/I18N.md` 第 8 节的术语表）；首页链接着两份里的小标题，改了小标题要一起改首页的链接。首页两栏的意思要一样，写短一点。
   部署文档 `docs/DEPLOY.md`、`docs/DEPLOY.en.md` 也是两份一起改，行数保持一样；界面里的链接指着文档里的锚点（`<a id="…">`），锚点的名字不要动。
 - Windows / Linux（`docs/DESIGN.md` 第 14 节）：改了 Rust 要过 `cargo check --target x86_64-pc-windows-gnu -p captae-core -p captae-cli -p captae-desktop --tests`（只查编译），再去掉 `--tests` 查一遍（只写在 dev-dependencies 里的包，带 `--tests` 和 `cargo test` 都查不出来，打正式包才报），和 Docker 里 Ubuntu 22.04 的 `cargo test`；
   真窗口、安装包、插件宿主这些只在真系统上看得出的，在 Devin 的 Windows / Linux 虚拟机上测，不在这台 Mac 上起测试版。打包：`scripts/build-release-windows.ps1`（Windows 上）、`scripts/build-release-linux.sh`（Ubuntu 22.04 上）。
