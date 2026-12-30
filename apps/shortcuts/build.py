@@ -327,12 +327,13 @@ def hex_tables():
     hi = {f"{i:02x}": B64[i >> 2] for i in range(256)}
     lo = {f"{i:02x}": B64[i & 63] for i in range(256)}
     pair = {f"{i:02x}": PAIR[i & 31] for i in range(256)}
-    return [json.dumps(t, separators=(",", ":")) for t in (hi, lo, pair)]
+    # 大小写都认：不靠系统给的是哪一种
+    return [json.dumps({**t, **{k.upper(): v for k, v in t.items()}}, separators=(",", ":")) for t in (hi, lo, pair)]
 
 
 def sha256(s, fmt, **refs):
-    h = s.do("hash", "哈希值", WFHashType="SHA256", WFInput=text(fmt, **refs))
-    return s.do("text.changecase", "小写", WFCaseType="lowercase", text=text("{{x}}", x=h))
+    """十六进制的文字。输入要是「文本」动作的结果：直接把带变量的文字放进参数里，系统算出来是空的（macOS 26 实测）"""
+    return s.text("{{x}}", x=s.do("hash", "哈希值", WFHashType="SHA256", WFInput=one(s.text(fmt, **refs))))
 
 
 def read_config(s):
@@ -362,7 +363,9 @@ def pair(s):
         x = s.lookup(hi, s.replace(".$", "", ITEM))
         y = s.lookup(lo, s.replace("^.", "", ITEM))
         s.set("挑战值", s.text("{{o}}{{x}}{{y}}", o=var("挑战值"), x=x, y=y))
-    challenge = s.set("挑战值", s.match("^.{43}", var("挑战值")))
+    challenge = s.set("挑战值", s.match("^[0-9A-Za-z_-]{43}", var("挑战值")))
+    with s.when(challenge, NONE):
+        s.stop("没有算出配对码", "这个系统版本上算不了 SHA-256，来 GitHub 说一声：系统版本是多少。")
     s.set("配对码", s.text(""))
     bytes6 = s.do("text.match", "匹配", WFMatchTextPattern="[0-9a-f]{2}", WFMatchTextCaseSensitive=False,
                   text=text("{{x}}", x=s.match("^.{12}", sha256(s, "captae-pair-v1:{{c}}", c=challenge))))

@@ -78,7 +78,7 @@ if MODE == "server":
             if self.path == "/ext/v1/add": got["jobs"].append({"id": len(got["jobs"]) + 1, "title": "标题 \"引号\" " + b["url"], "state": "run"}); return self.out(200, got["jobs"][-1])
             self.out(200, got["jobs"] + [{"id": 9, "title": "另一个", "state": "failed", "err": "要登录"}])
     threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8799), H).serve_forever, daemon=True).start()
-    done = [0]
+    go("Test-diag", "", "诊断", 15)
     def typing(i):
         if i == 4: print("  ", keys("http://127.0.0.1:8799") if False else sh(["osascript", "-e", 'tell application "System Events" to keystroke "a" using command down', "-e", 'tell application "System Events" to keystroke "http://127.0.0.1:8799"'])); shot("填地址"); print(dump()[:800]); print("  ", press("^(Done|OK|Continue)$"))
     stop[0] = True; time.sleep(3); stop[0] = False
@@ -91,7 +91,9 @@ if MODE == "server":
 if MODE == "ssh":
     allow_scripts()
     print(sh(["sudo", "sysadminctl", "-addUser", USER, "-password", PW])[1][-300:]); print(sh("sudo systemsetup -setremotelogin on; sudo launchctl enable system/com.openssh.sshd; sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist; nc -z localhost 22 && echo 通了")[1])
+    print(sh("sudo sh -c 'printf \"PasswordAuthentication yes\\nKbdInteractiveAuthentication yes\\nLogLevel DEBUG1\\n\" > /etc/ssh/sshd_config.d/000-test.conf'; ls /etc/ssh/sshd_config.d; sudo sshd -T | grep -iE 'passwordauth|kbdinter|allow|kexalg|hostkeyalg|^ciphers|^listen'; sudo dseditgroup -o edit -a captest -t user com.apple.access_ssh; dscl . -read /Groups/com.apple.access_ssh 2>&1 | head")[1])
     go("发到 Mac 上的 Captae", "https://b23.tv/BV1GJ411x7h7", "没装 Captae", 40)
+    print(sh("sudo log show --last 1m --info --debug --predicate 'process BEGINSWITH \"sshd\"' --style compact | tail -40")[1][-3500:])
     print(sh("hdiutil attach -nobrowse -mountpoint /tmp/dmg pkg/*.dmg >/dev/null && cp -R /tmp/dmg/Captae.app /Applications/ && ls -d /Applications/Captae.app")[1])
     go("发到 Mac 上的 Captae", "【标题】 https://b23.tv/BV1GJ411x7h7", "真的 Captae", 60); time.sleep(15); print(sh(f"sudo find /Users/{USER}/Movies /Users/{USER}/Library/Application* -newer {OUT}/01-开始.png -size +1000k")[1][:800])
     go("发到 Mac 上的 Captae", "https://example.com/nothing", "下不了的", 60)
