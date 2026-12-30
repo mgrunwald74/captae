@@ -1,5 +1,5 @@
 # 在真的 macOS 上导入、执行签好名的快捷指令。临时用，测完删掉
-import base64, hashlib, json, os, subprocess, sys, threading, time, http.server, urllib.parse
+import re, base64, hashlib, json, os, subprocess, sys, threading, time, http.server, urllib.parse
 from pathlib import Path
 ROOT = Path(os.environ["GITHUB_WORKSPACE"]); OUT = ROOT / "out"; OUT.mkdir(exist_ok=True); AX = str(ROOT / "ax"); DIST = ROOT / "apps/shortcuts/dist"
 sys.stdout.reconfigure(line_buffering=True)
@@ -39,6 +39,7 @@ print("\n#### 列表", sh(["shortcuts", "list"]))
 stop = [False]; said = []
 def allow():
     while not stop[0]:
+        d = "\n".join(l for l in dump().split("\n") if re.search("Mac 没有|没有找到|交给 Mac|下好了|好几个", l)); d and print("   [弹]", d[:300])
         r = press("^(Connect|Always Allow|Turn On|Allow Full Access|Allow Access to All Photos|Allow|OK|Done)$")
         if r: said.append(r); print("   [点]", r)
         time.sleep(1.2)
@@ -111,7 +112,7 @@ if MODE == "ssh":
     go("发到 Mac 上的 Captae", "https://b23.tv/BV1GJ411x7h7", "没装 Captae", 40)
     print(sh("sudo log show --last 1m --info --debug --predicate 'process BEGINSWITH \"sshd\"' --style compact | tail -40")[1][-3500:])
     print(sh("hdiutil attach -nobrowse -mountpoint /tmp/dmg pkg/*.dmg >/dev/null && cp -R /tmp/dmg/Captae.app /Applications/ && ls -d /Applications/Captae.app")[1])
-    go("发到 Mac 上的 Captae", "【标题】 https://b23.tv/BV1GJ411x7h7", "真的 Captae", 60); time.sleep(15); print(sh(f"sudo find /Users/{USER}/Movies /Users/{USER}/Library/Application* -newer {OUT}/01-开始.png -size +1000k")[1][:800])
+    go("发到 Mac 上的 Captae", "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4", "下得完", 40); go("发到 Mac 上的 Captae", "https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_1080p_h264.mov", "下得久", 40); time.sleep(15); print(sh(f"sudo find /Users/{USER} -name "*uck*" -size +1000k; ls -la /tmp/captae-shortcut*")[1][:800])
     go("发到 Mac 上的 Captae", "https://example.com/nothing", "下不了的", 60)
 stop[0] = True; print("点过", said)
-# 13
+# 14
