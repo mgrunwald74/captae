@@ -12,7 +12,11 @@ export const LLM_PRESETS: { id: string; name: string; url: string; model: string
   { id: "ollama", name: "Ollama", url: "http://localhost:11434/v1", model: "", placeholder: "qwen2.5:7b", local: true },
   { id: "lmstudio", name: "LM Studio", url: "http://localhost:1234/v1", model: "", placeholder: "google/gemma-4-e4b", local: true },
 ];
-export const presetOf = (url: string) => LLM_PRESETS.find((p) => url.trim().replace(/\/+$/, "") === p.url) ?? null;
+/** 直接填到 /chat/completions 的地址也认（core llm.rs 的 endpoint 一样收） */
+export const presetOf = (url: string) => {
+  const base = url.trim().replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
+  return LLM_PRESETS.find((p) => base === p.url) ?? null;
+};
 
 const hostOf = (url: string) => {
   try {

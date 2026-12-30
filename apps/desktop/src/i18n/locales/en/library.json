@@ -430,7 +430,7 @@
     "one": "{n} item is still uncategorized",
     "other": "{n} items are still uncategorized"
   },
-  "要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算": "Needs an AI model: choose a service in Settings and add your key. Connecting an “AI assistant” doesn't count",
+  "要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算": "To translate you need an AI model: choose a service in Settings and add your key. Connecting an “AI assistant” is separate",
   "识别模型只管把声音转成文字。翻译还要一个 AI 模型：在设置里选一家服务、填上密钥": "The speech model only turns audio into text. To translate you also need an AI model: choose a service in Settings and add your key",
   "只把声音转成原文，不翻译；翻译用的是设置里的 AI 模型": "Turns speech into text in the original language; translation uses the AI model from Settings",
   "还没填 AI 模型的密钥": "The AI model's key is missing",

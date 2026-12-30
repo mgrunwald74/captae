@@ -1061,6 +1061,7 @@ pub async fn run(core: &Core, asset_id: i64, url: &str, media: &Path, o: &SubOpt
             }
         }
     };
+    first(1.0);
     // 逐句字幕（搜台词）：原文存一份；翻译了的话译文另存一份（语言是翻译的目标）
     store_cues(core, asset_id, &lang, if source == "platform" { "platform" } else { "whisper" }, &cues);
     let mut trans_lang = None;
@@ -1103,7 +1104,6 @@ pub async fn run(core: &Core, asset_id: i64, url: &str, media: &Path, o: &SubOpt
 /// 译文从哪来（2026-12-17）：给了 `track` 就下网站上的这一条、按时间对到原文上（[`align_to`]）；没给、或者下不成而设置里填了 AI 模型，
 /// 用 AI 模型翻（下不成时任务说明里写一句）。回 (和原文一一对应的译文, 译文的语言代码)
 async fn second_language(core: &Core, url: &str, track: Option<&str>, cues: &[Cue], to: &str, work: &Path, mut on: impl FnMut(f64)) -> Result<(Vec<Cue>, Option<String>)> {
-    on(0.0);
     if let Some(code) = track {
         let got = async {
             if url.is_empty() {
@@ -1118,7 +1118,10 @@ async fn second_language(core: &Core, url: &str, track: Option<&str>, cues: &[Cu
         }
         .await;
         match got {
-            Ok(t) => return Ok((t, Some(lang_base(code)))),
+            Ok(t) => {
+                on(1.0);
+                return Ok((t, Some(lang_base(code))));
+            }
             Err(e) if crate::llm::Llm::from_settings(&core.settings()).is_some() => {
                 tracing::warn!("网站上的 {code} 字幕没下成，改用 AI 模型翻译：{e:#}");
                 crate::tasks::note(tr!("网站上的译文没下成，改用 AI 模型翻译"));
@@ -1716,6 +1719,13 @@ mod tests {
         let mut seen = vec![];
         run(&core, 1, "https://example.com/v/1", &media, &auto, |x| seen.push(x)).await.unwrap();
         assert_eq!(seen, vec![0.025, 0.5, 0.75], "先看网站有没有（AI 助手默认这样）也报进度");
+        let mut seen = vec![];
+        run(&core, 1, "https://example.com/v/1", &media, &SubOpts { translate_to: None, ..auto.clone() }, |x| seen.push(x)).await.unwrap();
+        assert_eq!(seen, vec![0.05, 1.0], "不翻译时取到原文就走到导出");
+        let track = SubOpts { translate_track: Some("en-US".into()), ..o.clone() };
+        let mut seen = vec![];
+        let r = run(&core, 1, "https://example.com/v/1", &media, &track, |x| seen.push(x)).await.unwrap();
+        assert_eq!((seen, r.trans_lang.as_deref()), (vec![0.25, 0.5, 0.75], Some("en")), "译文用网站上的那条，下完也往前走");
         core.patch_settings(&serde_json::json!({"llmBaseUrl": "https://api.deepseek.com", "llmModel": "deepseek-flash"})).unwrap();
         let e = run(&core, 1, "https://example.com/v/1", &media, &o, |_| {}).await.unwrap_err().to_string();
         assert!(e.contains("密钥"), "{e}");
