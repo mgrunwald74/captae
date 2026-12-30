@@ -1,0 +1,17 @@
+# 临时：在真的 macOS 上导入、执行快捷指令。测完删掉
+name: Shortcuts check
+on: { push: { branches: ['claude/project-thread-xy58v3'], paths: ['.github/workflows/e2e-tmp-shortcuts.yml', '.github/e2e-tmp/sc/**'] } }
+permissions: { contents: read }
+jobs:
+  mac:
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - run: swiftc -O .github/e2e-tmp/sc/ax.swift -o ax
+      - run: python3 .github/e2e-tmp/sc/sc.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with: { name: 'sc-${{ matrix.os }}', path: out, retention-days: 3 }
