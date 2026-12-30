@@ -25,12 +25,12 @@ if MODE == "server": print(sh(["mkdir", "-p", str(ICLOUD)]))
 shot("开始")
 USER, PW = "captest", "Pw-" + os.urandom(6).hex()
 def keys(t): return sh(["osascript", "-e", f'tell application "System Events" to keystroke "{t}"'])
-for i, f in enumerate(sorted(DIST.glob("*.shortcut"), key=lambda f: "Mac" in f.name)):
+FILES = sorted((ROOT / ".github/e2e-tmp/sc/t").glob("*.shortcut")) if MODE == "server" else sorted(DIST.glob("*Mac*.shortcut"))
+for i, f in enumerate(FILES):
     print("\n#### 导入", f.name, sh(["open", str(f)])); time.sleep(8 if i == 0 else 4)
     if "Mac" not in f.name: print("  ", press("^Add Shortcut$")); time.sleep(2); continue
     print("  ", press("^Add Shortcut…?$")); time.sleep(2)
-    for ans in ("localhost", USER, PW):
-        shot("SSH-问题"); print(dump()[:700]); keys(ans); time.sleep(1); shot("SSH-填好"); print("  ", press("^(Next|Continue|Done|Add Shortcut)$")); time.sleep(1.5)
+    keys("localhost"); keys("\t"); keys(USER); keys("\t"); keys(PW); time.sleep(1); shot("SSH-填好"); print("  ", press("^Add Shortcut$")); time.sleep(2)
     shot("SSH-导入后")
 print("\n#### 列表", sh(["shortcuts", "list"]))
 stop = [False]; said = []
@@ -43,7 +43,7 @@ threading.Thread(target=allow, daemon=True).start()
 def photos(): return sorted(p for p in (Path.home() / "Pictures").glob("*.photoslibrary/originals/**/*") if p.is_file())
 def allow_scripts():
     sh(["open", "-a", "Shortcuts"]); time.sleep(2)
-    print(sh(["osascript", "-e", 'tell application "System Events" to tell process "Shortcuts"', "-e", 'set frontmost to true', "-e", 'keystroke "," using command down', "-e", 'delay 2', "-e", 'click button "Advanced" of toolbar 1 of window 1', "-e", 'delay 1', "-e", 'set c to first checkbox of (entire contents of window 1) whose name contains "Running Scripts"', "-e", 'click c', "-e", 'delay 1', "-e", 'return value of c as text', "-e", 'end tell'], 60)); shot("允许脚本")
+    print(sh(["osascript", "-e", 'tell application "System Events" to tell process "Shortcuts"', "-e", 'set frontmost to true', "-e", 'keystroke "," using command down', "-e", 'delay 2', "-e", 'click button "Advanced" of toolbar 1 of window 1', "-e", 'delay 1', "-e", 'click at {290, 171}', "-e", 'delay 2', "-e", 'end tell'], 60)); shot("允许脚本"); print(dump()[:600]); print(press("^(Allow|Turn On|OK|Enable|Allow Running Scripts)$")); time.sleep(1); shot("允许脚本2")
     print(sh("defaults read com.apple.shortcuts | grep -i script")[1])
 def go(name, clipboard, tag, sec=60, during=None):
     clip(clipboard); t0 = time.time(); print("\n####", tag)
@@ -83,12 +83,11 @@ if MODE == "server":
         if i == 4: print("  ", keys("http://127.0.0.1:8799") if False else sh(["osascript", "-e", 'tell application "System Events" to keystroke "a" using command down', "-e", 'tell application "System Events" to keystroke "http://127.0.0.1:8799"'])); shot("填地址"); print(dump()[:800]); print("  ", press("^(Done|OK|Continue)$"))
     stop[0] = True; time.sleep(3); stop[0] = False
     def later(i):
+        if i in (8, 11, 14): shot(f"配对{i}")
         typing(i)
         if i == 6: threading.Thread(target=allow, daemon=True).start()
-    go("发到 Captae 服务器", "http://xhslink.com/a/AbCdEf，复制本条信息", "第一次连服务器", 75, later)
-    for f in list(Path.home().glob("Library/Mobile Documents/**/server.json")) + list(Path.home().glob("Library/**/server.json")): print("  存在", f, f.read_text())
-    go("发到 Captae 服务器", "https://example.com/second", "第二次")
-    go("Captae 服务器进度", "", "进度", 30)
+    go("Test-pair", "http://xhslink.com/a/AbCdEf，复制本条信息", "第一次连服务器", 75, later)
+    go("Test-send", "https://example.com/second", "第二次"); go("Test-revoked", "https://example.com/x", "撤销了", 20); go("Test-jobs", "", "进度", 20)
 if MODE == "ssh":
     allow_scripts()
     print(sh(["sudo", "sysadminctl", "-addUser", USER, "-password", PW])[1][-300:]); print(sh("sudo systemsetup -setremotelogin on; sudo launchctl enable system/com.openssh.sshd; sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist; nc -z localhost 22 && echo 通了")[1])

@@ -4,7 +4,7 @@ on: { push: { branches: ['claude/project-thread-xy58v3'], paths: ['.github/workf
 permissions: { contents: read }
 jobs:
   mac:
-    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26], mode: [photos, server, ssh] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26], mode: [server, ssh] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
