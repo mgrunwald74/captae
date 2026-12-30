@@ -1,5 +1,5 @@
 /* 抖音：网页上的视频是哪一个，下载按钮放在哪（设计稿 work/native-buttons/design/douyin.jpg）。
- * 推荐流、精选点开的弹窗：每一格（data-e2e=feed-item）上有 data-e2e-vid=<视频编号>（弹窗打开时和网址的 modal_id 一致）；单个视频页 /video/<编号> 用网址。
+ * 推荐流、精选点开的弹窗：每一格（data-e2e 是 feed-active-video 或 feed-video）上有 data-e2e-vid=<视频编号>（弹窗打开时和网址的 modal_id 一致）；单个视频页 /video/<编号> 用网址。
  * 交给下载引擎的地址写成 douyin.com/video/<编号>，下载引擎读回的 id 就是视频编号（要带浏览器里的 cookies，没登录也有，插件照常带）。
  * 按钮：视频右边那一列（头像、赞、评论、收藏、分享、听抖音、更多）里分享下面，实心图标 + 「下载」，菜单往左开。 */
 

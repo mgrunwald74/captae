@@ -209,10 +209,10 @@ export function createMock(q: URLSearchParams) {
       case "download": {
         if (conn !== "ok" && where() !== "server") throw err("APP_NOT_RUNNING");
         const id = ++seq;
-        const it = items.find((i) => i.id === m.itemId);
+        const it = [...items, ...small].find((i) => i.id === m.itemId);
         jobs[id] = { id, title: it?.name || "", state: "run", phase: "probe", got: 0, size: 0, fmt: "MP4" };
         dl[m.itemId as string] = { job: id, ch: (m.ch as Dl["ch"]) || {} };
-        setTimeout(() => Object.assign(jobs[id], { phase: "dl", size: 120 }), 1200);
+        setTimeout(() => Object.assign(jobs[id], { phase: "dl", size: it?.small ? 0.1 : 120 }), 1200);
         return jobs[id];
       }
       case "save": {

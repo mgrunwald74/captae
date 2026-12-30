@@ -648,7 +648,7 @@ export function Popup() {
                 className="xp-empty"
                 bare
                 icon={Video01Icon}
-                title={t("这个页面没找到能下载的视频或图片")}
+                title={small.length ? t("这个页面只找到小图片") : t("这个页面没找到能下载的视频或图片")}
                 text={local ? t("有的网站要先点播放，视频才会出现。手上有链接的话，也可以直接交给 Captae。") : t("有的网站要先点播放，视频才会出现。手上有链接的话，也可以打开服务器的网页，粘贴进去下载。")}
                 action={
                   local ? (

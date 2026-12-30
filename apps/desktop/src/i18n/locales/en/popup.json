@@ -220,5 +220,6 @@
     "one": "{n} small image listed",
     "other": "{n} small images listed"
   },
-  "显示": "Show"
+  "显示": "Show",
+  "这个页面只找到小图片": "Only small images found on this page"
 }

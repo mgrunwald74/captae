@@ -223,5 +223,6 @@
     "one": "{n} petite image affichée",
     "other": "{n} petites images affichées"
   },
-  "显示": "Afficher"
+  "显示": "Afficher",
+  "这个页面只找到小图片": "Seules de petites images ont été trouvées sur cette page"
 }
