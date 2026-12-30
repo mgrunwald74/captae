@@ -1,8 +1,10 @@
-//! 抖音的列表：合集（`/collection/<编号>`）和作者主页（`/user/<编号>`），列出来让用户选着下（2026-12-30）。
+//! 抖音的合集（`/collection/<编号>`）：列出来让用户选着下（2026-12-30）。
 //!
 //! 用取详情的那套签名（`sign.rs`）一页一页请求网页自己用的接口，所以要有 deno（安装包自带）；没有 deno 的机器上不归这里读。
-//! - 合集：`/aweme/v1/web/mix/aweme/`，不登录就能翻到底，一页最多 15 条
-//! - 作者主页：`/aweme/v1/web/aweme/post/`，不登录抖音只给最新的二十来条，第二页回空；照给的列，并在下载记录里说一句
+//! 接口是 `/aweme/v1/web/mix/aweme/`，不登录就能翻到底，一页最多 15 条（真机上 210 条的合集全列出来了）。
+//!
+//! 作者主页（`/user/<编号>`）读不了：它的接口 `/aweme/v1/web/aweme/post/` 用这套签名回空（同一台机器上合集是好的），
+//! 网页自己的请求还多一个 `a_bogus` 签名，而且不登录也只给最新的二十来条。所以直接说清楚换哪种办法，不去请求。
 
 use super::convert::title_of;
 use super::sign::{self, Ask};
@@ -45,24 +47,18 @@ impl List {
             _ => None,
         }
     }
-
-    fn page(&self) -> String {
-        match self {
-            List::Mix(id) => format!("/collection/{id}"),
-            List::User(id) => format!("/user/{id}"),
-        }
-    }
-
-    fn ask(&self, cursor: u64) -> Ask<'static> {
-        let (path, query) = match self {
-            List::Mix(id) => ("/aweme/v1/web/mix/aweme/", vec![("mix_id", id.clone()), ("cursor", cursor.to_string()), ("count", "20".into())]),
-            List::User(id) => ("/aweme/v1/web/aweme/post/", vec![("sec_user_id", id.clone()), ("max_cursor", cursor.to_string()), ("count", "18".into()), ("publish_video_strategy_type", "2".into())]),
-        };
-        Ask { what: "list", light: LIGHT, page: self.page(), path, query, ok: usable }
-    }
 }
 
-/// 列表接口的回复能不能用：没被拦、状态是 0（翻过头的、不登录不给看的也是 0，只是没有条目）
+fn page_of(id: &str) -> String {
+    format!("/collection/{id}")
+}
+
+fn ask(id: &str, cursor: u64) -> Ask<'static> {
+    let query = vec![("mix_id", id.to_string()), ("cursor", cursor.to_string()), ("count", "20".into())];
+    Ask { what: "list", light: LIGHT, page: page_of(id), path: "/aweme/v1/web/mix/aweme/", query, ok: usable }
+}
+
+/// 列表接口的回复能不能用：没被拦、状态是 0（翻过头的也是 0，只是没有条目）
 fn usable(body: &str) -> bool {
     serde_json::from_str::<Value>(body).is_ok_and(|v| v.get("status_code").and_then(Value::as_i64) == Some(0))
 }
@@ -95,19 +91,30 @@ pub fn mix_of(detail: &Value) -> Option<PlaylistRef> {
     (count != Some(1)).then(|| PlaylistRef { url: format!("https://www.douyin.com/collection/{id}"), id, count, index: n("/statis/current_episode"), title: text(m, "/mix_name") })
 }
 
-/// 读合集、作者主页。没有 deno 时返回 None（交给后面的模块）
+/// 读合集；作者主页直接说读不了。没有 deno 时返回 None（交给后面的模块）
 pub async fn probe(cx: &Cx<'_>, list: &List) -> Option<Result<Probed, Failure>> {
+    let id = match list {
+        List::Mix(id) => id,
+        List::User(id) => return Some(Err(no_user_page(id))),
+    };
     let signer = sign::Signer::new(cx.tools, cx.http)?;
-    Some(read(&signer, list, cx.req.note).await)
+    Some(read(&signer, id, cx.req.note).await)
 }
 
-async fn read(signer: &sign::Signer, list: &List, note: &(dyn Fn(String) + Send + Sync)) -> Result<Probed, Failure> {
-    let page = format!("https://www.douyin.com{}", list.page());
+fn no_user_page(id: &str) -> Failure {
+    let page = format!("https://www.douyin.com/user/{id}");
+    let mut f = Failure::new(ErrorCode::Unsupported, tr!("抖音的作者主页列不出作品。作者建了合集的，粘合集的链接能整个下；没有合集的，可以一次粘好几个视频链接"), format!("douyin user page is not supported: {page}"));
+    f.site = errors::site_name(&page).map(str::to_string);
+    f
+}
+
+async fn read(signer: &sign::Signer, id: &str, note: &(dyn Fn(String) + Send + Sync)) -> Result<Probed, Failure> {
+    let page = format!("https://www.douyin.com{}", page_of(id));
     let (mut entries, mut seen, mut cursor, mut title) = (Vec::<Entry>::new(), HashSet::new(), 0u64, None);
     // 还有、但没拿到的原因
     let mut cut: Option<String> = None;
     while entries.len() < MAX_ENTRIES as usize {
-        let body = match signer.get(&list.ask(cursor)).await {
+        let body = match signer.get(&ask(id, cursor)).await {
             Ok(b) => b,
             // 第一页就读不到是失败；翻到一半读不到，把已经拿到的给用户
             Err(e) if entries.is_empty() => {
@@ -122,16 +129,16 @@ async fn read(signer: &sign::Signer, list: &List, note: &(dyn Fn(String) + Send 
         };
         let v: Value = serde_json::from_str(&body).unwrap_or_default();
         let got = v.get("aweme_list").and_then(Value::as_array).cloned().unwrap_or_default();
-        title = title.or_else(|| got.first().and_then(|a| text(a, if matches!(list, List::Mix(_)) { "/mix_info/mix_name" } else { "/author/nickname" })));
+        title = title.or_else(|| got.first().and_then(|a| text(a, "/mix_info/mix_name")));
         let before = entries.len();
         for a in &got {
             if let Some(e) = entry(a, entries.len() as u32 + 1).filter(|e| seen.insert(e.id.clone())) {
                 entries.push(e);
             }
         }
-        let next = v.get(if matches!(list, List::Mix(_)) { "cursor" } else { "max_cursor" }).and_then(Value::as_u64).unwrap_or(0);
+        let next = v.get("cursor").and_then(Value::as_u64).unwrap_or(0);
         if entries.len() == before {
-            // 上一页说还有、这一页却是空的：抖音不给没登录的人往后翻
+            // 上一页说还有、这一页却是空的
             if !entries.is_empty() {
                 cut = Some("empty page".into());
             }
@@ -151,15 +158,9 @@ async fn read(signer: &sign::Signer, list: &List, note: &(dyn Fn(String) + Send 
     }
     if let Some(why) = cut {
         tracing::info!("抖音列表 {page}：只读到 {} 条（{why}）", entries.len());
-        note(match list {
-            List::User(_) => tr!("抖音不登录只给看最新的一部分作品，这里列出了 {n} 个；更早的可以一个一个粘链接，或者从合集下", n = entries.len()),
-            List::Mix(_) => tr!("读到第 {n} 个以后抖音没再给，先列出这些", n = entries.len()),
-        });
+        note(tr!("读到第 {n} 个以后抖音没再给，先列出这些", n = entries.len()));
     }
-    let id = match list {
-        List::Mix(id) | List::User(id) => id.clone(),
-    };
-    Ok(Probed::List { title, entries, id: Some(id) })
+    Ok(Probed::List { title, entries, id: Some(id.to_string()) })
 }
 
 #[cfg(test)]
@@ -197,7 +198,7 @@ mod tests {
         assert_eq!((e.url.as_str(), e.thumb.as_deref(), e.dur, e.n), ("https://www.douyin.com/note/9", Some("https://p3/a.webp"), None, 4));
     }
 
-    /// 合集翻到底；作者主页第二页是空的，把第一页给出来并说一句；空的合集报「没有视频」
+    /// 合集翻到底；第二页是空的，把第一页给出来并说一句；空的合集报「没有视频」；作者主页不请求
     #[tokio::test]
     async fn reads_pages() {
         let Some(deno) = sign::tests::deno() else { return };
@@ -205,14 +206,15 @@ mod tests {
         let s = sign::tests::signer(&origin, deno, None);
         let notes = Mutex::new(Vec::<String>::new());
         let note = |x: String| notes.lock().unwrap().push(x);
-        let Ok(Probed::List { title, entries, id }) = read(&s, &List::Mix("7000000000".into()), &note).await else { panic!() };
+        let Ok(Probed::List { title, entries, id }) = read(&s, "7000000000", &note).await else { panic!() };
         assert_eq!((title.as_deref(), id.as_deref()), (Some("测试合集"), Some("7000000000")));
         assert_eq!(entries.iter().map(|e| (e.n, e.url.as_str())).collect::<Vec<_>>(), (1..=5).map(|n| (n, ["", "https://www.douyin.com/video/7700000001", "https://www.douyin.com/video/7700000002", "https://www.douyin.com/video/7700000003", "https://www.douyin.com/video/7700000004", "https://www.douyin.com/video/7700000005"][n as usize])).collect::<Vec<_>>());
         assert_eq!(entries[1].dur, Some(18.0));
         assert!(notes.lock().unwrap().is_empty());
-        let Ok(Probed::List { title, entries, .. }) = read(&s, &List::User("MS4wLjABAAAAexampleexample".into()), &note).await else { panic!() };
-        assert_eq!((title.as_deref(), entries.len()), (Some("某位作者"), 2));
+        let Ok(Probed::List { title, entries, .. }) = read(&s, "7000000002", &note).await else { panic!() };
+        assert_eq!((title.as_deref(), entries.len()), (Some("测试合集"), 2));
         assert_eq!(notes.lock().unwrap().len(), 1);
-        assert_eq!(read(&s, &List::Mix("7000000001".into()), &note).await.unwrap_err().code, ErrorCode::NoMedia);
+        assert_eq!(read(&s, "7000000001", &note).await.unwrap_err().code, ErrorCode::NoMedia);
+        assert_eq!(no_user_page("MS4wLjABAAAAexampleexample").code.action(), "use_extension");
     }
 }

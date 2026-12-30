@@ -639,12 +639,13 @@ pub(crate) mod tests {
             return (StatusCode::FORBIDDEN, "Signature Not Found".to_string());
         }
         let item = |n: u64| {
-            serde_json::json!({"aweme_id": format!("770000000{n}"), "desc": format!("第 {n} 条 #话题"), "author": {"nickname": "某位作者"},
+            serde_json::json!({"aweme_id": format!("770000000{n}"), "desc": format!("第 {n} 条 #话题"), 
             "mix_info": {"mix_id": "7000000000", "mix_name": "测试合集"}, "video": {"duration": 9000 * n, "cover": {"url_list": ["https://p3-pc-sign.douyinpic.com/c.jpeg"]}}})
         };
-        let v = if q.contains_key("sec_user_id") {
-            match g("max_cursor").as_str() {
-                "0" => serde_json::json!({"status_code": 0, "has_more": 1, "max_cursor": 1796959326000u64, "aweme_list": [item(1), item(2)]}),
+        let v = if g("mix_id") == "7000000002" {
+            // 说还有，下一页却是空的
+            match g("cursor").as_str() {
+                "0" => serde_json::json!({"status_code": 0, "has_more": 1, "cursor": 2, "aweme_list": [item(1), item(2)]}),
                 _ => serde_json::json!({"status_code": 0}),
             }
         } else if g("mix_id") == "7000000000" {
@@ -677,7 +678,6 @@ pub(crate) mod tests {
             .route("/obj/security-secsdk/runtime_bundler_34.js", axum::routing::get(script))
             .route("/aweme/v1/web/aweme/detail/", axum::routing::get(detail))
             .route("/aweme/v1/web/mix/aweme/", axum::routing::get(list))
-            .route("/aweme/v1/web/aweme/post/", axum::routing::get(list))
             .route("/video/{id}", axum::routing::get(video_page))
             .with_state(f.clone());
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
