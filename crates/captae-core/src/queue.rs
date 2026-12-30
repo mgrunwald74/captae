@@ -1653,7 +1653,7 @@ impl Core {
         let out = match eng {
             Engine::YtDlp if ready => {
                 ytdlp::note_reused(&h);
-                crate::engine::Output { path: have.map(|a| a.path).unwrap_or_default(), format_done: true, reused: true }
+                crate::engine::Output { path: have.as_ref().map(|a| a.path.clone()).unwrap_or_default(), format_done: true, reused: true }
             }
             Engine::YtDlp => {
                 let mut ij = info_json.exists().then_some(info_json.as_path()).filter(|p| {
@@ -1677,7 +1677,7 @@ impl Core {
                 }
                 let tmp = ytdlp::temp_dir(&out_dir, &job.url, req.playlist_item);
                 h.update(|j| j.tmp = Some(tmp));
-                let mut out = match ytdlp::download(&ctx, &job.url, ij, &out_dir, no_watermark).await {
+                match ytdlp::download(&ctx, &job.url, ij, &out_dir, no_watermark).await {
                     // YouTube 下载时偶发 403：读取阶段有「换一组客户端」，下载阶段也来一次，还不行才说要验证（FIXES 第 17 项）
                     Err(e) if ytdlp::is_youtube(&job.url) && !h.snapshot().probe_args.iter().any(|a| a.contains("player_client")) && crate::errors::failure_in(&e).is_some_and(|f| f.code == crate::errors::ErrorCode::NeedVerify && f.raw.contains("403")) => {
                         h.update(|j| j.warn(tr!("YouTube 拒绝了下载（403），换一组客户端（{clients}）重新读取，再下一次", clients = ytdlp::YT_ALT_CLIENTS)));
@@ -1699,14 +1699,7 @@ impl Core {
                         ytdlp::download(&ctx, &job.url, Some(&info_json), &out_dir, no_watermark).await?
                     }
                     r => r?,
-                };
-                // 对象存储：同一条视频以前下的那一份在存储里、本地没有。新下的和它一样大就还用原来的名字（还是那条素材），不多出一条
-                if let Some(s) = have.as_ref().and_then(|a| Some((a.path.clone(), self.stored(&a.path)?.size))).filter(|(p, n)| !p.exists() && std::fs::metadata(&out.path).is_ok_and(|m| m.len() == *n)) {
-                    if tokio::fs::rename(&out.path, &s.0).await.is_ok() {
-                        out.path = s.0;
-                    }
                 }
-                out
             }
             Engine::Aria2 => {
                 let name = aria_name.ok_or_else(|| anyhow!(tr!("没有拿到文件名")))?;
@@ -1720,7 +1713,22 @@ impl Core {
                 let (media, audio) = hls_pick.ok_or_else(|| anyhow!(tr!("没有可用的清晰度")))?;
                 let snap = h.snapshot();
                 let base = snap.req.page_title.clone().or(snap.meta.as_ref().and_then(|m| m.title.clone())).unwrap_or_else(|| snap.title.trim_end_matches(".m3u8").to_string());
-                let target = crate::util::unique_path(out_dir.join(format!("{}.mp4", crate::util::safe_name(&base))));
+                let tpl = &ctx.settings.name_template;
+                let name = if crate::naming::custom(tpl) {
+                    let mut f = crate::naming::Fields::of(snap.meta.as_ref(), &base, snap.req.page_url.as_deref().unwrap_or(&snap.url));
+                    // 选好的那一档（读取时记的是最高那档）；没写多大的（「默认」）就空着
+                    if let Some(v) = snap.vars.get(snap.v_idx) {
+                        f.quality = Some(v.p.clone()).filter(|p| p.strip_suffix('p').is_some_and(|n| n.parse::<u32>().is_ok())).unwrap_or_default();
+                    }
+                    let p = crate::naming::render(tpl, &f, "");
+                    if let Some(d) = p.parent() {
+                        tokio::fs::create_dir_all(out_dir.join(d)).await?;
+                    }
+                    format!("{}.mp4", p.display())
+                } else {
+                    format!("{}.mp4", crate::util::safe_name(&base))
+                };
+                let target = crate::util::unique_path(out_dir.join(name));
                 if snap.live {
                     hls::record(&ctx, &media, audio.as_deref(), &target).await?
                 } else {
@@ -1761,6 +1769,23 @@ impl Core {
                 };
                 let _ = tokio::fs::remove_file(&path).await;
                 path = newp;
+            }
+        }
+
+        // ---- 3.2 把标题、封面、章节写进文件。直链下的是网站给的原文件，不动它 ----
+        if !out.reused && eng != Engine::Aria2 && kind_hint != "image" {
+            let snap = h.snapshot();
+            // M3U8 自己没有标题：插件带来了网页标题才写
+            let title = snap.req.page_title.as_deref().filter(|_| eng == Engine::Hls);
+            // 这时候暂停、取消，任务上还没记着这个文件：不删的话留在保存位置里没人管，接着下又会多出一份
+            let mine = crate::tasks::Partial::new(&path);
+            crate::tagging::apply(&ctx, &path, title).await;
+            mine.keep();
+        }
+        // 对象存储：同一条视频以前下的那一份在存储里、本地没有。新下的和它一样大就还用原来的名字（还是那条素材），不多出一条
+        if let Some(old) = have.as_ref().filter(|a| !out.reused && !a.path.exists() && self.stored(&a.path).is_some_and(|s| std::fs::metadata(&path).is_ok_and(|m| m.len() == s.size))) {
+            if tokio::fs::rename(&path, &old.path).await.is_ok() {
+                path = old.path.clone();
             }
         }
 
@@ -1810,7 +1835,15 @@ impl Core {
         // 重试：接着放进上次的文件夹
         let dir = match snap.path.clone().filter(|p| p.is_dir()) {
             Some(d) => d,
-            None => crate::util::unique_path(base.join(crate::util::safe_name(&snap.title))),
+            None => {
+                let tpl = &ctx.settings.name_template;
+                let name = if crate::naming::custom(tpl) {
+                    crate::naming::render(tpl, &crate::naming::Fields::of(snap.meta.as_ref(), &snap.title, &snap.url), "")
+                } else {
+                    PathBuf::from(crate::util::safe_name(&snap.title))
+                };
+                crate::util::unique_path(base.join(name))
+            }
         };
         tokio::fs::create_dir_all(&dir).await?;
         h.update(|j| {
@@ -1921,8 +1954,18 @@ impl Core {
         }
         // 接着下：上次的文件还在（暂停、让出位置、重开 Captae、重新解析出的是同一个文件）就用同一个名字，
         // aria2 和 Rust 自己下载都认旁边的 .aria2 标记接着下。换了文件的在 channels_keep_or_drop 里已经删了、清了 path
-        let name = format!("{}.mp4", crate::util::safe_name(&v.title));
-        let target = snap.path.clone().filter(|p| p.parent() == Some(out_dir.as_path()) && p.extension().is_some_and(|e| e == "mp4")).unwrap_or_else(|| crate::util::unique_path(out_dir.join(&name)));
+        let tpl = &ctx.settings.name_template;
+        let name = if crate::naming::custom(tpl) {
+            let mut f = crate::naming::Fields::of(snap.meta.as_ref(), &v.title, &snap.url);
+            f.quality = crate::naming::quality(v.width, v.height);
+            format!("{}.mp4", crate::naming::render(tpl, &f, "").display())
+        } else {
+            format!("{}.mp4", crate::util::safe_name(&v.title))
+        };
+        let target = snap.path.clone().filter(|p| p.starts_with(&out_dir) && p.extension().is_some_and(|e| e == "mp4")).unwrap_or_else(|| crate::util::unique_path(out_dir.join(&name)));
+        // 自定义的名字可能带子文件夹
+        let dir = target.parent().unwrap_or(&out_dir).to_path_buf();
+        tokio::fs::create_dir_all(&dir).await?;
         let ctl = PathBuf::from(format!("{}.aria2", target.display()));
         // 上次已经下完（没有 .aria2 标记了），只是没来得及解开、入库：不再下
         let done_before = snap.path.as_deref() == Some(target.as_path()) && target.is_file() && !ctl.exists();
@@ -1940,7 +1983,7 @@ impl Core {
                 j.log(tr!("开始下载§任务记录"));
             });
             self.persist_queue();
-            let got = if aria { aria2::download(ctx, &v.url, &out_dir, &fname, snap.path.as_deref() == Some(target.as_path())).await } else { crate::engine::direct::run(ctx, &v.url, &target).await };
+            let got = if aria { aria2::download(ctx, &v.url, &dir, &fname, snap.path.as_deref() == Some(target.as_path())).await } else { crate::engine::direct::run(ctx, &v.url, &target).await };
             // 视频地址过期（CDN 回 400 / 401 / 403 / 404）：说清楚；存的解析结果标成旧的，点「重试」会重新解析
             got.map_err(|e| {
                 let f = crate::errors::from_anyhow(&e, &snap.url);
@@ -1967,6 +2010,7 @@ impl Core {
             }
         }
         let _ = tokio::fs::remove_file(info_json).await;
+        crate::tagging::apply(ctx, &path, None).await;
         let (asset_id, media) = self.check_and_ingest(h, &ctx.tools, &path, true).await?;
         self.stash_for_job(h, asset_id).await;
         self.finish_done(h, &path, asset_id, media.as_ref());
@@ -2092,12 +2136,22 @@ impl Core {
         let meta = job.meta.as_ref()?;
         let title = meta.title.as_deref()?;
         let ext = ytdlp::final_ext(req, Some(meta))?;
+        let tpl = self.settings().name_template;
+        let by_tpl = crate::naming::custom(&tpl).then(|| crate::naming::Fields::of(Some(meta), title, &job.url));
+        // 自定义了文件名：按模板算出来就是这个名字的（可能在子文件夹里）也算
+        let named = |p: &Path, a: &crate::library::Asset| {
+            let Some(mut f) = by_tpl.clone() else { return false };
+            f.quality = crate::naming::quality(a.width, a.height);
+            crate::naming::is_named(p.strip_prefix(out_dir).unwrap_or(p), &crate::naming::render(&tpl, &f, ""))
+        };
+        let direct = |p: &Path| p.parent() == Some(out_dir) && p.file_stem().is_some_and(|s| ytdlp::named_after(&s.to_string_lossy(), title));
         self.lib
-            .files_in(out_dir)
+            .files_under(out_dir)
             .unwrap_or_default()
             .into_iter()
-            .filter(|(_, p)| p.extension().is_some_and(|e| e.eq_ignore_ascii_case(&ext)) && p.file_stem().is_some_and(|s| ytdlp::named_after(&s.to_string_lossy(), title)))
+            .filter(|(_, p)| p.extension().is_some_and(|e| e.eq_ignore_ascii_case(&ext)) && (by_tpl.is_some() || direct(p)))
             .filter_map(|(id, _)| self.lib.get(id).ok().flatten())
+            .filter(|a| direct(&a.path) || named(&a.path, a))
             .find(|a| a.parent_id.is_none() && !a.live && !a.clip && same_video(a, job) && same_quality(a, req, side))
     }
 

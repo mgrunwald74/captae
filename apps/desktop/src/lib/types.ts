@@ -134,6 +134,10 @@ export type Settings = {
   pythonPath: string;
   ytdlpUseAria2?: boolean;
   saveDir: string;
+  /** 文件名的写法（{author}/{title} 这样）：空 = 只有标题（lib/fileName.ts） */
+  nameTemplate?: string;
+  /** 下完把标题、作者、日期、封面、章节写进文件，默认开 */
+  embedInfo?: boolean;
   browser: string;
   jsRuntimePath?: string;
   autoUpdate?: boolean;

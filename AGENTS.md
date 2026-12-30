@@ -14,6 +14,8 @@
   改了重连以后对后台任务的那一段（`apps/desktop/src/lib/reconcile.ts`）跑 `node --test apps/desktop/src/lib/reconcile.test.mjs`（`docs/DESIGN.md` 9.3）。
 - 改了按字幕剪的规则（核心库 `edl.rs` 或界面的 `pages/library/player/edl.ts`，两边要一样，`docs/DESIGN.md` 6.2）：两边一起改，例子 `crates/captae-core/src/edl_cases.json` 一起改，
   跑 `cargo test -p captae-core edl` 和 `node --test apps/desktop/src/pages/library/player/edl.test.mjs`。
+- 改了自定义文件名的规则（核心库 `naming.rs` 和界面 `apps/desktop/src/lib/fileName.ts`，两边要一样，`docs/DESIGN.md` 4.1）：两边一起改，例子 `crates/captae-core/src/naming_cases.json` 一起改，
+  跑 `cargo test -p captae-core naming` 和 `node --test apps/desktop/src/lib/fileName.test.mjs`。
 - 改了插件的站点模块（`extension/lib/sites/`）、字幕语言代码（`extension/lib/subs.js`），或者设置消息、去向、连服务器的状态（`extension/lib/settings.js`、`server.js`、`vault.js`）
   跑 `node --test scripts/test-extension.mjs`；插件的 js 都过一遍 `node --check`。
 - 改了给人看的文字跑 `python3 scripts/i18n.py check`（英文词表必须齐）；发版前跑 `python3 scripts/i18n.py check --strict`（8 种语言都要齐）。

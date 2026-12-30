@@ -848,6 +848,15 @@ Linux r1 做完了：U8、V2、V4 没过，S1 做不了，其余必测都过（K
 Windows 用策略 `HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments` 打开调试端口，Playwright 连上去以后要 `page.emulateMedia({ colorScheme: null })`，不然一直是浅色；
 macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和附带程序取自上一版的 dmg，系统外观用私有框架 SkyLight 切。
 
+## 文件信息和自定义文件名（2026-12-30，还没发版）
+
+和别家下载器比下来缺的两项。做法见 DESIGN 4.1「自定义文件名」和 4.13。
+
+- 下完把标题、作者、日期、封面、章节写进文件（`tagging.rs`），默认开；设置 › 下载 ›「文件名」选现成的几种或者自己写（`naming.rs`），默认还是只有标题。桌面端、网页版都有。
+- 带了封面以后原来会出毛病的四处一起改了：剪 M4A（ffmpeg 会卡住不退）、拼接和 MKV 嵌字幕轨（封面变成一路画面）、音频转视频格式。
+- 测过：8 种封装写进去再读出来；本机服务上走完整流程（yt-dlp、M3U8、只下一段、同名、再下一次）；容器里的网页版真下了两条 B 站视频，名字、标签、封面都对，封面是 1×1 透明图的那条没写封面。
+- 没测：YouTube 真视频的章节（容器里打不开 YouTube，章节是用网页里的 JSON-LD 测的）；视频号真链接；Windows 和 macOS 真机器上访达、资源管理器显示封面的样子。
+
 ## 目录
 
 ```

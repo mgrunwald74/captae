@@ -441,5 +441,7 @@
   "第 {n} 个：视频": "N.º {n}: vídeo",
   "第 {n} 个：图片": "N.º {n}: imagen",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "No se encontró esta publicación en la página de Threads. Vuelve a intentarlo dentro de un rato",
-  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indica que esta publicación no está disponible: puede que se haya eliminado o que la cuenta del autor sea privada"
+  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indica que esta publicación no está disponible: puede que se haya eliminado o que la cuenta del autor sea privada",
+  "正在把标题、封面这些写进文件": "Guardando el título, la miniatura y otros datos en el archivo",
+  "标题、封面没能写进文件，视频本身没有影响": "No se pudieron guardar el título y la miniatura en el archivo. El vídeo está bien"
 }

@@ -441,5 +441,7 @@
   "第 {n} 个：视频": "No. {n}: video",
   "第 {n} 个：图片": "No. {n}: image",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "Couldn’t find this post on the Threads page. Try again in a little while",
-  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads says this post isn’t available: it may have been deleted, or the author’s account is private"
+  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads says this post isn’t available: it may have been deleted, or the author’s account is private",
+  "正在把标题、封面这些写进文件": "Saving the title, thumbnail and other info in the file",
+  "标题、封面没能写进文件，视频本身没有影响": "Couldn’t save the title and thumbnail in the file. The video itself is fine"
 }
