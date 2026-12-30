@@ -38,7 +38,7 @@ print("\n#### 列表", sh(["shortcuts", "list"]))
 stop = [False]; said = []
 def allow():
     while not stop[0]:
-        r = press("^(Always Allow|Turn On|Allow Full Access|Allow Access to All Photos|Allow|OK|Done)$")
+        r = press("^(Connect|Always Allow|Turn On|Allow Full Access|Allow Access to All Photos|Allow|OK|Done)$")
         if r: said.append(r); print("   [点]", r)
         time.sleep(1.2)
 threading.Thread(target=allow, daemon=True).start()
@@ -100,4 +100,4 @@ if MODE == "ssh":
     go("发到 Mac 上的 Captae", "【标题】 https://b23.tv/BV1GJ411x7h7", "真的 Captae", 60); time.sleep(15); print(sh(f"sudo find /Users/{USER}/Movies /Users/{USER}/Library/Application* -newer {OUT}/01-开始.png -size +1000k")[1][:800])
     go("发到 Mac 上的 Captae", "https://example.com/nothing", "下不了的", 60)
 stop[0] = True; print("点过", said)
-# 8
+# 9
