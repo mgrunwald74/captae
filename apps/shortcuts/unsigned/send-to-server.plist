@@ -3355,17 +3355,186 @@
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.downloadurl</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>ShowHeaders</key>
+				<true/>
+				<key>UUID</key>
+				<string>929E29A2-F5A5-5537-A741-408873E5233E</string>
+				<key>WFHTTPHeaders</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>WFDictionaryFieldValueItems</key>
+						<array>
+							<dict>
+								<key>WFItemType</key>
+								<integer>0</integer>
+								<key>WFKey</key>
+								<dict>
+									<key>Value</key>
+									<dict>
+										<key>attachmentsByRange</key>
+										<dict/>
+										<key>string</key>
+										<string>Authorization</string>
+									</dict>
+									<key>WFSerializationType</key>
+									<string>WFTextTokenString</string>
+								</dict>
+								<key>WFValue</key>
+								<dict>
+									<key>Value</key>
+									<dict>
+										<key>attachmentsByRange</key>
+										<dict>
+											<key>{7, 1}</key>
+											<dict>
+												<key>Type</key>
+												<string>Variable</string>
+												<key>VariableName</key>
+												<string>令牌</string>
+											</dict>
+										</dict>
+										<key>string</key>
+										<string>Bearer ￼</string>
+									</dict>
+									<key>WFSerializationType</key>
+									<string>WFTextTokenString</string>
+								</dict>
+							</dict>
+						</array>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFDictionaryFieldValue</string>
+				</dict>
+				<key>WFHTTPMethod</key>
+				<string>GET</string>
+				<key>WFURL</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{0, 1}</key>
+							<dict>
+								<key>Type</key>
+								<string>Variable</string>
+								<key>VariableName</key>
+								<string>服务器</string>
+							</dict>
+						</dict>
+						<key>string</key>
+						<string>￼/ext/v1/me</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.gettext</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>CAA29B68-3CE4-50A5-9CBF-B95E02E82207</string>
+				<key>WFTextActionText</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{0, 1}</key>
+							<dict>
+								<key>OutputName</key>
+								<string>URL 的内容</string>
+								<key>OutputUUID</key>
+								<string>929E29A2-F5A5-5537-A741-408873E5233E</string>
+								<key>Type</key>
+								<string>ActionOutput</string>
+							</dict>
+						</dict>
+						<key>string</key>
+						<string>￼</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.text.match</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>731A4072-1078-5642-98A9-73B44B4CC921</string>
+				<key>WFMatchTextCaseSensitive</key>
+				<false/>
+				<key>WFMatchTextPattern</key>
+				<string>"scope":</string>
+				<key>text</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{0, 1}</key>
+							<dict>
+								<key>OutputName</key>
+								<string>文本</string>
+								<key>OutputUUID</key>
+								<string>CAA29B68-3CE4-50A5-9CBF-B95E02E82207</string>
+								<key>Type</key>
+								<string>ActionOutput</string>
+							</dict>
+						</dict>
+						<key>string</key>
+						<string>￼</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.getitemfromlist</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>C59B2867-D3C6-5099-A352-46EE1C77C8D2</string>
+				<key>WFInput</key>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>OutputName</key>
+						<string>匹配</string>
+						<key>OutputUUID</key>
+						<string>731A4072-1078-5642-98A9-73B44B4CC921</string>
+						<key>Type</key>
+						<string>ActionOutput</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenAttachment</string>
+				</dict>
+				<key>WFItemSpecifier</key>
+				<string>First Item</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
 			<string>is.workflow.actions.conditional</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>929E29A2-F5A5-5537-A741-408873E5233E</string>
+				<string>A903B2A6-21A3-5D4A-8DBC-8F818238EC3E</string>
 				<key>UUID</key>
-				<string>CAA29B68-3CE4-50A5-9CBF-B95E02E82207</string>
+				<string>6112B3E3-3DE3-5755-AF08-21EFA6A4C663</string>
 				<key>WFCondition</key>
-				<integer>99</integer>
-				<key>WFConditionalActionString</key>
-				<string>UNAUTHORIZED</string>
+				<integer>101</integer>
 				<key>WFControlFlowMode</key>
 				<integer>0</integer>
 				<key>WFInput</key>
@@ -3376,10 +3545,12 @@
 					<dict>
 						<key>Value</key>
 						<dict>
+							<key>OutputName</key>
+							<string>第一项</string>
+							<key>OutputUUID</key>
+							<string>C59B2867-D3C6-5099-A352-46EE1C77C8D2</string>
 							<key>Type</key>
-							<string>Variable</string>
-							<key>VariableName</key>
-							<string>回应</string>
+							<string>ActionOutput</string>
 						</dict>
 						<key>WFSerializationType</key>
 						<string>WFTextTokenAttachment</string>
@@ -3393,7 +3564,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>731A4072-1078-5642-98A9-73B44B4CC921</string>
+				<string>F12452CE-5CBF-5724-A0FF-672958CF6D62</string>
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 				<key>WFAlertActionMessage</key>
@@ -3401,15 +3572,27 @@
 					<key>Value</key>
 					<dict>
 						<key>attachmentsByRange</key>
-						<dict/>
+						<dict>
+							<key>{79, 1}</key>
+							<dict>
+								<key>OutputName</key>
+								<string>文本</string>
+								<key>OutputUUID</key>
+								<string>CAA29B68-3CE4-50A5-9CBF-B95E02E82207</string>
+								<key>Type</key>
+								<string>ActionOutput</string>
+							</dict>
+						</dict>
 						<key>string</key>
-						<string>删掉 iCloud 云盘「快捷指令 › Captae › server.json」，再运行一次重新连接。</string>
+						<string>多半是在服务器上撤销了。删掉 iCloud 云盘「快捷指令 › Captae › server.json」，再运行「发到 Captae 服务器」重新连接。
+
+￼</string>
 					</dict>
 					<key>WFSerializationType</key>
 					<string>WFTextTokenString</string>
 				</dict>
 				<key>WFAlertActionTitle</key>
-				<string>服务器上撤销了这个快捷指令</string>
+				<string>服务器不认这个快捷指令了</string>
 			</dict>
 		</dict>
 		<dict>
@@ -3418,7 +3601,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>C59B2867-D3C6-5099-A352-46EE1C77C8D2</string>
+				<string>1C4E7D8E-C13F-5CEE-BD8D-F93A079004AC</string>
 			</dict>
 		</dict>
 		<dict>
@@ -3427,9 +3610,9 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>929E29A2-F5A5-5537-A741-408873E5233E</string>
-				<key>UUID</key>
 				<string>A903B2A6-21A3-5D4A-8DBC-8F818238EC3E</string>
+				<key>UUID</key>
+				<string>80CAFB22-2860-5355-BD47-A69FBE0CEE1D</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>
@@ -3440,7 +3623,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>6112B3E3-3DE3-5755-AF08-21EFA6A4C663</string>
+				<string>3A63A8D1-4A9B-5529-B941-BC2860DE5B5E</string>
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 				<key>WFAlertActionMessage</key>
@@ -3475,7 +3658,7 @@
 				<key>GroupingIdentifier</key>
 				<string>5676C14E-A788-5758-B740-4B7AB2AE0F94</string>
 				<key>UUID</key>
-				<string>F12452CE-5CBF-5724-A0FF-672958CF6D62</string>
+				<string>6ACEFD7B-14DF-534E-9FCB-7FB874C95D62</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>

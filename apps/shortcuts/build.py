@@ -383,7 +383,11 @@ def pair(s):
     s.do("documentpicker.save", "存储的文件", WFInput=one(f), WFAskWhereToSave=False, WFFileDestinationPath=CONFIG, WFSaveFileOverwrite=True)
 
 
-REVOKED = "服务器上撤销了这个快捷指令"
+def check_revoked(s, base, token):
+    """没办成的时候问一句令牌还认不认（快捷指令看不到状态码，只看得到正文）"""
+    me = s.text("{{x}}", x=s.get("{{b}}/ext/v1/me", {"Authorization": text("Bearer {{t}}", t=token)}, b=base))
+    with s.when(s.match(r'"scope":', me), NONE):
+        s.stop("服务器不认这个快捷指令了", "多半是在服务器上撤销了。删掉 iCloud 云盘「快捷指令 › Captae › server.json」，再运行「发到 Captae 服务器」重新连接。\n\n{{m}}", m=me)
 
 
 def to_server():
@@ -398,8 +402,7 @@ def to_server():
     with s.when(s.match(r'"id":\s*[0-9]+', r), HAS) as b:
         s.notify("交给服务器了", "{{u}}", u=link)
         b.otherwise()
-        with s.when(r, CONTAINS, "UNAUTHORIZED"):
-            s.stop(REVOKED, "删掉 iCloud 云盘「快捷指令 › Captae › server.json」，再运行一次重新连接。")
+        check_revoked(s, base, token)
         s.alert("服务器没有收下", "{{r}}", r=r)
     return s
 
@@ -411,9 +414,8 @@ def server_jobs():
     with s.when(token, NONE):
         s.stop("还没有连服务器", "先运行一次「发到 Captae 服务器」。")
     r = s.set("回应", s.text("{{x}}", x=s.post("{{b}}/ext/v1/jobs", {"all": "1"}, {"Authorization": text("Bearer {{t}}", t=token)}, b=base)))
-    with s.when(r, CONTAINS, "UNAUTHORIZED"):
-        s.stop(REVOKED, "删掉 iCloud 云盘「快捷指令 › Captae › server.json」，再运行一次「发到 Captae 服务器」重新连接。")
     with s.when(s.match(r'"state":', r), NONE):
+        check_revoked(s, base, token)
         s.stop("没有任务", "服务器上现在没有从手机或者插件交过去的下载。")
     names = s.dictionary(s.text(json.dumps({"queue": "排队", "run": "正在下载", "pause": "等你处理", "done": "下好了", "failed": "没下成"}, ensure_ascii=False)))
     s.set("清单", s.text(""))
@@ -421,6 +423,9 @@ def server_jobs():
     with s.each(jobs):
         state = s.lookup(names, s.text("{{x}}", x=s.key(ITEM, "state")))
         s.set("清单", s.text("{{o}}{{s}} · {{t}}\n", o=var("清单"), s=state, t=s.key(ITEM, "title")))
+        why = s.set("原因", s.text("{{x}}", x=s.key(ITEM, "err")))
+        with s.when(why, HAS):
+            s.set("清单", s.text("{{o}}　　{{w}}\n", o=var("清单"), w=why))
     s.do("showresult", Text=text("{{x}}", x=var("清单")))
     return s
 
