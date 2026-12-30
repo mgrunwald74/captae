@@ -17,6 +17,11 @@ def press(rx):
         if c == 0: return o
 def clip(t): subprocess.run(["pbcopy"], input=t.encode(), env={**os.environ, "LANG": "en_US.UTF-8"})
 print(sh("sw_vers")[1])
+MODE = sys.argv[1]
+# 这台机器签不签得了（没有 iCloud）
+sh("mkdir -p t && plutil -convert binary1 -o 't/x.shortcut' apps/shortcuts/unsigned/server-jobs.plist"); print("本机签名", sh(["shortcuts", "sign", "--mode", "anyone", "--input", "t/x.shortcut", "--output", "t/y.shortcut"], 40), sh("ls -la t")[1])
+ICLOUD = Path.home() / "Library/Mobile Documents/iCloud~is~workflow~my~workflows/Documents"
+if MODE == "server": print(sh(["mkdir", "-p", str(ICLOUD)]))
 shot("开始")
 USER, PW = "captest", "Pw-" + os.urandom(6).hex()
 def keys(t): return sh(["osascript", "-e", f'tell application "System Events" to keystroke "{t}"'])
@@ -31,11 +36,15 @@ print("\n#### 列表", sh(["shortcuts", "list"]))
 stop = [False]; said = []
 def allow():
     while not stop[0]:
-        r = press("^(Always Allow|Allow Full Access|Allow Access to All Photos|Allow|OK|Done)$")
+        r = press("^(Always Allow|Turn On|Allow Full Access|Allow Access to All Photos|Allow|OK|Done)$")
         if r: said.append(r); print("   [点]", r)
         time.sleep(1.2)
 threading.Thread(target=allow, daemon=True).start()
 def photos(): return sorted(p for p in (Path.home() / "Pictures").glob("*.photoslibrary/originals/**/*") if p.is_file())
+def allow_scripts():
+    sh(["open", "-a", "Shortcuts"]); time.sleep(2)
+    print(sh(["osascript", "-e", 'tell application "System Events" to tell process "Shortcuts"', "-e", 'set frontmost to true', "-e", 'keystroke "," using command down', "-e", 'delay 2', "-e", 'click button "Advanced" of toolbar 1 of window 1', "-e", 'delay 1', "-e", 'set c to first checkbox of (entire contents of window 1) whose name contains "Running Scripts"', "-e", 'click c', "-e", 'delay 1', "-e", 'return value of c as text', "-e", 'end tell'], 60)); shot("允许脚本")
+    print(sh("defaults read com.apple.shortcuts | grep -i script")[1])
 def go(name, clipboard, tag, sec=60, during=None):
     clip(clipboard); t0 = time.time(); print("\n####", tag)
     p = subprocess.Popen(["shortcuts", "run", name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -46,10 +55,9 @@ def go(name, clipboard, tag, sec=60, during=None):
         if p.poll() is not None: break
     else: print(dump()[-1500:]); p.kill()
     print("退出", p.returncode, p.stdout.read().decode("utf-8", "replace")[:500], f"{time.time() - t0:.0f} 秒"); time.sleep(1.5); shot(tag)
-MODE = sys.argv[1]
 if MODE == "photos":
-    for n, t in [("抖音视频", "7.43 复制打开抖音，看看【作品】 https://v.douyin.com/L5pbfdP/ 05/23 aNW:/"), ("抖音图文", "https://www.douyin.com/note/7657170973843024753"), ("B 站", "【标题-哔哩哔哩】 https://b23.tv/BV1GJ411x7h7"), ("删了的", "https://www.douyin.com/video/7442153377129139491")]:
-        before = set(photos()); go("Captae 存到相册", t, n)
+    for n, t in [("B 站", "【标题-哔哩哔哩】 https://b23.tv/BV1GJ411x7h7")] + [("B 站多 P 短的", "https://www.bilibili.com/video/BV1GJ411x7h7?p=1")][:0]:
+        before = set(photos()); go("Captae 存到相册", t, n, 230)
         for x in sorted(set(photos()) - before): print("  照片里多了", x.name[-12:], x.stat().st_size, sh(["file", "-b", str(x)])[1][:120])
 if MODE == "server":
     got = {"approved": None, "jobs": []}
@@ -82,6 +90,7 @@ if MODE == "server":
     go("发到 Captae 服务器", "https://example.com/second", "第二次")
     go("Captae 服务器进度", "", "进度", 30)
 if MODE == "ssh":
+    allow_scripts()
     print(sh(["sudo", "sysadminctl", "-addUser", USER, "-password", PW])[1][-300:]); print(sh("sudo systemsetup -setremotelogin on; sudo launchctl enable system/com.openssh.sshd; sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist; nc -z localhost 22 && echo 通了")[1])
     go("发到 Mac 上的 Captae", "https://b23.tv/BV1GJ411x7h7", "没装 Captae", 40)
     print(sh("hdiutil attach -nobrowse -mountpoint /tmp/dmg pkg/*.dmg >/dev/null && cp -R /tmp/dmg/Captae.app /Applications/ && ls -d /Applications/Captae.app")[1])

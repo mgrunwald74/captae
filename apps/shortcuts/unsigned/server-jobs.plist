@@ -27,7 +27,7 @@
 				<key>WFFileErrorIfNotFound</key>
 				<false/>
 				<key>WFGetFilePath</key>
-				<string>Captae/server.json</string>
+				<string>captae-server.json</string>
 				<key>WFShowFilePicker</key>
 				<false/>
 			</dict>
@@ -828,7 +828,7 @@
 					<dict>
 						<key>attachmentsByRange</key>
 						<dict>
-							<key>{79, 1}</key>
+							<key>{77, 1}</key>
 							<dict>
 								<key>OutputName</key>
 								<string>文本</string>
@@ -839,7 +839,7 @@
 							</dict>
 						</dict>
 						<key>string</key>
-						<string>多半是在服务器上撤销了。删掉 iCloud 云盘「快捷指令 › Captae › server.json」，再运行「发到 Captae 服务器」重新连接。
+						<string>多半是在服务器上撤销了。删掉 iCloud 云盘「快捷指令 › captae-server.json」，再运行「发到 Captae 服务器」重新连接。
 
 ￼</string>
 					</dict>

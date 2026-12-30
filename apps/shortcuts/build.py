@@ -22,7 +22,7 @@ UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.
       "(KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1")
 # 只认 ASCII：分享文字里链接后面常常直接跟着中文（「…/a/AbCd，复制本条信息」）
 LINK = r"https?://[A-Za-z0-9\-._~:/?#@!$&()*+,;=%]+"
-CONFIG = "Captae/server.json"  # 「快捷指令」文件夹里
+CONFIG = "captae-server.json"  # iCloud 云盘的「快捷指令」文件夹里。不放子文件夹：文件夹还没有的时候，读文件那一步会直接报错
 
 # 「如果」只用这三种：「包含」（99）在 macOS 15、26 上实测会报「有参数没填」，要看包不包含用 Shortcut.found
 IS, HAS, NONE = 4, 100, 101
@@ -384,7 +384,7 @@ def pair(s):
     with s.when(var("令牌"), NONE):
         s.stop("没有连上", "服务器说还没有允许。再运行一次，在网页上点「允许」以后再回来。")
     conf = s.text('{"url":"{{b}}","token":"{{t}}"}', b=base, t=var("令牌"))
-    f = s.do("setitemname", "改名后的项目", WFInput=one(conf), WFName="server.json", WFDontIncludeFileExtension=True)
+    f = s.do("setitemname", "改名后的项目", WFInput=one(conf), WFName="captae-server.json", WFDontIncludeFileExtension=True)
     s.do("documentpicker.save", "存储的文件", WFInput=one(f), WFAskWhereToSave=False, WFFileDestinationPath=CONFIG, WFSaveFileOverwrite=True)
 
 
@@ -392,12 +392,12 @@ def check_revoked(s, base, token):
     """没办成的时候问一句令牌还认不认（快捷指令看不到状态码，只看得到正文）"""
     me = s.text("{{x}}", x=s.get("{{b}}/ext/v1/me", {"Authorization": text("Bearer {{t}}", t=token)}, b=base))
     with s.when(s.match(r'"scope":', me), NONE):
-        s.stop("服务器不认这个快捷指令了", "多半是在服务器上撤销了。删掉 iCloud 云盘「快捷指令 › Captae › server.json」，再运行「发到 Captae 服务器」重新连接。\n\n{{m}}", m=me)
+        s.stop("服务器不认这个快捷指令了", "多半是在服务器上撤销了。删掉 iCloud 云盘「快捷指令 › captae-server.json」，再运行「发到 Captae 服务器」重新连接。\n\n{{m}}", m=me)
 
 
 def to_server():
     s = Shortcut("发到 Captae 服务器", 4282601983, 59511)
-    s.note("把链接交给你自己部署的 Captae（网页版）下载。\n第一次运行会让你填服务器的地址、在网页上点「允许」；要换一台，删掉 iCloud 云盘「快捷指令 › Captae › server.json」再运行。")
+    s.note("把链接交给你自己部署的 Captae（网页版）下载。\n第一次运行会让你填服务器的地址、在网页上点「允许」；要换一台，删掉 iCloud 云盘「快捷指令 › captae-server.json」再运行。")
     base, token = read_config(s)
     with s.when(token, NONE):
         pair(s)

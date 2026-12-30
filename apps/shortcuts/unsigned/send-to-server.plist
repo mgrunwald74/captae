@@ -15,7 +15,7 @@
 				<string>6EDCC611-3F98-53A3-896E-DAA74751DE8C</string>
 				<key>WFCommentActionText</key>
 				<string>把链接交给你自己部署的 Captae（网页版）下载。
-第一次运行会让你填服务器的地址、在网页上点「允许」；要换一台，删掉 iCloud 云盘「快捷指令 › Captae › server.json」再运行。</string>
+第一次运行会让你填服务器的地址、在网页上点「允许」；要换一台，删掉 iCloud 云盘「快捷指令 › captae-server.json」再运行。</string>
 			</dict>
 		</dict>
 		<dict>
@@ -28,7 +28,7 @@
 				<key>WFFileErrorIfNotFound</key>
 				<false/>
 				<key>WFGetFilePath</key>
-				<string>Captae/server.json</string>
+				<string>captae-server.json</string>
 				<key>WFShowFilePicker</key>
 				<false/>
 			</dict>
@@ -2827,7 +2827,7 @@
 					<string>WFTextTokenAttachment</string>
 				</dict>
 				<key>WFName</key>
-				<string>server.json</string>
+				<string>captae-server.json</string>
 			</dict>
 		</dict>
 		<dict>
@@ -2840,7 +2840,7 @@
 				<key>WFAskWhereToSave</key>
 				<false/>
 				<key>WFFileDestinationPath</key>
-				<string>Captae/server.json</string>
+				<string>captae-server.json</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -3631,7 +3631,7 @@
 					<dict>
 						<key>attachmentsByRange</key>
 						<dict>
-							<key>{79, 1}</key>
+							<key>{77, 1}</key>
 							<dict>
 								<key>OutputName</key>
 								<string>文本</string>
@@ -3642,7 +3642,7 @@
 							</dict>
 						</dict>
 						<key>string</key>
-						<string>多半是在服务器上撤销了。删掉 iCloud 云盘「快捷指令 › Captae › server.json」，再运行「发到 Captae 服务器」重新连接。
+						<string>多半是在服务器上撤销了。删掉 iCloud 云盘「快捷指令 › captae-server.json」，再运行「发到 Captae 服务器」重新连接。
 
 ￼</string>
 					</dict>
