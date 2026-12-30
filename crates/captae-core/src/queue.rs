@@ -136,13 +136,14 @@ const CHANNELS: &str = "wechat_channels";
 const CHANNELS_URL_FRESH_SECS: u64 = 1800;
 
 /// 素材库里的这条素材是不是这个任务要下的那条视频（见 `same_download`）：
-/// 来源是同一个链接，而且时长对得上（多视频帖子里的几条是同一个链接，时长两边都知道时差在 1.5 秒以内才算）
-fn same_video(a: &crate::library::Asset, job: &Job) -> bool {
+/// 来源是同一个链接，而且时长对得上（多视频帖子里的几条是同一个链接，时长两边都知道时差在 1.5 秒以内才算）。
+/// `full`：去掉过赞助片段的素材，原来的视频多长
+fn same_video(a: &crate::library::Asset, job: &Job, full: Option<f64>) -> bool {
     let norm = |u: &str| detect::canonical(u).trim_end_matches('/').to_string();
     let want = norm(&job.url);
     let same_url = [a.url.as_str(), a.page.as_str()].into_iter().any(|u| !u.is_empty() && norm(u) == want);
     let dur = job.meta.as_ref().and_then(|m| m.duration);
-    same_url && !matches!((a.duration, dur), (Some(x), Some(y)) if (x - y).abs() > 1.5)
+    same_url && !matches!((full.or(a.duration), dur), (Some(x), Some(y)) if (x - y).abs() > 1.5)
 }
 
 /// 素材的清晰度是不是这个任务要的那一档。`side` 是这次该拿到的画面短边（`ytdlp::wanted_side`），两边有一边不知道就不比。
@@ -152,6 +153,19 @@ fn same_quality(a: &crate::library::Asset, req: &AddRequest, side: Option<u32>) 
     let (Some(w), Some(h), Some(want)) = (a.width, a.height, side.filter(|_| !req.audio_only)) else { return true };
     let have = w.min(h) as i64;
     have + 8 >= want as i64 && ytdlp::picked_side(req).map_or(true, |q| have <= q.max(want) as i64 + 8)
+}
+
+/// 这个任务要去掉的赞助片段：查到的标注，和查的是哪几种（`Core::sponsor_marks`）
+struct Skip {
+    marks: Vec<crate::sponsor::Mark>,
+    kinds: Vec<String>,
+}
+
+/// 任务上记下去掉了几处、多少秒（界面照着写「去掉了 1:32 赞助」，`preview_after` 核对时长也看它）。一处都没剪的不记
+fn note_sponsor(h: &JobHandle, c: &crate::sponsor::Cuts) {
+    if c.count() > 0 {
+        h.update(|j| j.sponsor = Some(crate::model::SponsorCut { n: c.count(), secs: c.removed() }));
+    }
 }
 
 /// 视频号重新解析以后：和上次解析的是同一个文件（同一个视频、同一档）就留着上次没下完的，接着下；
@@ -632,6 +646,7 @@ impl Core {
             asset_id: None,
             tmp: None,
             section: req.section,
+            sponsor: None,
             gallery: None,
             list_kind: None,
             req,
@@ -1633,19 +1648,24 @@ impl Core {
                 return Err(crate::net::no_socks(&step, &job.url).into());
             }
         }
+        let raw = if eng == Engine::YtDlp { std::fs::read(&info_json).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) } else { None };
+        // 去掉赞助片段：先查好标注，下完再剪。素材库里已有的那一份是不是按同样的要求剪过的，也靠它分
+        let skip = self.sponsor_marks(&h, &ctx, raw.as_ref()).await;
         // 同一条视频、同一档清晰度以前下过，文件还在保存位置里：直接用它，不重新下
         let have = if eng == Engine::YtDlp {
-            let raw = std::fs::read(&info_json).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
             let snap = h.snapshot();
             let side = raw.and_then(|v| ytdlp::wanted_side(&req, &v, no_watermark)).or_else(|| {
                 let m = snap.meta.as_ref()?;
                 let best = m.width?.min(m.height?);
                 Some(ytdlp::picked_side(&req).map_or(best, |q| q.min(best)))
             });
-            self.same_download(&snap, &out_dir, side)
+            self.same_download(&snap, &out_dir, side, skip.as_ref().map(|s| s.kinds.as_slice()))
         } else {
             None
         };
+        if let Some(c) = have.as_ref().and_then(|a| crate::sponsor::of(self, a.id)) {
+            note_sponsor(&h, &c);
+        }
         let ready = match &have {
             Some(a) if a.path.is_file() => self.still_good(&h.snapshot(), &ctx.tools, &a.path).await,
             _ => false,
@@ -1736,6 +1756,12 @@ impl Core {
             path = self.cut_section(&h, &ctx.tools, &path, sec).await?;
         }
 
+        // ---- 2.6 去掉赞助片段。剪不了时整个保存，不让下好的视频白下 ----
+        let mut cuts = None;
+        if let (Some(s), false) = (&skip, out.reused) {
+            cuts = self.cut_sponsors(&h, &path, s).await?;
+        }
+
         // ---- 3. 后处理：格式 ----
         // yt-dlp 只有在装不进 MP4、按原格式重下时才会 format_done = false（FIXES 第 16 项）：没选格式时默认就是 MP4，照样转
         let want = req.format.clone().or_else(|| (eng == Engine::YtDlp && !req.audio_only).then(|| "MP4".to_string())).filter(|f| f != "保持原格式");
@@ -1768,6 +1794,10 @@ impl Core {
         // 对象存储：下载工具自己定的文件名可能落在别的素材还用着的名字上（storage/ 的 settle_name）
         let path = if out.reused { path } else { self.settle_name(&path).await };
         let (asset_id, media) = self.check_and_ingest(&h, &ctx.tools, &path, !out.reused).await?;
+        // 剪了哪些跟着素材记下来：网站字幕靠它对时间（sponsor.rs）。同一个文件名重新下过的，以前记的要换掉
+        if !out.reused {
+            crate::sponsor::remember(self, asset_id, cuts.as_ref());
+        }
 
         // ---- 5. 预设里下载之后的步骤 ----
         if let Some(p) = preset {
@@ -2081,10 +2111,91 @@ impl Core {
         }
     }
 
+    /// 这个任务要去掉的赞助片段。None：不用去（没开、不是 YouTube、没人标过、查不到）。查不到时在任务上说明，照常下整个视频
+    async fn sponsor_marks(&self, h: &JobHandle, ctx: &Ctx, raw: Option<&serde_json::Value>) -> Option<Skip> {
+        let job = h.snapshot();
+        // 重试、接着下时重新算
+        h.update(|j| j.sponsor = None);
+        if !job.req.skip_sponsors.unwrap_or(ctx.settings.skip_sponsors) || job.live || job.req.record_live || job.eng != Engine::YtDlp {
+            return None;
+        }
+        let id = match raw {
+            Some(r) if r["extractor_key"].is_string() => (r["extractor_key"] == "Youtube").then(|| r["id"].as_str().map(str::to_string)).flatten(),
+            _ => ytdlp::youtube_id(&job.url),
+        };
+        let Some(id) = id else {
+            // 设置里一直开着的，下别的网站时不用每次都说
+            if job.req.skip_sponsors == Some(true) {
+                h.update(|j| j.warn(tr!("只有 YouTube 的视频能去掉赞助片段，这个整个下载")));
+            }
+            return None;
+        };
+        // 只下一段：标注是整条视频的时间，这一段又是照用户选的，不动它。自己写的参数可能已经在剪（--sponsorblock-remove、--download-sections）
+        if job.req.section.is_some() || job.req.raw_args.as_ref().is_some_and(|a| a.iter().any(|x| ["sponsorblock", "section", "remove-chapters"].iter().any(|k| x.contains(k)))) {
+            return None;
+        }
+        let kinds = crate::sponsor::kinds(&ctx.settings.sponsor_kinds);
+        if kinds.is_empty() {
+            return None;
+        }
+        match crate::sponsor::lookup(&ctx.http, &id, job.meta.as_ref().and_then(|m| m.duration).filter(|d| *d > 0.0), &kinds).await {
+            Ok(m) if m.is_empty() => {
+                h.update(|j| j.log(tr!("SponsorBlock 上没有人标过这个视频的赞助片段，整个下载")));
+                None
+            }
+            Ok(marks) => Some(Skip { marks, kinds }),
+            Err(e) => {
+                tracing::warn!("SponsorBlock 查不到：{e:#}");
+                h.update(|j| j.warn(tr!("连不上 SponsorBlock，查不到哪里是赞助片段，整个下载")));
+                None
+            }
+        }
+    }
+
+    /// 把下好的文件里的赞助片段剪掉，还叫原来的名字。剪不了时整个保存并说明
+    async fn cut_sponsors(&self, h: &JobHandle, full: &Path, s: &Skip) -> Result<Option<crate::sponsor::Cuts>> {
+        h.update(|j| {
+            j.phase = Phase::Post;
+            j.merge = 0.0;
+            j.speed = 0.0;
+            j.log(tr!("下载完了，正在剪掉赞助片段"));
+            j.sponsor = None;
+        });
+        // 剪的时候任务被取消、Captae 退出：这个文件还没记到任务上，靠它删掉，不留在保存位置里
+        let guard = crate::tasks::Partial::new(full);
+        let page = h.snapshot().meta.as_ref().and_then(|m| m.duration);
+        let h2 = h.clone();
+        match crate::sponsor::cut(self, full, page, &s.marks, &s.kinds, move |p| {
+            h2.update(|j| j.merge = p * 100.0);
+        })
+        .await
+        {
+            Ok(c) => {
+                guard.keep();
+                if c.count() == 0 {
+                    h.update(|j| j.log(tr!("标出来的赞助片段都太短，没有剪")));
+                } else {
+                    h.update(|j| j.log(tr!("去掉了 {n} 处赞助片段，一共 {dur}", n = c.count(), dur = crate::util::clock(c.removed()))));
+                }
+                note_sponsor(h, &c);
+                Ok(Some(c))
+            }
+            // Captae 正在退出：ffmpeg 是被结束的，照旧算没下完（下次打开重新下）
+            Err(e) if crate::tools::quitting() => Err(e),
+            Err(e) => {
+                guard.keep();
+                tracing::warn!("赞助片段剪不掉，整个保存：{e:#}");
+                h.update(|j| j.warn(tr!("赞助片段剪不掉（{err}），整个保存", err = crate::errors::from_anyhow(&e, "").message)));
+                Ok(None)
+            }
+        }
+    }
+
     /// 保存位置里已经有这个任务要下的那条视频（素材库里记着：同一个链接、时长对得上、格式和清晰度一样、还叫原来的名字）：以前下好的那条素材。
     /// 只认素材库里有记录的：光是文件名一样的可能是另一条视频，也可能是用户自己的文件。
-    /// 对象存储下文件可能不在本地。只下一段的、录直播、自己加了参数的不认，照常下
-    fn same_download(&self, job: &Job, out_dir: &Path, side: Option<u32>) -> Option<crate::library::Asset> {
+    /// 对象存储下文件可能不在本地。只下一段的、录直播、自己加了参数的不认，照常下。
+    /// `skip`：这次要去掉哪几种赞助片段，只认按同样几种剪过的；不用去的只认完整的
+    fn same_download(&self, job: &Job, out_dir: &Path, side: Option<u32>, skip: Option<&[String]>) -> Option<crate::library::Asset> {
         let req = &job.req;
         if job.live || req.record_live || req.section.is_some() || req.raw_args.as_ref().is_some_and(|a| !a.is_empty()) {
             return None;
@@ -2098,7 +2209,20 @@ impl Core {
             .into_iter()
             .filter(|(_, p)| p.extension().is_some_and(|e| e.eq_ignore_ascii_case(&ext)) && p.file_stem().is_some_and(|s| ytdlp::named_after(&s.to_string_lossy(), title)))
             .filter_map(|(id, _)| self.lib.get(id).ok().flatten())
-            .find(|a| a.parent_id.is_none() && !a.live && !a.clip && same_video(a, job) && same_quality(a, req, side))
+            .find(|a| {
+                if a.parent_id.is_some() || a.live || a.clip || !same_quality(a, req, side) {
+                    return false;
+                }
+                let cuts = crate::sponsor::of(self, a.id);
+                match (&cuts, skip) {
+                    (Some(c), Some(k)) if c.kinds == k => {}
+                    // 查到了标注但是都太短、没剪的，就是完整的视频
+                    (Some(c), None) if c.count() == 0 => {}
+                    (None, None) => {}
+                    _ => return false,
+                }
+                same_video(a, job, cuts.map(|c| c.dur))
+            })
     }
 
     /// 以前下好的文件还能用：读得出来、不是只有试看的一小段（ffprobe 不在、启动不了时没法核对，当成能用）
@@ -2362,6 +2486,7 @@ impl Core {
         let tools = self.toolbox();
         let probe = crate::ffmpeg::probe(&tools, path).await?;
         let parent_asset = parent.and_then(|p| self.lib.get(p).ok().flatten());
+        let parent_dur = parent_asset.as_ref().and_then(|p| p.duration);
         let thumb = if probe.kind == "video" || probe.kind == "image" {
             let t = self.paths.thumbs.join(format!("{}.jpg", crate::util::stamp()));
             crate::ffmpeg::thumbnail(&tools, path, &probe.kind, probe.duration, &t).await.ok().map(|_| t)
@@ -2390,6 +2515,10 @@ impl Core {
             parent_id: parent,
         };
         let id = self.lib.add(&a)?;
+        // 去掉过赞助片段的视频转成别的格式：还是一样长，网站字幕照样要对时间
+        if let Some(c) = parent.and_then(|p| crate::sponsor::of(self, p)).filter(|_| matches!((parent_dur, probe.duration), (Some(x), Some(y)) if (x - y).abs() < 1.5)) {
+            crate::sponsor::remember(self, id, Some(&c));
+        }
         // 转换、剪辑出来的跟着原素材的分类；导入的本地文件照新下载的办（拖进窗口的一批除外）
         if categorize {
             crate::categorize::on_added(self, id);
@@ -2745,6 +2874,7 @@ impl Core {
                         j.retry_at = saved["retryAt"].as_i64();
                         j.playlist = serde_json::from_value(saved["playlist"].clone()).ok();
                         j.gallery = serde_json::from_value(saved["gallery"].clone()).ok();
+                        j.sponsor = serde_json::from_value(saved["sponsor"].clone()).ok();
                     } else if let Some(rec) = serde_json::from_value::<Rec>(saved["rec"].clone()).ok().filter(|r| r.raw.is_some()) {
                         // 退出时还在录直播（或者正在保存录到的部分）：这次不重新录，开始以后把录到的部分整理好（recover_recording）
                         let raw = rec.raw.clone().unwrap_or_default();
@@ -2916,7 +3046,8 @@ fn preview_after(job: &Job, p: &crate::ffmpeg::Probe) -> Option<crate::errors::F
     if meta.live_status.as_deref().is_some_and(|s| s != "not_live") {
         return None;
     }
-    let want = meta.duration.filter(|d| *d >= 60.0)?;
+    // 去掉了赞助片段的：剩下的本来就该短这么多
+    let want = meta.duration.filter(|d| *d >= 60.0)? - job.sponsor.map_or(0.0, |s| s.secs);
     let got = p.duration.filter(|d| *d > 0.0)?;
     (got < want * 0.6 && want - got >= 30.0).then(|| ytdlp::preview_failure(&job.url, Some(got), p.kind == "audio", format!("downloaded file is {got:.1}s, the page says {want:.0}s")))
 }
@@ -3207,7 +3338,7 @@ mod tests {
         assert!(usable(&Probe { kind: "audio".into(), has_audio: true, duration: Some(30.0), ..Default::default() }));
         assert_eq!(not_media("x").code, crate::errors::ErrorCode::NoMedia);
         // mgtv-55e8de：网页说 80 分钟，下到的只有 5 分钟
-        let mut j = Job { id: 1, title: "我家那闺女2026".into(), src: String::new(), url: "https://www.mgtv.com/b/899395/24812225.html".into(), plat: None, eng: Engine::YtDlp, fmt: String::new(), dur: String::new(), thumb: None, audio: false, size: 0.0, got: 0.0, speed: 0.0, state: JobState::Run, phase: Phase::Dl, pri: 0, boost: false, err: None, fail: None, choose: false, entries: vec![], playlist: None, retry_at: None, auto_retries: 0, probe_args: vec![], needs_login: false, after_verify: false, live: false, rec: None, when: None, untitled: false, probe_at: None, from: None, done_at: None, log: vec![], segs: vec![], tries: vec![], vars: vec![], v_idx: 0, pick_until: None, merge: 0.0, storing: false, path: None, asset_id: None, tmp: None, section: None, gallery: None, list_kind: None, req: AddRequest::default(), meta: Some(crate::engine::MediaInfo { duration: Some(4849.0), ..Default::default() }) };
+        let mut j = Job { id: 1, title: "我家那闺女2026".into(), src: String::new(), url: "https://www.mgtv.com/b/899395/24812225.html".into(), plat: None, eng: Engine::YtDlp, fmt: String::new(), dur: String::new(), thumb: None, audio: false, size: 0.0, got: 0.0, speed: 0.0, state: JobState::Run, phase: Phase::Dl, pri: 0, boost: false, err: None, fail: None, choose: false, entries: vec![], playlist: None, retry_at: None, auto_retries: 0, probe_args: vec![], needs_login: false, after_verify: false, live: false, rec: None, when: None, untitled: false, probe_at: None, from: None, done_at: None, log: vec![], segs: vec![], tries: vec![], vars: vec![], v_idx: 0, pick_until: None, merge: 0.0, storing: false, path: None, asset_id: None, tmp: None, section: None, sponsor: None, gallery: None, list_kind: None, req: AddRequest::default(), meta: Some(crate::engine::MediaInfo { duration: Some(4849.0), ..Default::default() }) };
         let got = Probe { kind: "video".into(), width: Some(1280), height: Some(720), duration: Some(300.0), ..Default::default() };
         let f = preview_after(&j, &got).unwrap();
         assert_eq!((f.code, f.message.as_str()), (crate::errors::ErrorCode::NeedLogin, "这是会员内容，没登录只能下到 5 分钟的试看片段，完整版要登录开了会员的芒果TV 账号"));
@@ -3773,6 +3904,102 @@ mod tests {
     fn make_media(args: &[&str], out: &Path) -> bool {
         let Some(ff) = crate::tools::which("ffmpeg") else { return false };
         std::process::Command::new(ff).args(["-hide_banner", "-loglevel", "error", "-y"]).args(args).arg(out).status().is_ok_and(|s| s.success()) && out.exists()
+    }
+
+    /// 去掉赞助片段走一遍（sponsor.rs）：查标注（只发编号哈希的前 4 位）、下完剪掉、文件名不变、网站字幕对上剪完以后的时间；
+    /// 同样的要求再下直接用那一份，不去的和去掉的各是各的；查不到时整个下载并说明
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn skips_sponsors() {
+        use std::io::{Read, Write};
+        let dir = tempfile::tempdir().unwrap();
+        let (src, calls) = (dir.path().join("src.mp4"), dir.path().join("calls"));
+        // 0–20 秒红、20–40 秒蓝（赞助）、40–90 秒绿，2 秒一个关键帧
+        let graph = "color=red:s=160x90:r=25:d=20[a];color=blue:s=160x90:r=25:d=20[b];color=green:s=160x90:r=25:d=50[c];[a][b][c]concat=n=3";
+        if crate::tools::which("ffprobe").is_none() || !make_media(&["-f", "lavfi", "-i", graph, "-f", "lavfi", "-i", "sine=duration=90", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-g", "50", "-sc_threshold", "0", "-c:a", "aac", "-shortest"], &src) {
+            eprintln!("没有 ffmpeg / ffprobe，跳过");
+            return;
+        }
+        // 标注服务：jNQXAC9IVRw 有一段 20–41 秒的（41 收到关键帧 40）；别的视频报 500
+        let id = "jNQXAC9IVRw";
+        let srv = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let api = format!("http://{}", srv.local_addr().unwrap());
+        let asked = Arc::new(Mutex::new(Vec::<String>::new()));
+        let asked2 = asked.clone();
+        std::thread::spawn(move || {
+            for c in srv.incoming() {
+                let Ok(mut c) = c else { continue };
+                let mut b = [0u8; 4096];
+                let n = c.read(&mut b).unwrap_or(0);
+                let line = String::from_utf8_lossy(&b[..n]).lines().next().unwrap_or("").to_string();
+                let ok = !line.contains("intro");
+                asked2.lock().unwrap().push(line);
+                let body = if ok { format!(r#"[{{"videoID":"other","segments":[{{"category":"sponsor","actionType":"skip","segment":[0,80],"videoDuration":90}}]}},{{"videoID":"{id}","segments":[{{"category":"sponsor","actionType":"skip","segment":[20,41],"videoDuration":90}}]}}]"#) } else { String::new() };
+                let _ = write!(c, "HTTP/1.1 {}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", if ok { "200 OK" } else { "500 Oops" }, body.len());
+            }
+        });
+        std::env::set_var("CAPTAE_SPONSORBLOCK_API", &api);
+        let info = format!(r#"{{"id":"{id}","title":"With ads","duration":90,"ext":"mp4","extractor_key":"Youtube","width":160,"height":90,"formats":[{{"format_id":"18","width":160,"height":90,"vcodec":"avc1","acodec":"mp4a","ext":"mp4"}}]}}"#);
+        let fake = dir.path().join("yt-dlp");
+        // 读信息、下字幕（写进 -P / -o 给的地方）、下视频
+        crate::tools::testkit::write_script(
+            &fake,
+            &format!(
+                "#!/bin/sh\nfor a; do if [ \"$a\" = \"-J\" ]; then echo '{info}'; exit 0; fi; done\nhome=''; prev=''; o=''\nfor a; do\n  if [ \"$prev\" = \"-P\" ]; then case \"$a\" in temp:*) ;; *) home=\"${{a#home:}}\";; esac; fi\n  if [ \"$prev\" = \"-o\" ]; then o=\"$a\"; fi\n  prev=\"$a\"\ndone\n\
+                 case \"$*\" in *--skip-download*) d=$(dirname \"$o\"); [ -n \"$home\" ] && d=\"$home\"; mkdir -p \"$d\"; printf '1\\n00:00:10,000 --> 00:00:12,000\\nbefore\\n\\n2\\n00:00:25,000 --> 00:00:28,000\\nbuy now\\n\\n3\\n00:00:50,000 --> 00:00:52,000\\nafter\\n' > \"$d/sub.en-orig.srt\"; exit 0;; esac\n\
+                 echo x >> '{c}'; mkdir -p \"$home\"; cp '{s}' \"$home/With ads.mp4\"\necho 'CAPTAE|I|{id}'; echo \"CAPTAE|F|$home/With ads.mp4\"\n",
+                c = calls.display(),
+                s = src.display(),
+            ),
+        );
+        let paths = Paths::portable(&dir.path().join("home"));
+        paths.ensure().unwrap();
+        let core = Core::open(Options { paths, sidecar_dir: None, restore: false }).await.unwrap();
+        core.patch_settings(&serde_json::json!({"ytdlpPath": fake.display().to_string(), "proxyMode": "none", "ytdlpUseAria2": false})).unwrap();
+        let out = dir.path().join("out");
+        let url = format!("https://www.youtube.com/watch?v={id}");
+        let req = |skip: Option<bool>| AddRequest { url: url.clone(), output_dir: Some(out.clone()), skip_sponsors: skip, ..Default::default() };
+        let ran = || std::fs::read_to_string(&calls).map(|s| s.lines().count()).unwrap_or(0);
+
+        let j = run_job(&core, req(Some(true))).await;
+        assert_eq!(j.state, JobState::Done, "{:?} {:?}", j.fail, j.log);
+        let cut = j.sponsor.expect("任务上记着去掉了多少");
+        assert!(cut.n == 1 && (cut.secs - 20.0).abs() < 0.2, "{cut:?}");
+        let p = j.path.clone().unwrap();
+        assert_eq!(p, out.join("With ads.mp4"), "还叫原来的名字");
+        assert_eq!(std::fs::read_dir(&out).unwrap().filter(|e| e.as_ref().unwrap().path().is_file()).count(), 1, "不留下完整的那一份");
+        let a = core.lib.get(j.asset_id.unwrap()).unwrap().unwrap();
+        assert!((a.duration.unwrap() - 70.0).abs() < 0.5 && !a.clip, "{:?}", a.duration);
+        // 接缝前是红的、接缝后是绿的，蓝的一帧都没有
+        let color = |at: &str| {
+            let o = std::process::Command::new(crate::tools::which("ffmpeg").unwrap()).args(["-v", "error", "-ss", at, "-i"]).arg(&p).args(["-frames:v", "1", "-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]).output().unwrap().stdout;
+            ["red", "green", "blue"][(0..3).max_by_key(|i| o[*i]).unwrap()]
+        };
+        assert_eq!([color("19"), color("20.6"), color("60")], ["red", "green", "green"]);
+        // 编号没发出去，只有哈希的前 4 位
+        let q = asked.lock().unwrap().clone();
+        assert!(q.len() == 1 && q[0].starts_with("GET /api/skipSegments/") && !q[0].contains(id), "{q:?}");
+
+        // 网站字幕：赞助里的那句不要，后面的往前挪 20 秒
+        let o = crate::subtitle::SubOpts { source: crate::subtitle::Source::Platform, language: Some("en-orig".into()), ..Default::default() };
+        let s = crate::subtitle::run(&core, a.id, &a.url, &a.path, &o, |_| {}).await.unwrap();
+        let got: Vec<(i64, &str)> = s.list.iter().map(|c| (c.start.round() as i64, c.text.as_str())).collect();
+        assert_eq!(got, vec![(10, "before"), (30, "after")]);
+
+        // 再要一次同样的：直接用那一份，任务上照样写着去掉了多少
+        let again = run_job(&core, req(Some(true))).await;
+        assert_eq!((ran(), again.asset_id, again.sponsor.map(|s| s.n)), (1, j.asset_id, Some(1)));
+        // 这次要完整的：重新下，剪过的那一份还在
+        let full = run_job(&core, req(None)).await;
+        assert!(ran() == 2 && full.asset_id != j.asset_id && full.sponsor.is_none(), "{full:?}");
+        let fa = core.lib.get(full.asset_id.unwrap()).unwrap().unwrap();
+        assert!((fa.duration.unwrap() - 90.0).abs() < 0.5 && p.exists() && crate::sponsor::of(&core, fa.id).is_none());
+
+        // 设置里打开，任务不用写；查不到时整个下载，说明原因（这里用「片头」让假服务报错）
+        core.patch_settings(&serde_json::json!({"skipSponsors": true, "sponsorKinds": ["intro"]})).unwrap();
+        let e = run_job(&core, AddRequest { output_dir: Some(dir.path().join("out2")), ..req(None) }).await;
+        assert!(e.state == JobState::Done && e.sponsor.is_none() && e.log.iter().any(|l| l.2 == "warn" && l.1.contains("SponsorBlock")), "{:?}", e.log);
+        std::env::remove_var("CAPTAE_SPONSORBLOCK_API");
     }
 
     /// 同一个链接选了不同的清晰度（2026-12-24 发 1.0 前补测发现）：各下各的，不拿以前下的另一档交差；同一档再下才直接用。
