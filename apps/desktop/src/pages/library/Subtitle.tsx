@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { lang as uiLang, parseLang, t } from "@/i18n";
 import { etaText } from "@/lib/format";
 import { useDelayed } from "@/lib/hooks";
+import { llmState } from "@/lib/llm";
 import { getPref, setPref } from "@/lib/prefs";
 import { getState, loadDeps, useApp } from "@/lib/store";
 import { installWhisper, modelInfo, useWhisper } from "@/lib/whisper";
@@ -97,7 +98,8 @@ export function Subtitle({ a }: { a: Asset }) {
   // 步骤里写网站字幕那一条的名字（不带「（自动生成）」；旧版缓存的名字带着，去掉）
   const curTrack = tracks.find((tk) => tk.code === curLang) ?? tracks[0];
   const trackLabel = curTrack ? curTrack.name.replace(/（自动生成）$/, "") : "";
-  const llm = !!(settings?.llmBaseUrl?.trim() && settings?.llmModel?.trim());
+  const ai = llmState(settings);
+  const llm = ai === "ok";
   // 字幕已经是界面语言（翻译的目标）就不用翻了。简体中文界面照旧：中文字幕（简体、繁体）都算
   const sameLang = !!curLang && (uiLang() === "zh-CN" ? /^zh/i.test(curLang) : parseLang(curLang) === uiLang());
   // 译文从哪来：网站上界面语言的字幕（后端按界面语言挑好、好的在前；语音转文字时不用）→ AI 模型
@@ -184,7 +186,7 @@ export function Subtitle({ a }: { a: Asset }) {
                   t("已经是中文了§字幕已经是界面语言，不用翻译：每种语言都写「已经是这种语言了」（英文 It's already in English）")
                 ) : !canTranslate ? (
                   <>
-                    {t("先在设置里填 AI 模型")}{" "}
+                    {ai === "key" ? t("还没填 AI 模型的密钥") : t("要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算")}{" "}
                     <button className="cp-link" onClick={() => openSettingsAt("ai")}>
                       {t("去设置")}
                     </button>

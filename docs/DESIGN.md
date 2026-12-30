@@ -612,7 +612,8 @@ AI 助手 `download` 的 `start` / `end` / `precise`（秒或「1:23」，错的
   真删的时刻跟着提示条走（`act.ts` 的 `deferUndoable`：`onAutoClose`、`onDismiss` 时做，撤销和真删只会有一个发生）。原来另有一个 6 秒的计时器，鼠标停在提示条上时过了 6 秒照样删，
   「撤销」还点得到、点了什么都不发生（2026-12-18 Devin macOS 实测多选；单条从 0.x 起就这样，演示构建里复现，`work/release-1.0/undo/undo_late.py`）。
 - 字幕：先用 yt-dlp 取网站字幕（包括自动字幕，去掉 YouTube 自动字幕的重复行），没有再用 faster-whisper 本地识别。可以导出 SRT、VTT、TXT，可以烧录（附带的 ffmpeg 带 libass；有中日韩文字时用 `force_style` 指定系统自带的字体，见下），
-  可以翻译（走设置里的「AI 模型」，见 6.1，没填就不提供）。
+  可以翻译（走设置里的「AI 模型」，见 6.1，没填就不提供）。DeepSeek、OpenAI、OpenRouter、Gemini 没填密钥也算没填好（`llm::missing_key`，界面 `lib/llm.ts` 的 `llmState`，两边一起改）。
+  取原文、翻译都报进度；一整批一行译文都认不出来时再问一次，还不行就报错，不把原文当译文（2026-12-30，群里有人说翻译用不了）。
   取网站字幕时先读字幕列表，只下要的那一条（`subtitle::platform` → `fetch_one`，2026-11-28 改）：原来一次要 `zh.*,en.*,ja.*`，YouTube 会连机翻出来的几十种语言一起下，常被 429 拦。
   没指定语言时人工字幕、界面语言优先（`pick_track`；语言按 `subtitle::lang_base` 取，B 站的 AI 字幕代码是 `ai-zh`、`ai-en`，去掉 `ai-` 再取，算自动生成）；碰到 429 等 3 秒、8 秒各再试一次。实测 20 个有字幕的 YouTube 视频各下一条原始字幕，20 个都一次成功。
   本地识别的安装（`whisper_setup.rs`，2026-11-30 改）：找到的 Python 是链接、用它建环境失败时，换成它指向的真程序再建一次（uv 在 ~/.local/bin 放的 python3.12 是链接，用链接建的环境找不到标准库；不一律换真路径，Homebrew 的真路径在 Cellar/<版本号> 下，升级后就没了）。建好环境先查有没有 pip（Debian、Ubuntu 没装 python3-venv 时 `python3 -m venv` 有时照样建出没有 pip 的环境、退出码还是成功；有时退出码 1、目录留着，「请装 python3-venv」打在 stdout 上——建失败时删掉目录，stdout、stderr 一起看），

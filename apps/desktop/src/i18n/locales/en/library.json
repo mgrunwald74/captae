@@ -430,7 +430,8 @@
     "one": "{n} item is still uncategorized",
     "other": "{n} items are still uncategorized"
   },
-  "先在设置里填 AI 模型": "Set up an AI model in Settings first",
+  "要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算": "Needs an AI model: choose a service in Settings and add your key. Connecting an “AI assistant” doesn't count",
+  "还没填 AI 模型的密钥": "The AI model's key is missing",
   "用你在设置里填的 AI 模型翻译": "Uses the AI model from Settings",
   "没有放进分类": "Couldn't move to category",
   "{n}项放进了「{name}」": {

@@ -3073,6 +3073,12 @@ button {
   flex: 1;
   min-width: 0;
 }
+/* 还没有密钥：去哪里申请 */
+.cp-set-keyhelp {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
 .cp-set-test {
   display: flex;
   align-items: center;

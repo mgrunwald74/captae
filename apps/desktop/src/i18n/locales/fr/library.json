@@ -436,7 +436,8 @@
     "one": "{n} élément est encore sans catégorie",
     "other": "{n} éléments sont encore sans catégorie"
   },
-  "先在设置里填 AI 模型": "Configurez d’abord un modèle d’IA dans les Réglages",
+  "要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算": "Nécessite un modèle d’IA : choisissez un service dans les Réglages et ajoutez votre clé. Connecter un « Assistant IA » ne suffit pas",
+  "还没填 AI 模型的密钥": "La clé du modèle d’IA manque",
   "用你在设置里填的 AI 模型翻译": "Utilise le modèle d’IA défini dans les Réglages",
   "没有放进分类": "Impossible de déplacer vers la catégorie",
   "{n}项放进了「{name}」": {
