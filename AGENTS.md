@@ -19,6 +19,7 @@
 - 改了给人看的文字跑 `python3 scripts/i18n.py check`（英文词表必须齐）；发版前跑 `python3 scripts/i18n.py check --strict`（8 种语言都要齐）。
 - README 有中文 `README.md` 和英文 `README.en.md` 两份，改一份就同步改另一份（界面上的名字照 `docs/I18N.md` 第 8 节的术语表）。
   部署文档 `docs/DEPLOY.md`、`docs/DEPLOY.en.md` 也是两份一起改，行数保持一样；界面里的链接指着文档里的锚点（`<a id="…">`），锚点的名字不要动。
+- 官网（`apps/desktop/src/site/`）的页面、对比文章的写法、构建和部署看 `docs/SITE.md`；改了 `src/site/` 或 `vite.site.*` 跑 `npm run build:site`。
 - Windows / Linux（`docs/DESIGN.md` 第 14 节）：改了 Rust 要过 `cargo check --target x86_64-pc-windows-gnu -p captae-core -p captae-cli -p captae-desktop --tests`（只查编译），再去掉 `--tests` 查一遍（只写在 dev-dependencies 里的包，带 `--tests` 和 `cargo test` 都查不出来，打正式包才报），和 Docker 里 Ubuntu 22.04 的 `cargo test`；
   真窗口、安装包、插件宿主这些只在真系统上看得出的，在 Devin 的 Windows / Linux 虚拟机上测，不在这台 Mac 上起测试版。打包：`scripts/build-release-windows.ps1`（Windows 上）、`scripts/build-release-linux.sh`（Ubuntu 22.04 上）。
 - 应用内更新（`docs/DESIGN.md` 第 15 节）：签名私钥 `keys/updater.key`（密码在维护者的钥匙串里），只在维护者的 Mac 上签，不要放进 CI。
