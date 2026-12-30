@@ -95,10 +95,22 @@ if MODE == "ssh":
     allow_scripts()
     print(sh(["sudo", "sysadminctl", "-addUser", USER, "-password", PW])[1][-300:]); print(sh("sudo systemsetup -setremotelogin on; sudo launchctl enable system/com.openssh.sshd; sudo launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist; nc -z localhost 22 && echo 通了")[1])
     print(sh("sudo sh -c 'printf \"PasswordAuthentication yes\\nKbdInteractiveAuthentication yes\\nLogLevel DEBUG1\\n\" > /etc/ssh/sshd_config.d/000-test.conf'; ls /etc/ssh/sshd_config.d; sudo sshd -T | grep -iE 'passwordauth|kbdinter|allow|kexalg|hostkeyalg|^ciphers|^listen'; sudo dseditgroup -o edit -a captest -t user com.apple.access_ssh; dscl . -read /Groups/com.apple.access_ssh 2>&1 | head")[1])
+    # 诊断：账号本身登不登得上；快捷指令里存下的是什么
+    print("账号", sh(["dscl", ".", "-authonly", USER, PW]))
+    (ROOT / "ask.sh").write_text(f"#!/bin/sh\necho '{PW}'\n"); os.chmod(ROOT / "ask.sh", 0o755)
+    for m in ("password", "keyboard-interactive"): print("ssh", m, sh(["ssh", "-o", "StrictHostKeyChecking=no", "-o", "PreferredAuthentications=" + m, "-o", "NumberOfPasswordPrompts=1", f"{USER}@localhost", "echo hi; id"], 20, env={**os.environ, "SSH_ASKPASS": str(ROOT / "ask.sh"), "SSH_ASKPASS_REQUIRE": "force", "DISPLAY": ":0"}))
+    import sqlite3, plistlib
+    try:
+        sh("rm -rf db; cp -R ~/Library/Shortcuts db"); c = sqlite3.connect("db/Shortcuts.sqlite")
+        for (b,) in c.execute("select ZDATA from ZSHORTCUTACTIONS"):
+            for x in plistlib.loads(b):
+                q = x.get("WFWorkflowActionParameters", {})
+                if "WFSSHHost" in q: print("存下的", {k: (("和填的一样" if v == PW else f"不一样 {len(str(v))} {type(v)}") if k == "WFSSHPassword" else v) for k, v in q.items() if k != "WFSSHScript"})
+    except Exception as e: print("读不了库", e, sh("ls ~/Library/Shortcuts")[1])
     go("发到 Mac 上的 Captae", "https://b23.tv/BV1GJ411x7h7", "没装 Captae", 40)
     print(sh("sudo log show --last 1m --info --debug --predicate 'process BEGINSWITH \"sshd\"' --style compact | tail -40")[1][-3500:])
     print(sh("hdiutil attach -nobrowse -mountpoint /tmp/dmg pkg/*.dmg >/dev/null && cp -R /tmp/dmg/Captae.app /Applications/ && ls -d /Applications/Captae.app")[1])
     go("发到 Mac 上的 Captae", "【标题】 https://b23.tv/BV1GJ411x7h7", "真的 Captae", 60); time.sleep(15); print(sh(f"sudo find /Users/{USER}/Movies /Users/{USER}/Library/Application* -newer {OUT}/01-开始.png -size +1000k")[1][:800])
     go("发到 Mac 上的 Captae", "https://example.com/nothing", "下不了的", 60)
 stop[0] = True; print("点过", said)
-# 10
+# 11
