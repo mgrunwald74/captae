@@ -45,6 +45,9 @@ async fn every_kind_of_stream() {
             let (codec, audio) = (m.vcodec.expect("有画面"), m.acodec.expect("有声音"));
             let side = m.width.unwrap().min(m.height.unwrap());
             let size = std::fs::metadata(&path).unwrap().len();
+            if let Some(l) = j.log.iter().find(|l| l.2 == "warn") {
+                println!("  提醒：{}", l.1);
+            }
             println!("  → {} {}p {} + {} {size} 字节", path.extension().unwrap().to_string_lossy(), side, codec, audio);
             (path.extension().unwrap().to_string_lossy().to_lowercase(), side, codec, audio, size)
         }

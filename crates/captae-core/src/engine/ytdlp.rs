@@ -73,9 +73,10 @@ pub const MP4_SORT: &str = "res,ext:mp4:m4a,vcodec:h264,acodec:m4a";
 /// 画质选项 → yt-dlp 格式选择器。清晰度按短边叫：竖屏视频的「1080p」是宽 1080，按宽度选
 pub fn format_selector(req: &AddRequest, no_watermark: bool, vertical: bool) -> String {
     if let Some(id) = req.stream.as_deref().filter(|id| !req.audio_only && stream_id_ok(id)) {
-        // 点名要的那一路。写成 [format_id=…]：直接写编号的话，叫 mp4、best 的编号会被当成关键字。
+        // 点名要的那一路。写成 [format_id="…"]：直接写编号的话，叫 mp4、best 的编号会被当成关键字；
+        // 引号不能省：2026.10.26 的 yt-dlp 把不带引号的纯数字当数值比，YouTube 的编号永远对不上，悄悄退回按清晰度挑（12.12 没这个问题）。
         // 声音挑和容器配得上的（WebM 装不进 AAC）；这一路自己带声音时 yt-dlp 不再加。这一路没有了，按清晰度挑最接近的
-        let v = format!("bv*[format_id={id}]");
+        let v = format!("bv*[format_id=\"{id}\"]");
         let a = if req.format.as_deref().is_some_and(|f| f.eq_ignore_ascii_case("WebM")) { "webm" } else { "m4a" };
         let rest = format_selector(&AddRequest { quality: req.quality.clone(), ..Default::default() }, no_watermark, vertical);
         return format!("{v}+ba[ext={a}]/{v}+ba/{v}/{rest}");
@@ -2029,8 +2030,8 @@ mod tests {
     fn picked_stream() {
         let r = |fmt: &str, id: &str| AddRequest { quality: Some("1080p".into()), format: Some(fmt.into()), stream: Some(id.into()), ..Default::default() };
         let rest = "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b";
-        assert_eq!(format_selector(&r("WebM", "248"), false, false), format!("bv*[format_id=248]+ba[ext=webm]/bv*[format_id=248]+ba/bv*[format_id=248]/{rest}"));
-        assert_eq!(format_selector(&r("MP4", "399"), false, false), format!("bv*[format_id=399]+ba[ext=m4a]/bv*[format_id=399]+ba/bv*[format_id=399]/{rest}"));
+        assert_eq!(format_selector(&r("WebM", "248"), false, false), format!(r#"bv*[format_id="248"]+ba[ext=webm]/bv*[format_id="248"]+ba/bv*[format_id="248"]/{rest}"#));
+        assert_eq!(format_selector(&r("MP4", "399"), false, false), format!(r#"bv*[format_id="399"]+ba[ext=m4a]/bv*[format_id="399"]+ba/bv*[format_id="399"]/{rest}"#));
         // 编号里有别的字符的不往选择器里拼；只要声音时不看它
         assert_eq!(format_selector(&r("MP4", "1]/b[x"), false, false), rest);
         assert_eq!(format_selector(&AddRequest { audio_only: true, ..r("MP3", "248") }, false, false), "ba/b");
