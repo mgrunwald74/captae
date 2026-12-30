@@ -17,6 +17,37 @@ async fn file_done(core: &Core, out: Value, parent: i64) -> Result<Value> {
     Ok(json!({"path": out, "assetId": nid}))
 }
 
+/// `probe_link`：下载页的「选清晰度和格式」：读这个链接有哪几路、各多大（`probe::ProbeInfo`）。登录状态的规矩和下载时一样：
+/// 已登录的网站直接带上，YouTube 报要登录 / 要验证才带
+pub async fn probe_link(core: &Core, url: &str) -> Result<crate::probe::ProbeInfo> {
+    use crate::errors::{failure_in, from_anyhow, ErrorCode};
+    let url = crate::detect::pick_links(url).into_iter().next().unwrap_or_default();
+    let url = crate::detect::canonical(&url);
+    // 视频号要先看过说明才解析（Core::add 也是这样），它也没有几档可选
+    if crate::channels::is_share(&url) {
+        return Err(anyhow!(tr!("这个链接没有别的清晰度可选，直接下载就行")));
+    }
+    let (tools, http, none) = (core.toolbox(), core.http(), Default::default());
+    let req = crate::model::AddRequest::default();
+    let read = |auth: crate::login::Auth| {
+        let (tools, http, url, none) = (&tools, &http, &url, &none);
+        async move { crate::probe::probe_with(tools, http, url, none, &auth).await }
+    };
+    let auth = core.auth_for_url(&url, &req, true, false).await;
+    let (had, browser) = (!auth.is_empty(), auth.browser.is_some());
+    let mut r = read(auth).await;
+    if browser && r.is_err() {
+        // 浏览器里的登录状态读不出来时整个读取都会失败：不带它再读一次
+        r = read(Default::default()).await;
+    } else if !had && r.as_ref().err().and_then(failure_in).is_some_and(|f| matches!(f.code, ErrorCode::NeedLogin | ErrorCode::NeedVerify)) {
+        let a = core.auth_for_url(&url, &req, true, true).await;
+        if !a.is_empty() {
+            r = read(a).await;
+        }
+    }
+    r.map_err(|e| anyhow!(from_anyhow(&e, &url).message))
+}
+
 /// `task_convert`：转格式（`format` 如 MP4 / MP3，`height` 只缩小不放大，`quality` 是 high / small 这几档）
 pub async fn convert(core: &Core, id: i64, format: String, height: Option<u32>, quality: Option<String>) -> Result<Value> {
     let (a, p) = asset_path(core, id)?;

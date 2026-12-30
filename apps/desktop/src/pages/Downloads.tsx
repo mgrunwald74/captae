@@ -45,6 +45,7 @@ import { AT, Composer } from "./downloads/Composer";
 import { Detail } from "./downloads/Detail";
 import { JobRow } from "./downloads/JobRow";
 import { SubsRow } from "./downloads/SubsRow";
+import type { Picked } from "./downloads/Streams";
 import { FMT, inTab, recBusy, viewOf, type FmtChoice, type Tab } from "./downloads/model";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -81,6 +82,8 @@ export function Downloads() {
     const f = getPref<string>("fmt", "best");
     return f in FMT ? (f as FmtChoice) : "best";
   });
+  // 「选清晰度和格式」里点的那一路：只对点的时候那条链接管用，输入框换了链接就不算
+  const [pick, setPick] = useState<Picked | null>(null);
   const [preset, setPreset] = useState("");
   const [section, setSection] = useState<Section | null>(null);
   const [busy, setBusy] = useState(false);
@@ -157,6 +160,7 @@ export function Downloads() {
 
   const setFmt = (f: FmtChoice) => {
     setFmtState(f);
+    setPick(null);
     setPref("fmt", f);
   };
 
@@ -254,11 +258,13 @@ export function Downloads() {
     try {
       // 只下一段是给输入框里那条链接选的：剪贴板提示卡上点的「下载」是另一条链接，整个下载
       const sec = fromClip ? null : section;
-      const j = await addJob({ url: d.url, ...FMT[fmt].req, preset: preset || null, section: sec, origin: fromClip ? "clipboard" : "ui" });
+      const one = !fromClip && pick?.url === d.url ? pick.req : null;
+      const j = await addJob({ url: d.url, ...(one ?? FMT[fmt].req), preset: preset || null, section: sec, origin: fromClip ? "clipboard" : "ui" });
       if (!fromClip) {
         setUrl("");
         setPreset("");
         setSection(null);
+        setPick(null);
       }
       setTab("run");
       setSel(j.id);
@@ -343,6 +349,8 @@ export function Downloads() {
       onChange={(v) => setUrl(v)}
       fmt={fmt}
       onFmt={setFmt}
+      pick={pick}
+      onPick={setPick}
       preset={preset}
       onPreset={setPreset}
       section={section}

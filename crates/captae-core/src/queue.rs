@@ -526,7 +526,15 @@ impl Core {
             None => None,
         };
         if let Some(p) = &preset {
+            let had = (req.quality.clone(), req.format.clone(), req.audio_only);
             p.apply_download(&mut req);
+            // 预设自己定了清晰度、格式：照预设的，不再是界面上点的那一路
+            if had != (req.quality.clone(), req.format.clone(), req.audio_only) {
+                req.stream = None;
+            }
+        }
+        if req.stream.as_deref().is_some_and(|id| !ytdlp::stream_id_ok(id)) {
+            bail!(tr!("不认识的格式编号"));
         }
         // 格式、清晰度只收认得的（2026-10 安全扫描 F1：这两样原样拼进任务的格式那一栏，AI 助手传什么就是什么）
         if let Some(f) = req.format.as_deref().filter(|f| *f != "保持原格式") {
@@ -981,7 +989,7 @@ impl Core {
             let s = self.settings();
             let dirs = [j.req.output_dir.clone(), Some(PathBuf::from(&s.save_dir)).filter(|p| !p.as_os_str().is_empty()), Some(self.paths.movies.clone()), Some(self.paths.music.clone()), Some(self.paths.pictures.clone())];
             for d in dirs.into_iter().flatten() {
-                let t = ytdlp::temp_dir(&d, &j.url, j.req.playlist_item);
+                let t = ytdlp::temp_dir(&d, &j.url, j.req.playlist_item, j.req.stream.as_deref());
                 if t.is_dir() {
                     let _ = std::fs::remove_dir_all(&t);
                     let _ = std::fs::remove_dir(d.join(".captae-tmp"));
@@ -1675,7 +1683,7 @@ impl Core {
                         ij = Some(info_json.as_path());
                     }
                 }
-                let tmp = ytdlp::temp_dir(&out_dir, &job.url, req.playlist_item);
+                let tmp = ytdlp::temp_dir(&out_dir, &job.url, req.playlist_item, req.stream.as_deref());
                 h.update(|j| j.tmp = Some(tmp));
                 let mut out = match ytdlp::download(&ctx, &job.url, ij, &out_dir, no_watermark).await {
                     // YouTube 下载时偶发 403：读取阶段有「换一组客户端」，下载阶段也来一次，还不行才说要验证（FIXES 第 17 项）
@@ -2083,10 +2091,11 @@ impl Core {
 
     /// 保存位置里已经有这个任务要下的那条视频（素材库里记着：同一个链接、时长对得上、格式和清晰度一样、还叫原来的名字）：以前下好的那条素材。
     /// 只认素材库里有记录的：光是文件名一样的可能是另一条视频，也可能是用户自己的文件。
-    /// 对象存储下文件可能不在本地。只下一段的、录直播、自己加了参数的不认，照常下
+    /// 对象存储下文件可能不在本地。只下一段的、录直播、自己加了参数的不认，照常下；
+    /// 点名要了某一路的（`stream`）也不认：素材库不记编码和码率，分不出是不是同一路
     fn same_download(&self, job: &Job, out_dir: &Path, side: Option<u32>) -> Option<crate::library::Asset> {
         let req = &job.req;
-        if job.live || req.record_live || req.section.is_some() || req.raw_args.as_ref().is_some_and(|a| !a.is_empty()) {
+        if job.live || req.record_live || req.section.is_some() || req.stream.is_some() || req.raw_args.as_ref().is_some_and(|a| !a.is_empty()) {
             return None;
         }
         let meta = job.meta.as_ref()?;
@@ -3465,7 +3474,7 @@ mod tests {
         std::fs::write(&half, b"partial").unwrap();
         std::fs::write(p3.movies.join("half.mp4.aria2"), b"ctl").unwrap();
         let page = "https://example.invalid/watch/9";
-        let ytmp = crate::engine::ytdlp::temp_dir(&p3.movies, page, None);
+        let ytmp = crate::engine::ytdlp::temp_dir(&p3.movies, page, None, None);
         std::fs::create_dir_all(&ytmp).unwrap();
         std::fs::write(ytmp.join("x.mp4.part"), b"partial").unwrap();
         // 下完、进了素材库、正在执行预设里后面的步骤时退出：取消只停掉预设，素材文件不能删
@@ -3513,7 +3522,7 @@ mod tests {
         std::fs::write(&half, b"partial").unwrap();
         std::fs::write(p.movies.join("half.mp4.aria2"), b"ctl").unwrap();
         let page = "https://example.invalid/watch/9";
-        let ytmp = crate::engine::ytdlp::temp_dir(&p.movies, page, None);
+        let ytmp = crate::engine::ytdlp::temp_dir(&p.movies, page, None, None);
         std::fs::create_dir_all(&ytmp).unwrap();
         std::fs::write(ytmp.join("x.mp4.part"), b"partial").unwrap();
         let done = p.movies.join("done.mp4");

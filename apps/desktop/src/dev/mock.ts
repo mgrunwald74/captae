@@ -1159,6 +1159,24 @@ export function createMock() {
     // 演示：?share 时剪贴板里是抖音「分享」复制出来的一段文字（输入框只取里面的链接）
     read_clipboard: () =>
       q.has("share") ? "3.85 复制打开抖音，看看【Blender 基金会的作品】大兔子和三只松鼠 # 开放电影 https://v.douyin.com/iRNBho6u/ 07/18 a@B.gO kcN:/ " : "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+    // 选清晰度和格式：2026-12-30 从 YouTube 读到的真格式表。?probefail 演示读不出来
+    probe_link: async () => {
+      await new Promise((r) => setTimeout(r, 900));
+      if (q.has("probefail")) throw "读取视频信息太久了，网络可能不稳定";
+      const S = (id: string, label: string, fmt: string, codec: string, kbps: number, mb: number) => ({ id, label, height: parseInt(label, 10), fmt, codec, kbps, bytes: mb * 1e6 });
+      return {
+        title: "Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film",
+        audio: 10_271_496,
+        streams: [
+          S("401", "2160p60", "MP4", "AV1", 8974, 711.8), S("315", "2160p60", "WebM", "VP9", 18647, 1479.1),
+          S("400", "1440p60", "MP4", "AV1", 4240, 336.3), S("308", "1440p60", "WebM", "VP9", 6708, 532.1),
+          S("299", "1080p60", "MP4", "H.264", 3687, 292.5), S("399", "1080p60", "MP4", "AV1", 1843, 146.2), S("303", "1080p60", "WebM", "VP9", 3418, 271.1),
+          S("298", "720p60", "MP4", "H.264", 2146, 170.3), S("398", "720p60", "MP4", "AV1", 1007, 79.9), S("302", "720p60", "WebM", "VP9", 1747, 138.6),
+          S("135", "480p", "MP4", "H.264", 535, 42.4), S("397", "480p", "MP4", "AV1", 463, 36.7), S("244", "480p", "WebM", "VP9", 646, 51.2),
+          S("134", "360p", "MP4", "H.264", 380, 30.1), S("396", "360p", "MP4", "AV1", 323, 25.7), S("243", "360p", "WebM", "VP9", 451, 35.8),
+        ],
+      };
+    },
     // 素材库里有没有这个链接（演示：Big Buck Bunny 那条下过了）
     library_find_url: ({ url }) => (String(url).includes("aqz-KE-bpKQ") ? { id: 128, title: "Big Buck Bunny · 60fps 4K" } : null),
     // 页面开始听事件以后问一次（真后端：复制后 1 分钟内把 Captae 拿到前面才问）。演示带 ?clip 时当作刚复制过，问一次

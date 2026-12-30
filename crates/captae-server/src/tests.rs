@@ -902,6 +902,8 @@ async fn device_tokens_are_scoped_and_revocable() {
         assert_eq!(ext.send("POST", "/ext/v1/add", Some(b), auth_h).await.status, 400);
     }
     assert_eq!(ext.send("POST", "/ext/v1/add", Some(json!({"url": "file:///etc/passwd"})), auth_h).await.status, 400);
+    // 点名要哪一路的编号会拼进 yt-dlp 的格式表达式，夹带别的一律不收
+    assert_eq!(ext.send("POST", "/ext/v1/add", Some(json!({"url": "https://example.com/a", "stream": "303]/best["})), auth_h).await.status, 400);
 
     // 它不能做的：主人才能调的命令、文件、事件、上传、登录过才有的页面。拿令牌去都是 401
     for (m, p) in [("POST", "/api/boot"), ("POST", "/api/set_settings"), ("POST", "/api/cookies_list"), ("POST", "/api/ext_devices"), ("POST", "/api/library_query"), ("GET", "/files?p=/etc/passwd"), ("GET", "/events"), ("POST", "/upload?name=a.mp4"), ("GET", "/"), ("POST", "/auth/logout")] {

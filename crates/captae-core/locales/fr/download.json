@@ -441,5 +441,8 @@
   "第 {n} 个：视频": "N° {n} : vidéo",
   "第 {n} 个：图片": "N° {n} : image",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "Cette publication est introuvable sur la page Threads. Réessayez dans un moment",
-  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indique que cette publication n’est pas disponible : elle a peut-être été supprimée, ou le compte de l’auteur est privé"
+  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indique que cette publication n’est pas disponible : elle a peut-être été supprimée, ou le compte de l’auteur est privé",
+  "这个链接没有别的清晰度可选，直接下载就行": "Ce lien ne propose pas d’autre qualité. Téléchargez-le directement",
+  "选的那一档现在没有了，改下最接近的": "La version choisie n’est plus disponible, la plus proche est téléchargée à la place",
+  "不认识的格式编号": "Identifiant de format inconnu"
 }

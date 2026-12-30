@@ -104,6 +104,10 @@ pub struct AddRequest {
     pub quality: Option<String>,
     /// MP4 / WebM / MKV / MP3 / AAC / FLAC / 保持原格式
     pub format: Option<String>,
+    /// 「选清晰度和格式」里点的那一路：yt-dlp 的格式编号（`probe::Stream::id`）。`quality`、`format` 照样带着：
+    /// 界面上写的是它们，下载时这一路没有了也按它们挑最接近的
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stream: Option<String>,
     pub audio_only: bool,
     pub preset: Option<String>,
     pub output_dir: Option<PathBuf>,

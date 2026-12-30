@@ -72,6 +72,14 @@ pub const MP4_SORT: &str = "res,ext:mp4:m4a,vcodec:h264,acodec:m4a";
 
 /// 画质选项 → yt-dlp 格式选择器。清晰度按短边叫：竖屏视频的「1080p」是宽 1080，按宽度选
 pub fn format_selector(req: &AddRequest, no_watermark: bool, vertical: bool) -> String {
+    if let Some(id) = req.stream.as_deref().filter(|id| !req.audio_only && stream_id_ok(id)) {
+        // 点名要的那一路。写成 [format_id=…]：直接写编号的话，叫 mp4、best 的编号会被当成关键字。
+        // 声音挑和容器配得上的（WebM 装不进 AAC）；这一路自己带声音时 yt-dlp 不再加。这一路没有了，按清晰度挑最接近的
+        let v = format!("bv*[format_id={id}]");
+        let a = if req.format.as_deref().is_some_and(|f| f.eq_ignore_ascii_case("WebM")) { "webm" } else { "m4a" };
+        let rest = format_selector(&AddRequest { quality: req.quality.clone(), ..Default::default() }, no_watermark, vertical);
+        return format!("{v}+ba[ext={a}]/{v}+ba/{v}/{rest}");
+    }
     let side = if vertical { "width" } else { "height" };
     let base = if req.audio_only {
         "ba/b".to_string()
@@ -88,6 +96,11 @@ pub fn format_selector(req: &AddRequest, no_watermark: bool, vertical: bool) -> 
     } else {
         base
     }
+}
+
+/// 能放进格式选择器的编号：字母、数字、点、下划线、横线
+pub fn stream_id_ok(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 /// 选好的清晰度（`1080p` → 1080）。没选、选「最高可用」、只要声音时 None
@@ -110,11 +123,16 @@ pub fn wanted_side(req: &AddRequest, raw: &Value, no_watermark: bool) -> Option<
 
 /// 每个任务自己的中间文件目录（`<保存位置>/.captae-tmp/<任务的链接算出来的名字>`）：暂停后继续还是同一个目录，能接着下；
 /// 失败、取消时能整个删掉，不会碰到别的任务的（FIXES 第 6 项：失败以后 .captae-tmp 里留下 dummy.unknown_video）
-pub fn temp_dir(out_dir: &Path, url: &str, item: Option<u32>) -> PathBuf {
-    let key = match item {
-        Some(n) => crate::util::url_key(&format!("{url}#item={n}")),
-        None => crate::util::url_key(url),
-    };
+/// 点名要了某一路的（`stream`）另用一个目录：同一个视频的两路一起下时不抢同一份中间文件
+pub fn temp_dir(out_dir: &Path, url: &str, item: Option<u32>, stream: Option<&str>) -> PathBuf {
+    let mut u = url.to_string();
+    if let Some(n) = item {
+        u.push_str(&format!("#item={n}"));
+    }
+    if let Some(s) = stream {
+        u.push_str(&format!("#stream={s}"));
+    }
+    let key = crate::util::url_key(&u);
     out_dir.join(".captae-tmp").join(&key[..12.min(key.len())])
 }
 
@@ -177,7 +195,8 @@ pub fn download_args(req: &AddRequest, out_dir: &Path, tmp: &Path, ffmpeg: Optio
             // 代价：Archive.org 那种只有 mp4 240p 和 ogv 304p 的会选 ogv，转不进 MP4，走 download_as 里「按原格式下完再转」那条兜底（FIXES 第 16 项）
             "MP4" if remux => a.extend(["-S".into(), MP4_SORT.into(), "--merge-output-format".into(), "mp4".into(), "--remux-video".into(), "mp4".into()]),
             "MP4" => a.extend(["-S".into(), MP4_SORT.into()]),
-            "WEBM" => a.extend(["-S".into(), "ext:webm".into(), "--merge-output-format".into(), "webm".into()]),
+            // 声音也要写明 webm：只写 ext:webm 时声音照默认挑 AAC（m4a），WebM 装不进，合并失败（2026-12-30 用真的 YouTube 格式表试出来的）
+            "WEBM" => a.extend(["-S".into(), "ext:webm:webm".into(), "--merge-output-format".into(), "webm".into()]),
             "MKV" => a.extend(["--merge-output-format".into(), "mkv".into()]),
             _ => {}
         }
@@ -1238,7 +1257,14 @@ pub async fn download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &
     crate::net::guard_url(&ctx.tools, url).await?;
     let snap = ctx.h.snapshot();
     let shape = Shape::of(snap.meta.as_ref());
-    let tmp = temp_dir(out_dir, url, snap.req.playlist_item);
+    let tmp = temp_dir(out_dir, url, snap.req.playlist_item, snap.req.stream.as_deref());
+    // 点名要的那一路这次没读到（网站换了一组格式、YouTube 换了客户端）：说一声，下最接近的
+    if let (Some(id), Some(p)) = (snap.req.stream.as_deref().filter(|_| !snap.req.audio_only), info_json) {
+        let raw = tokio::fs::read(p).await.ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
+        if raw.as_ref().and_then(|v| v["formats"].as_array()).is_some_and(|fs| !fs.iter().any(|f| f["format_id"].as_str() == Some(id))) {
+            ctx.h.update(|j| j.warn(tr!("选的那一档现在没有了，改下最接近的")));
+        }
+    }
     let mp4 = !snap.req.audio_only && !shape.image && snap.req.format.as_deref().unwrap_or("MP4").eq_ignore_ascii_case("MP4");
     let r = run_download(ctx, url, info_json, out_dir, &tmp, no_watermark, shape, true).await;
     let (mut out, id) = match r {
@@ -1826,9 +1852,9 @@ mod tests {
     #[test]
     fn args_shape() {
         let r = AddRequest { format: Some("MP4".into()), quality: Some("1080p".into()), ..Default::default() };
-        let tmp = temp_dir(Path::new("/o"), "https://archive.org/details/Popeye_forPresident", None);
+        let tmp = temp_dir(Path::new("/o"), "https://archive.org/details/Popeye_forPresident", None, None);
         assert!(tmp.starts_with("/o/.captae-tmp/") && tmp != Path::new("/o/.captae-tmp"));
-        assert_eq!(tmp, temp_dir(Path::new("/o"), "https://archive.org/details/Popeye_forPresident", None), "暂停后继续还是同一个目录");
+        assert_eq!(tmp, temp_dir(Path::new("/o"), "https://archive.org/details/Popeye_forPresident", None, None), "暂停后继续还是同一个目录");
         assert!(done_dir(&tmp).starts_with(&tmp), "成品先放在中间目录里，取消时一起删");
         let a = download_args(&r, Path::new("/o"), &tmp, None, None, false, Shape::default(), true);
         let at = |k: &str| a.iter().position(|x| x == k).map(|i| a[i + 1].clone());
@@ -1997,6 +2023,22 @@ mod tests {
         make(&["up/T.mp4"]);
         assert_eq!(place(&done, &out, &done.join("up/T.mp4"), None).await.unwrap(), out.join("up/T.mp4"));
         assert_eq!(place(&done, &out, Path::new("/elsewhere/T.mp4"), None).await.unwrap(), Path::new("/elsewhere/T.mp4"));
+    }
+
+    #[test]
+    fn picked_stream() {
+        let r = |fmt: &str, id: &str| AddRequest { quality: Some("1080p".into()), format: Some(fmt.into()), stream: Some(id.into()), ..Default::default() };
+        let rest = "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b";
+        assert_eq!(format_selector(&r("WebM", "248"), false, false), format!("bv*[format_id=248]+ba[ext=webm]/bv*[format_id=248]+ba/bv*[format_id=248]/{rest}"));
+        assert_eq!(format_selector(&r("MP4", "399"), false, false), format!("bv*[format_id=399]+ba[ext=m4a]/bv*[format_id=399]+ba/bv*[format_id=399]/{rest}"));
+        // 编号里有别的字符的不往选择器里拼；只要声音时不看它
+        assert_eq!(format_selector(&r("MP4", "1]/b[x"), false, false), rest);
+        assert_eq!(format_selector(&AddRequest { audio_only: true, ..r("MP3", "248") }, false, false), "ba/b");
+        assert!(stream_id_ok("140-drc") && stream_id_ok("hls-1080_a.b") && !stream_id_ok("") && !stream_id_ok("a+b") && !stream_id_ok(&"1".repeat(65)));
+        // 同一个视频的两路各用各的中间目录；没点名的和以前一样
+        let t = |s: Option<&str>| temp_dir(Path::new("/o"), "https://a.example/v", None, s);
+        assert!(t(Some("248")) != t(Some("399")) && t(Some("248")) != t(None));
+        assert_eq!(t(None), Path::new("/o/.captae-tmp").join(&crate::util::url_key("https://a.example/v")[..12]));
     }
 
     #[test]

@@ -331,5 +331,15 @@
   "把代理换成 http 的再试；只下一段的话，也可以整个下完再剪": "Cambia a un proxy HTTP y vuelve a intentarlo. Si solo quieres una parte, también puedes descargarlo entero y recortarlo después",
   "正在传到对象存储 · {pct}%": "Subiendo al almacenamiento de objetos · {pct} %",
   "传到对象存储的进度": "Progreso de la subida al almacenamiento de objetos",
-  "下载好了，正在传到对象存储": "Descargado, subiendo al almacenamiento de objetos"
+  "下载好了，正在传到对象存储": "Descargado, subiendo al almacenamiento de objetos",
+  "选清晰度和格式…": "Elegir calidad y formato…",
+  "选清晰度和格式": "Elegir calidad y formato",
+  "列出每一档的大小和码率": "Muestra el tamaño y la tasa de bits de cada una",
+  "先粘贴一个视频链接": "Primero pega el enlace de un video",
+  "正在读取这个视频有哪几档…": "Leyendo las versiones disponibles de este video…",
+  "这个链接里有{n}个视频。先点下载，选好要下哪几个；清晰度用「保存成」里选的": {
+    "one": "Este enlace tiene {n} video. Primero pulsa descargar y elige qué descargar. La calidad es la de «Guardar como»",
+    "other": "Este enlace tiene {n} videos. Primero pulsa descargar y elige cuáles quieres. La calidad es la de «Guardar como»"
+  },
+  "这个链接没有别的清晰度可选，直接下载就行": "Este enlace no tiene otras calidades para elegir. Descárgalo directamente"
 }
