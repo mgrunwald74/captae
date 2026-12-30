@@ -30,8 +30,9 @@ for i, f in enumerate(FILES):
     print("\n#### 导入", f.name, sh(["open", str(f)])); time.sleep(8 if i == 0 else 4)
     if "Mac" not in f.name: print("  ", press("^Add Shortcut…?$")); time.sleep(2); continue
     print("  ", press("^Add Shortcut…?$")); time.sleep(2)
-    for y, v in ((255, "localhost"), (366, USER), (493, PW)):
-        print("  ", sh([AX, "click", "560", str(y)])); time.sleep(0.6); print("  ", keys(v)[0]); time.sleep(0.5)
+    time.sleep(3)
+    for y, v in ((255, "localhost"), (366, USER), (493, PW), (255, "localhost")):
+        print("  ", sh([AX, "click", "560", str(y)])); time.sleep(0.6); sh(["osascript", "-e", 'tell application "System Events" to keystroke "a" using command down']); print("  ", keys(v)[0]); time.sleep(0.5)
     time.sleep(1); shot("SSH-填好"); print("  ", press("^Add Shortcut$")); time.sleep(2)
     shot("SSH-导入后")
 print("\n#### 列表", sh(["shortcuts", "list"]))
@@ -100,4 +101,4 @@ if MODE == "ssh":
     go("发到 Mac 上的 Captae", "【标题】 https://b23.tv/BV1GJ411x7h7", "真的 Captae", 60); time.sleep(15); print(sh(f"sudo find /Users/{USER}/Movies /Users/{USER}/Library/Application* -newer {OUT}/01-开始.png -size +1000k")[1][:800])
     go("发到 Mac 上的 Captae", "https://example.com/nothing", "下不了的", 60)
 stop[0] = True; print("点过", said)
-# 9
+# 10
