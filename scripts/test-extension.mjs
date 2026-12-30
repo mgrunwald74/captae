@@ -1449,6 +1449,16 @@ test('帖子很多时最多留 60 条，先去掉最早看过的，图片不挤�
   assert.deepEqual([t.items[0].name, t.items[19].name], ['v0', 'v19']);
 });
 
+test('一直往下划：网页上那 40 条历史里已经没有的帖子跟着去掉，正在下的留着', () => {
+  const t = { items: [], dl: {} };
+  const post = k => ({ url: `https://www.douyin.com/video/${7707257961332215000n + BigInt(k)}`, name: 'v' + k });
+  for (let n = 1; n <= 100; n++) {
+    found.mergePosts(t, Array.from({ length: Math.min(n, 40) }, (_, k) => ({ ...post(n - k), now: k === 0 })), sniff.clock);
+    if (n === 3) t.dl[t.items.find(i => i.name === 'v2').id] = { job: 1 };
+  }
+  assert.deepEqual(t.items.map(i => i.name), [...Array.from({ length: 40 }, (_, k) => 'v' + (100 - k)), 'v2']);
+});
+
 test('小图片：另外放着；已经列成大图的、看不出是图片的地址不收；换了一批时编号照旧，正在下的留着', () => {
   const t = { items: [{ id: 'i1', src: 'sniff', kind: 'image', url: 'https://a.example/big.jpg' }], small: [], dl: {} };
   const go = list => found.mergeSmall(t, list, sniff.classify, sniff.fileName);

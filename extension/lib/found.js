@@ -41,7 +41,8 @@ export function mergePosts(t, posts, clock) {
     got.push(it);
   }
   if (got.length) {
-    const rest = t.items.filter(i => !got.includes(i) && (t.dl[i.id] || !(i.src === 'sniff' && i.kind === 'video')));
+    // posts 是网页上完整的历史（content.js 的 seenPosts，最多 40 条）：里面已经没有的旧帖子也去掉，不然一直往下划会占着位置，把最近看的挤掉
+    const rest = t.items.filter(i => !got.includes(i) && (t.dl[i.id] || !(i.src === 'post' || (i.src === 'sniff' && i.kind === 'video'))));
     for (const i of rest) delete i.now;
     const page = rest.filter(i => i.src === 'page'), other = rest.filter(i => i.src !== 'page');
     // 放不下时先去掉最早看过的帖子，网页上别的东西不挤掉
