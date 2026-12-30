@@ -106,7 +106,7 @@ class Run:
                 els, fin = self.block(i)
                 v, c, w = self.val(p["WFInput"]), p["WFCondition"], p.get("WFConditionalActionString")
                 t = as_text(v)
-                yes = {build.IS: t == w, build.NOT: t != w, build.HAS: t != "", build.NONE: t == "", build.CONTAINS: w is not None and w in t}[c]
+                yes = {build.IS: t == w, build.HAS: t != "", build.NONE: t == ""}[c]
                 if yes:
                     self.span(i + 1, els if els is not None else fin)
                 elif els is not None:
@@ -144,7 +144,7 @@ class Run:
             self.vars[p["WFVariableName"]] = v("WFInput")
             return None
         if k == "text.match":
-            return [m for m in re.finditer(p["WFMatchTextPattern"], v("text"), re.I)] and [Match(m) for m in re.finditer(p["WFMatchTextPattern"], v("text"), re.I)]
+            return [Match(m) for m in re.finditer(p["WFMatchTextPattern"], v("text"), re.I)]
         if k == "text.match.getgroup":
             return [m.groups[p["WFGroupIndex"] - 1] for m in v("matches") or []]
         if k == "text.replace":

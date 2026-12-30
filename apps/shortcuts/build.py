@@ -24,7 +24,8 @@ UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.
 LINK = r"https?://[A-Za-z0-9\-._~:/?#@!$&()*+,;=%]+"
 CONFIG = "Captae/server.json"  # 「快捷指令」文件夹里
 
-IS, NOT, HAS, NONE, CONTAINS = 4, 5, 100, 101, 99
+# 「如果」只用这三种：「包含」（99）在 macOS 15、26 上实测会报「有参数没填」，要看包不包含用 Shortcut.found
+IS, HAS, NONE = 4, 100, 101
 
 
 class Ref:
@@ -137,6 +138,10 @@ class Shortcut:
     def when(self, ref, cond, value=None):
         return Block(self, ref, cond, value)
 
+    def found(self, pattern, ref):
+        """如果里面有……"""
+        return self.when(self.match(pattern, ref), HAS)
+
     def each(self, ref):
         return Loop(self, "repeat.each", {"WFInput": one(ref)})
 
@@ -229,7 +234,7 @@ def to_photos():
 
     with s.when(site, IS, "douyin"):
         s.set("地址", link)
-        with s.when(link, CONTAINS, "v.douyin.com"):
+        with s.found(r"v\.douyin\.com", link):
             s.set("地址", s.do("url.expand", "展开的 URL", URL=text("{{x}}", x=link)))
         vid = s.set("编号", s.match(r"(?<![0-9])[0-9]{18,19}(?![0-9])", var("地址")))
         with s.when(vid, NONE):
@@ -285,7 +290,7 @@ def to_photos():
 
     with s.when(site, IS, "bilibili"):
         s.set("地址", link)
-        with s.when(link, CONTAINS, "b23.tv"):
+        with s.found(r"b23\.tv", link):
             s.set("地址", s.do("url.expand", "展开的 URL", URL=text("{{x}}", x=link)))
         bv = s.set("编号", s.match("BV[0-9A-Za-z]{10}", var("地址")))
         with s.when(bv, NONE):
@@ -371,7 +376,7 @@ def pair(s):
     with s.times(5):
         with s.when(s.match("^cpd_", var("令牌")), NONE):
             r = s.text("{{x}}", x=s.post("{{b}}/ext/v1/token", {"verifier": text("{{v}}", v=verifier)}, b=base))
-            with s.when(r, CONTAINS, "DENIED"):
+            with s.found("DENIED", r):
                 s.stop("没有连上", "你在网页上点了「不允许」。")
             s.set("令牌", s.match("cpd_[0-9A-Za-z_-]+", r))
             with s.when(var("令牌"), NONE):
@@ -399,7 +404,7 @@ def to_server():
         s.notify("连上了", "以后在 App 里点「分享」就能把链接交给服务器。")
     link = take_link(s)
     r = s.set("回应", s.text("{{x}}", x=s.post("{{b}}/ext/v1/add", {"url": text("{{u}}", u=link)}, {"Authorization": text("Bearer {{t}}", t=token)}, b=base, u=link)))
-    with s.when(s.match(r'"id":\s*[0-9]+', r), HAS) as b:
+    with s.found(r'"id":\s*[0-9]+', r) as b:
         s.notify("交给服务器了", "{{u}}", u=link)
         b.otherwise()
         check_revoked(s, base, token)
@@ -454,16 +459,17 @@ def to_mac():
     out = s.do("runsshscript", "Shell 脚本结果", WFSSHHost="", WFSSHPort="22", WFSSHUser="", WFSSHAuthenticationType="Password", WFSSHPassword="", WFSSHScript=SSH, WFInput=one(line))
     s.ask_on_import("WFSSHHost", "Mac 的地址：「系统设置 › 通用 › 共享 › 远程登录」里 @ 后面那一段，比如 MacBook-Pro.local", "")
     s.ask_on_import("WFSSHUser", "Mac 的用户名：同一行里 @ 前面那一段", "")
+    s.ask_on_import("WFSSHPassword", "这台 Mac 的登录密码。它存在这个快捷指令里，所以填好以后不要再分享给别人；想用 SSH 密钥的话先留空", "")
     r = s.set("回应", s.text("{{x}}", x=out))
-    with s.when(r, CONTAINS, "NOAPP"):
+    with s.found("NOAPP", r):
         s.stop("Mac 上没有找到 Captae", "要装在「应用程序」文件夹里。")
-    with s.when(r, CONTAINS, "RUNNING"):
+    with s.found("RUNNING", r):
         s.notify("交给 Mac 了", "{{u}}", u=link)
         s.stop()
-    with s.when(s.match(r'"ok":\s*true', r), HAS):
+    with s.found(r'"ok":\s*true', r):
         s.notify("下好了", "在 Mac 的 Captae 素材库里。")
         s.stop()
-    with s.when(s.match(r'"status":\s*"choose"', r), HAS):
+    with s.found(r'"status":\s*"choose"', r):
         s.stop("这个链接里有好几个视频", "回到 Mac 上，在 Captae 里粘贴这个链接，选要下哪几个。")
     why = s.set("原因", s.match(r'"message":\s*"([^"]+)"', r, 1))
     with s.when(why, NONE):
