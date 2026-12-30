@@ -181,5 +181,15 @@
   },
   "用户交流群": "Nutzergruppen",
   "微信群和 QQ 群，问问题、提建议、聊用法": "WeChat- und QQ-Gruppen (auf Chinesisch) für Fragen, Ideen und Tipps",
-  "看二维码": "QR-Codes anzeigen"
+  "看二维码": "QR-Codes anzeigen",
+  "赞助广告§YouTube 视频里要去掉的一种片段": "Sponsorenwerbung",
+  "自我推广§YouTube 视频里要去掉的一种片段：推自己的频道、周边": "Eigenwerbung",
+  "求点赞、求订阅§YouTube 视频里要去掉的一种片段": "Aufrufe zum Liken und Abonnieren",
+  "片头§YouTube 视频里要去掉的一种片段": "Intros",
+  "片尾§YouTube 视频里要去掉的一种片段": "Outros",
+  "音乐视频里不是歌的部分§YouTube 视频里要去掉的一种片段": "Teile ohne Musik in Musikvideos",
+  "去掉 YouTube 视频里的赞助片段": "Sponsor-Abschnitte aus YouTube-Videos entfernen",
+  "下完以后剪掉，不重新编码，接缝处可能剩几秒没剪干净。只剪观众在 SponsorBlock 上标过的，没人标过的整个下载": "Wird nach dem Download ohne Neukodierung herausgeschnitten, daher können an der Schnittstelle ein paar Sekunden übrig bleiben. Entfernt wird nur, was Zuschauer auf SponsorBlock markiert haben; Videos ohne Markierung werden ganz geladen",
+  "去掉哪几种": "Welche Arten entfernt werden",
+  "数据来自 SponsorBlock": "Daten von SponsorBlock"
 }

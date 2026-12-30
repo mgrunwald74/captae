@@ -28,6 +28,7 @@ import type { Settings } from "@/lib/types";
 import { Collapse, Icon, SiteIcon } from "@/parts";
 import { showChecklist } from "@/dialogs/onboarding/state";
 import { SetAiModel, SetAppearance, SetLanguage, SetRow as Row, SetWhisper } from "@/dialogs/Settings";
+import { SponsorSettings } from "@/dialogs/SettingsSponsor";
 import { EngineCard } from "@/dialogs/SettingsEngine";
 import { Phones } from "@/dialogs/SettingsPhones";
 import { PHONES_ENABLED } from "@/lib/phones";
@@ -87,6 +88,7 @@ export function WebSettingsBody({ s, open }: { s: Settings; open: boolean }) {
             ]}
           />
         </Row>
+        <SponsorSettings s={s} />
       </div>
 
       <Storage />

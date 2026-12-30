@@ -328,5 +328,7 @@
   "把代理换成 http 的再试；只下一段的话，也可以整个下完再剪": "Wechsle zu einem HTTP-Proxy und versuche es erneut. Für einen Abschnitt kannst du auch alles herunterladen und danach kürzen",
   "正在传到对象存储 · {pct}%": "Upload in den Objektspeicher · {pct} %",
   "传到对象存储的进度": "Fortschritt des Uploads in den Objektspeicher",
-  "下载好了，正在传到对象存储": "Heruntergeladen, Upload in den Objektspeicher läuft"
+  "下载好了，正在传到对象存储": "Heruntergeladen, Upload in den Objektspeicher läuft",
+  "去掉赞助片段": "Sponsor-Abschnitte entfernen",
+  "去掉了{time}赞助": "{time} Sponsoren entfernt"
 }

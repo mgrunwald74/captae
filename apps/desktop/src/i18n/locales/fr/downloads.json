@@ -328,5 +328,7 @@
   "把代理换成 http 的再试；只下一段的话，也可以整个下完再剪": "Passez à un proxy HTTP et réessayez. Pour une partie seulement, vous pouvez aussi tout télécharger puis rogner",
   "正在传到对象存储 · {pct}%": "Envoi vers le stockage objet · {pct} %",
   "传到对象存储的进度": "Progression de l’envoi vers le stockage objet",
-  "下载好了，正在传到对象存储": "Téléchargé, envoi vers le stockage objet en cours"
+  "下载好了，正在传到对象存储": "Téléchargé, envoi vers le stockage objet en cours",
+  "去掉赞助片段": "Retirer les passages sponsorisés",
+  "去掉了{time}赞助": "{time} de sponsors retirés"
 }

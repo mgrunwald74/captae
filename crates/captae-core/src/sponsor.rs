@@ -66,6 +66,11 @@ impl Cuts {
         n + usize::from(self.dur - at > 0.05)
     }
 
+    /// 原视频的某一秒，在剪完以后是第几秒。落在剪掉的那几段里的，算接缝那一刻（章节的开始、结束这样挪；挪完开始和结束一样的就是整个剪掉了）
+    pub fn at(&self, t: f64) -> f64 {
+        self.keep.iter().map(|(a, b)| (t.min(*b) - a).max(0.0)).sum()
+    }
+
     /// 原视频时间的字幕挪到剪完以后的时间。去掉的那几段里的句子不要；跨在接缝上的归重叠多的那一边
     pub fn cues(&self, cues: &[Cue]) -> Vec<Cue> {
         let mut out = vec![];
@@ -329,6 +334,7 @@ mod tests {
     fn cues_follow_the_cut() {
         let c = Cuts { dur: 100.0, keep: vec![(0.0, 10.0), (30.0, 60.0), (70.0, 100.0)], kinds: k(&["sponsor"]) };
         assert_eq!((c.removed(), c.count()), (30.0, 2));
+        assert_eq!([5.0, 20.0, 30.0, 45.0, 65.0, 100.0, 200.0].map(|t| c.at(t)), [5.0, 10.0, 10.0, 25.0, 40.0, 70.0, 70.0]);
         let q = |a: f64, b: f64, t: &str| Cue { start: a, end: b, text: t.into() };
         let got = c.cues(&[q(1.0, 3.0, "前"), q(9.9, 14.0, "赞助开头"), q(15.0, 20.0, "赞助"), q(29.0, 33.0, "回来"), q(75.0, 80.0, "后")]);
         assert_eq!(got, vec![q(1.0, 3.0, "前"), q(10.0, 13.0, "回来"), q(45.0, 50.0, "后")]);

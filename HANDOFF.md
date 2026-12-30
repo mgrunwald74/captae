@@ -848,6 +848,12 @@ Linux r1 做完了：U8、V2、V4 没过，S1 做不了，其余必测都过（K
 Windows 用策略 `HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments` 打开调试端口，Playwright 连上去以后要 `page.emulateMedia({ colorScheme: null })`，不然一直是浅色；
 macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和附带程序取自上一版的 dmg，系统外观用私有框架 SkyLight 切。
 
+## 去掉赞助片段（2026-12-30，还没发版，分支 `claude/project-thread-p8kl9u`）
+
+微信群用户拿 Downbit 的价格页来问的四项（只下一段、跳过赞助、订阅频道、录直播）里缺的一项。做法在 DESIGN 4.13，只支持 YouTube。
+
+- SponsorBlock 的数据是 CC BY-NC-SA 4.0（不能商用）。Captae 免费、开源，只是替用户查；以后要收费的话先看这一条。
+
 ## 目录
 
 ```

@@ -60,6 +60,9 @@ AppImage 要在不同的发行版上直接运行，打包时会把 GTK 3、WebKi
 | 搜画面的模型：SigLIP 2 base（patch16，224）的 ONNX 转换版：macOS 下 int8 的（约 412 MB），Linux、Windows 下 fp16 的（约 785 MB） | Apache-2.0（作者的说明另写着「其他材料 CC BY 4.0」，没明说权重算哪一类，两种都按署名处理）；作者 Google；论文 arXiv:2502.14786。详见 `licenses/siglip2/README.md` | 用户在设置 › 搜索里（或者第一次搜画面时）点「下载」时，从 Hugging Face 的 `onnx-community/siglip2-base-patch16-224-ONNX` 下载（钉在一个提交上、核对 SHA-256），只在本机用 |
 | 新版 yt-dlp | 同第 1 节 | 自动更新：从 GitHub 官方发布页下载，先用随包附带的 yt-dlp 官方公钥验签、核对 SHA256 |
 
+打开「去掉 YouTube 视频里的赞助片段」以后，下载时会查 SponsorBlock 的数据（https://sponsor.ajay.app ，作者 Ajay Ramachandran 和标注的观众，CC BY-NC-SA 4.0，https://creativecommons.org/licenses/by-nc-sa/4.0/ ）。
+只在用到时查，不随 Captae 分发，也不改动、不转发。
+
 ## 5. 只在开发和演示时用（不进安装包）
 
 TypeScript、Vite、@vitejs/plugin-react、@types/react、@types/react-dom、vite-plugin-singlefile（只在演示构建里把页面打成单个 HTML）是开发依赖；

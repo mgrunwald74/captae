@@ -13,7 +13,7 @@ AI assistants such as Claude and Cursor can also have it download, find items an
 ## What it does
 
 - **Download**: video and audio from YouTube, Bilibili, X, Douyin / TikTok, Instagram, Threads and other sites (most web pages go to yt-dlp; Captae reads Threads post links itself), M3U8 (HLS) streams and direct media links.
-  See how big each quality is before you download; pick what you want from playlists, multi-video posts and Bilibili parts; download only part of a video (“+” › “Download only part…” in the input box); for a stream that's live, “Record from now”, then “Stop and save” when you have enough.
+  See how big each quality is before you download; pick what you want from playlists, multi-video posts and Bilibili parts; download only part of a video (“+” › “Download only part…” in the input box); remove sponsor segments from YouTube videos; for a stream that's live, “Record from now”, then “Stop and save” when you have enough.
 - **Sites that need sign-in work too**: sign in once in Captae's own sign-in window, or let the browser extension bring along your browser's sign-in (see “Signing in” below).
 - **Says why a download failed**: needs sign-in, needs verification, region-locked, blocked by the network, video removed, DRM-protected… Each case has its own explanation and a button for the next step, not a generic “failed”.
 - **Library**: downloads are added automatically; search by title, tag, what's said in the subtitles and what's in the picture (see “Search” below). When a search matches a line in the subtitles, Captae shows which line and when: click it to play from there, cut out that line, or join several lines into one clip. Convert formats (MP4, WebM, MOV, ProRes, MP3, FLAC…), trim precisely, combine, swap audio tracks, generate subtitles and put bilingual subtitles into the video (see “Bilingual subtitles” below), Show in Finder. Re-encoding uses the graphics card, and falls back to regular encoding if it can't.
@@ -51,6 +51,13 @@ AI assistants such as Claude and Cursor can also have it download, find items an
 - A part doesn't count as having “already downloaded” the video: the extension's download button stays as it was, and “Send to AI” won't use the part as the whole video.
 - AI assistants: `start`, `end` and `precise` on `download`. Command line: `captae download <url> --section 1:23-4:56 [--precise]`.
 - For a video that's already downloaded, use “Trim” in the Library.
+
+## Removing sponsor segments
+
+- YouTube only. Turn on “Settings › Downloads › Remove sponsor segments from YouTube videos” to remove them from everything you download, and pick which kinds below it (sponsor ads, self-promotion, like and subscribe reminders, intros, outros, non-music parts of music videos). To change it for one download, paste the link and click “+” › “Remove sponsor segments” in the input box.
+- The segments come from [SponsorBlock](https://sponsor.ajay.app), where viewers mark them (data provided under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)). Videos nobody has marked are downloaded whole. The lookup sends only the first 4 characters of a hash of the video ID, so the service can't tell which video you're downloading.
+- The cut happens after the download, without re-encoding, so the quality stays the same. It can only cut at keyframes, so a few seconds may remain at a cut, but none of the actual video is lost. Subtitles you later get from the site in the Library are shifted to match the cut video.
+- Not applied together with “Download only part”. AI assistants: `skip_sponsors` on `download`. Command line: `captae download <url> --skip-sponsors`.
 
 ## Recording live streams
 

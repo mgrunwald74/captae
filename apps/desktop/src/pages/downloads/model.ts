@@ -317,6 +317,8 @@ export const FMT: Record<FmtChoice, { label: string; req: FmtReq }> = {
   flac: { label: N_("只要声音 · FLAC"), req: { quality: null, format: "FLAC", audio_only: true } },
 };
 /** 保存格式的名字（按当前语言）；「MP4 · 1080p」这种没有要翻的，原样 */
+/** 加任务时带上「去掉赞助片段」：只有 YouTube 的链接带，没在「+」菜单里点过的（null）照设置里的 */
+export const skipReq = (site: string | null | undefined, on: boolean | null) => (on != null && site === "youtube" ? { skip_sponsors: on } : {});
 export const fmtLabel = (k: FmtChoice) => tAny(FMT[k]?.label ?? k);
 export const MAIN_FMTS: FmtChoice[] = ["best", "1080p", "720p", "mp3"];
 export const MORE_FMTS: FmtChoice[] = ["webm", "mkv", "keep", "aac", "flac"];

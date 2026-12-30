@@ -82,6 +82,8 @@ export type Job = {
   fail?: Failure;
   /** 只下一段（任务的 fmt 后面也写着「只下 1:23–4:56」） */
   section?: Section;
+  /** 下完以后去掉了几处赞助片段、一共多少秒 */
+  sponsor?: { n: number; secs: number };
   /** 图集（小红书图文、抖音图集）：一共几张、下好几张、其中几张实况、几张没下成 */
   gallery?: { n: number; done: number; live?: number; failed?: number };
   /** 停在选条目时，这个列表是什么：频道、播放列表、播客能订阅；多视频帖子是 post */
@@ -147,6 +149,9 @@ export type Settings = {
   language?: string;
   /** 外观：空 = 跟随系统；light / dark。网页版不用它（lib/theme.ts） */
   theme?: string;
+  /** 去掉 YouTube 视频里的赞助片段（sponsor.rs），默认关；sponsorKinds 是去掉哪几种（SettingsSponsor.tsx 的 KINDS） */
+  skipSponsors?: boolean;
+  sponsorKinds?: string[];
   /** M4 加入 Apple Music（只在 Mac 版桌面端）：形式是只要音频还是音乐视频，默认 audio；弹窗里改了也改这里，插件和 AI 助手也用它（PLAN 2.8） */
   musicForm?: MusicForm;
   /** 加入 Apple Music：用 Shazam 认歌，默认开；关掉以后只按视频标题搜 */
@@ -191,6 +196,8 @@ export type AddRequest = {
   user_agent?: string | null;
   /** 只下一段（issue #4） */
   section?: Section | null;
+  /** 去掉赞助片段（只有 YouTube）：不写就照设置里的 */
+  skip_sponsors?: boolean;
 };
 
 /** 只下视频里的一段（秒）：end 不写就下到最后；precise 精确到帧（重新编码，慢） */

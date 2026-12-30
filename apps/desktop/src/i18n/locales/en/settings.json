@@ -181,5 +181,15 @@
   },
   "用户交流群": "User groups",
   "微信群和 QQ 群，问问题、提建议、聊用法": "WeChat and QQ groups (in Chinese) for questions, ideas and tips",
-  "看二维码": "Show QR codes"
+  "看二维码": "Show QR codes",
+  "赞助广告§YouTube 视频里要去掉的一种片段": "Sponsor ads",
+  "自我推广§YouTube 视频里要去掉的一种片段：推自己的频道、周边": "Self-promotion",
+  "求点赞、求订阅§YouTube 视频里要去掉的一种片段": "Like and subscribe reminders",
+  "片头§YouTube 视频里要去掉的一种片段": "Intros",
+  "片尾§YouTube 视频里要去掉的一种片段": "Outros",
+  "音乐视频里不是歌的部分§YouTube 视频里要去掉的一种片段": "Non-music parts of music videos",
+  "去掉 YouTube 视频里的赞助片段": "Remove sponsor segments from YouTube videos",
+  "下完以后剪掉，不重新编码，接缝处可能剩几秒没剪干净。只剪观众在 SponsorBlock 上标过的，没人标过的整个下载": "Cut out after downloading, without re-encoding, so a few seconds may remain at a cut. Only segments that viewers marked on SponsorBlock are removed; videos nobody marked are downloaded whole",
+  "去掉哪几种": "Which kinds to remove",
+  "数据来自 SponsorBlock": "Data from SponsorBlock"
 }
