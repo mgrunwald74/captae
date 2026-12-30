@@ -80,9 +80,9 @@ class Shortcut:
         self.actions.append({"WFWorkflowActionIdentifier": "is.workflow.actions." + ident, "WFWorkflowActionParameters": {**params, "UUID": u}})
         return Ref({"Type": "ActionOutput", "OutputUUID": u, "OutputName": out})
 
-    def ask_on_import(self, key, question, default=""):
-        """添加快捷指令时问一句，答案填进刚加的那个动作的参数"""
-        self.questions.append({"Category": "Parameter", "ActionIndex": len(self.actions) - 1, "ParameterKey": key, "Text": question, "DefaultValue": default})
+    def ask_on_import(self, key, question, default="", at=-1):
+        """添加快捷指令时问一句，答案填进一个动作的参数，默认是刚加的那个"""
+        self.questions.append({"Category": "Parameter", "ActionIndex": at % len(self.actions), "ParameterKey": key, "Text": question, "DefaultValue": default})
 
     # ---- 常用的
     def note(self, s):
@@ -459,10 +459,12 @@ def to_mac():
     s.note("经 SSH 把链接交给你 Mac 上的 Captae 下载，Captae 开着就进它的下载列表。\nMac 上要先打开「系统设置 › 通用 › 共享 › 远程登录」。")
     link = take_link(s)
     line = s.text("{{u}}\n", u=link)
-    out = s.do("runsshscript", "Shell 脚本结果", WFSSHHost="", WFSSHPort="22", WFSSHUser="", WFSSHAuthenticationType="Password", WFSSHPassword="", WFSSHScript=SSH, WFInput=one(line))
+    # 密码先放进「文本」：直接问 WFSSHPassword 的话，填了系统也不存，运行时是空的（macOS 26 实测）
+    password, where = s.do("gettext", "文本", WFTextActionText=""), len(s.actions) - 1
+    out = s.do("runsshscript", "Shell 脚本结果", WFSSHHost="", WFSSHPort="22", WFSSHUser="", WFSSHAuthenticationType="Password", WFSSHPassword=text("{{p}}", p=password), WFSSHScript=SSH, WFInput=one(line))
     s.ask_on_import("WFSSHHost", "Mac 的地址：「系统设置 › 通用 › 共享 › 远程登录」里 @ 后面那一段，比如 MacBook-Pro.local", "")
     s.ask_on_import("WFSSHUser", "Mac 的用户名：同一行里 @ 前面那一段", "")
-    s.ask_on_import("WFSSHPassword", "这台 Mac 的登录密码。它存在这个快捷指令里，所以填好以后不要再分享给别人；想用 SSH 密钥的话先留空", "")
+    s.ask_on_import("WFTextActionText", "这台 Mac 的登录密码。它存在这个快捷指令里，所以填好以后不要再分享给别人；想用 SSH 密钥的话先留空", at=where)
     r = s.set("回应", s.text("{{x}}", x=out))
     with s.when(r, NONE):
         s.stop("Mac 没有回应", "看看 Mac 醒着没有，地址、用户名、密码对不对。")

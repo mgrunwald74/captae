@@ -105,7 +105,8 @@ if MODE == "ssh":
         for (b,) in c.execute("select ZDATA from ZSHORTCUTACTIONS"):
             for x in plistlib.loads(b):
                 q = x.get("WFWorkflowActionParameters", {})
-                if "WFSSHHost" in q: print("存下的", {k: (("和填的一样" if v == PW else f"不一样 {len(str(v))} {type(v)}") if k == "WFSSHPassword" else v) for k, v in q.items() if k != "WFSSHScript"})
+                if q.get("WFTextActionText") == PW: print("「文本」里的密码和填的一样")
+                if "WFSSHHost" in q: print("存下的", {k: v for k, v in q.items() if k != "WFSSHScript"})
     except Exception as e: print("读不了库", e, sh("ls ~/Library/Shortcuts")[1])
     go("发到 Mac 上的 Captae", "https://b23.tv/BV1GJ411x7h7", "没装 Captae", 40)
     print(sh("sudo log show --last 1m --info --debug --predicate 'process BEGINSWITH \"sshd\"' --style compact | tail -40")[1][-3500:])
@@ -113,4 +114,4 @@ if MODE == "ssh":
     go("发到 Mac 上的 Captae", "【标题】 https://b23.tv/BV1GJ411x7h7", "真的 Captae", 60); time.sleep(15); print(sh(f"sudo find /Users/{USER}/Movies /Users/{USER}/Library/Application* -newer {OUT}/01-开始.png -size +1000k")[1][:800])
     go("发到 Mac 上的 Captae", "https://example.com/nothing", "下不了的", 60)
 stop[0] = True; print("点过", said)
-# 11
+# 12

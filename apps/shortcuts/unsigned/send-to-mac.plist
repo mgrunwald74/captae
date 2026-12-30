@@ -241,11 +241,22 @@ Mac 上要先打开「系统设置 › 通用 › 共享 › 远程登录」。<
 		</dict>
 		<dict>
 			<key>WFWorkflowActionIdentifier</key>
-			<string>is.workflow.actions.runsshscript</string>
+			<string>is.workflow.actions.gettext</string>
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
 				<string>35A6AD7B-66A1-5F4C-AC37-7434E96BCE0E</string>
+				<key>WFTextActionText</key>
+				<string></string>
+			</dict>
+		</dict>
+		<dict>
+			<key>WFWorkflowActionIdentifier</key>
+			<string>is.workflow.actions.runsshscript</string>
+			<key>WFWorkflowActionParameters</key>
+			<dict>
+				<key>UUID</key>
+				<string>EDD4C7D5-1A7C-53EA-8B6C-C283A5A2BAD6</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -265,7 +276,27 @@ Mac 上要先打开「系统设置 › 通用 › 共享 › 远程登录」。<
 				<key>WFSSHHost</key>
 				<string></string>
 				<key>WFSSHPassword</key>
-				<string></string>
+				<dict>
+					<key>Value</key>
+					<dict>
+						<key>attachmentsByRange</key>
+						<dict>
+							<key>{0, 1}</key>
+							<dict>
+								<key>OutputName</key>
+								<string>文本</string>
+								<key>OutputUUID</key>
+								<string>35A6AD7B-66A1-5F4C-AC37-7434E96BCE0E</string>
+								<key>Type</key>
+								<string>ActionOutput</string>
+							</dict>
+						</dict>
+						<key>string</key>
+						<string>￼</string>
+					</dict>
+					<key>WFSerializationType</key>
+					<string>WFTextTokenString</string>
+				</dict>
 				<key>WFSSHPort</key>
 				<string>22</string>
 				<key>WFSSHScript</key>
@@ -290,7 +321,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>EDD4C7D5-1A7C-53EA-8B6C-C283A5A2BAD6</string>
+				<string>FCDF773C-2D5A-5AC7-8426-2C34A01F2F7F</string>
 				<key>WFTextActionText</key>
 				<dict>
 					<key>Value</key>
@@ -302,7 +333,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 								<key>OutputName</key>
 								<string>Shell 脚本结果</string>
 								<key>OutputUUID</key>
-								<string>35A6AD7B-66A1-5F4C-AC37-7434E96BCE0E</string>
+								<string>EDD4C7D5-1A7C-53EA-8B6C-C283A5A2BAD6</string>
 								<key>Type</key>
 								<string>ActionOutput</string>
 							</dict>
@@ -321,7 +352,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>FCDF773C-2D5A-5AC7-8426-2C34A01F2F7F</string>
+				<string>98FDF3E8-CCFD-51BA-A19B-99089986F728</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -329,7 +360,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 						<key>OutputName</key>
 						<string>文本</string>
 						<key>OutputUUID</key>
-						<string>EDD4C7D5-1A7C-53EA-8B6C-C283A5A2BAD6</string>
+						<string>FCDF773C-2D5A-5AC7-8426-2C34A01F2F7F</string>
 						<key>Type</key>
 						<string>ActionOutput</string>
 					</dict>
@@ -346,9 +377,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>98FDF3E8-CCFD-51BA-A19B-99089986F728</string>
-				<key>UUID</key>
 				<string>7EF620FE-7BA4-573E-AFFD-0AFCF12A2A9C</string>
+				<key>UUID</key>
+				<string>D7879E5D-F3CE-5409-B6BA-89E87AD55F18</string>
 				<key>WFCondition</key>
 				<integer>101</integer>
 				<key>WFControlFlowMode</key>
@@ -378,7 +409,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>D7879E5D-F3CE-5409-B6BA-89E87AD55F18</string>
+				<string>E5F9489F-44E0-5B49-A5B3-AA2D021959A6</string>
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 				<key>WFAlertActionMessage</key>
@@ -403,7 +434,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>E5F9489F-44E0-5B49-A5B3-AA2D021959A6</string>
+				<string>A98729CF-261B-5105-AF1E-884CFD1BCC44</string>
 			</dict>
 		</dict>
 		<dict>
@@ -412,9 +443,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>98FDF3E8-CCFD-51BA-A19B-99089986F728</string>
+				<string>7EF620FE-7BA4-573E-AFFD-0AFCF12A2A9C</string>
 				<key>UUID</key>
-				<string>A98729CF-261B-5105-AF1E-884CFD1BCC44</string>
+				<string>899179EC-2557-5AEF-950A-94D3E9EB60F5</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>
@@ -425,7 +456,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>899179EC-2557-5AEF-950A-94D3E9EB60F5</string>
+				<string>A0B5F03E-2544-574F-864D-C1F2D6B92304</string>
 				<key>WFMatchTextCaseSensitive</key>
 				<false/>
 				<key>WFMatchTextPattern</key>
@@ -458,7 +489,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>A0B5F03E-2544-574F-864D-C1F2D6B92304</string>
+				<string>5C235B9F-9EF2-5ADD-86BF-56467E4603C9</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -466,7 +497,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 						<key>OutputName</key>
 						<string>匹配</string>
 						<key>OutputUUID</key>
-						<string>899179EC-2557-5AEF-950A-94D3E9EB60F5</string>
+						<string>A0B5F03E-2544-574F-864D-C1F2D6B92304</string>
 						<key>Type</key>
 						<string>ActionOutput</string>
 					</dict>
@@ -483,9 +514,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>5C235B9F-9EF2-5ADD-86BF-56467E4603C9</string>
-				<key>UUID</key>
 				<string>3462DC4A-D62C-5704-B264-1C6282CC5CF3</string>
+				<key>UUID</key>
+				<string>F573C2D0-4141-58DF-9F00-67197A1E6BD3</string>
 				<key>WFCondition</key>
 				<integer>100</integer>
 				<key>WFControlFlowMode</key>
@@ -501,7 +532,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 							<key>OutputName</key>
 							<string>第一项</string>
 							<key>OutputUUID</key>
-							<string>A0B5F03E-2544-574F-864D-C1F2D6B92304</string>
+							<string>5C235B9F-9EF2-5ADD-86BF-56467E4603C9</string>
 							<key>Type</key>
 							<string>ActionOutput</string>
 						</dict>
@@ -517,7 +548,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>F573C2D0-4141-58DF-9F00-67197A1E6BD3</string>
+				<string>931811F2-2D77-58E7-B720-10FB2319ADB2</string>
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 				<key>WFAlertActionMessage</key>
@@ -542,7 +573,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>931811F2-2D77-58E7-B720-10FB2319ADB2</string>
+				<string>E2504B2B-8A24-5C1F-BF20-4C6505856F5F</string>
 			</dict>
 		</dict>
 		<dict>
@@ -551,9 +582,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>5C235B9F-9EF2-5ADD-86BF-56467E4603C9</string>
+				<string>3462DC4A-D62C-5704-B264-1C6282CC5CF3</string>
 				<key>UUID</key>
-				<string>E2504B2B-8A24-5C1F-BF20-4C6505856F5F</string>
+				<string>A394A204-720F-539C-B86D-2BCF9EABAC16</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>
@@ -564,7 +595,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>A394A204-720F-539C-B86D-2BCF9EABAC16</string>
+				<string>E8A44996-FF3C-559A-84E1-558C91B38ACB</string>
 				<key>WFMatchTextCaseSensitive</key>
 				<false/>
 				<key>WFMatchTextPattern</key>
@@ -597,7 +628,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>E8A44996-FF3C-559A-84E1-558C91B38ACB</string>
+				<string>0391EDE9-21F5-57F8-9E91-296F6388D616</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -605,7 +636,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 						<key>OutputName</key>
 						<string>匹配</string>
 						<key>OutputUUID</key>
-						<string>A394A204-720F-539C-B86D-2BCF9EABAC16</string>
+						<string>E8A44996-FF3C-559A-84E1-558C91B38ACB</string>
 						<key>Type</key>
 						<string>ActionOutput</string>
 					</dict>
@@ -622,9 +653,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>0391EDE9-21F5-57F8-9E91-296F6388D616</string>
-				<key>UUID</key>
 				<string>FC86AA3D-904D-50E4-B2E7-D7564D2A317B</string>
+				<key>UUID</key>
+				<string>27396B77-BCE8-5D50-ADB3-84E11F658188</string>
 				<key>WFCondition</key>
 				<integer>100</integer>
 				<key>WFControlFlowMode</key>
@@ -640,7 +671,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 							<key>OutputName</key>
 							<string>第一项</string>
 							<key>OutputUUID</key>
-							<string>E8A44996-FF3C-559A-84E1-558C91B38ACB</string>
+							<string>0391EDE9-21F5-57F8-9E91-296F6388D616</string>
 							<key>Type</key>
 							<string>ActionOutput</string>
 						</dict>
@@ -656,7 +687,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>27396B77-BCE8-5D50-ADB3-84E11F658188</string>
+				<string>15CF0D65-436E-5729-BFD0-42F2F2A691AF</string>
 				<key>WFNotificationActionBody</key>
 				<dict>
 					<key>Value</key>
@@ -689,7 +720,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>15CF0D65-436E-5729-BFD0-42F2F2A691AF</string>
+				<string>5754DE76-7F14-566B-B203-1977DAA62978</string>
 			</dict>
 		</dict>
 		<dict>
@@ -698,9 +729,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>0391EDE9-21F5-57F8-9E91-296F6388D616</string>
+				<string>FC86AA3D-904D-50E4-B2E7-D7564D2A317B</string>
 				<key>UUID</key>
-				<string>5754DE76-7F14-566B-B203-1977DAA62978</string>
+				<string>EBB4C7B5-4C14-5F6D-8D0E-77D042ACE8DC</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>
@@ -711,7 +742,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>EBB4C7B5-4C14-5F6D-8D0E-77D042ACE8DC</string>
+				<string>46679742-BD25-5B0E-967C-78E3DCCF4D92</string>
 				<key>WFMatchTextCaseSensitive</key>
 				<false/>
 				<key>WFMatchTextPattern</key>
@@ -744,7 +775,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>46679742-BD25-5B0E-967C-78E3DCCF4D92</string>
+				<string>2E8588D7-41B2-5DB1-AC70-5DCE48FDF42F</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -752,7 +783,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 						<key>OutputName</key>
 						<string>匹配</string>
 						<key>OutputUUID</key>
-						<string>EBB4C7B5-4C14-5F6D-8D0E-77D042ACE8DC</string>
+						<string>46679742-BD25-5B0E-967C-78E3DCCF4D92</string>
 						<key>Type</key>
 						<string>ActionOutput</string>
 					</dict>
@@ -769,9 +800,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>2E8588D7-41B2-5DB1-AC70-5DCE48FDF42F</string>
-				<key>UUID</key>
 				<string>06090139-A788-5E66-8641-C5675310FFDC</string>
+				<key>UUID</key>
+				<string>CDFF3042-457C-5567-BF59-B5BDC1D31551</string>
 				<key>WFCondition</key>
 				<integer>100</integer>
 				<key>WFControlFlowMode</key>
@@ -787,7 +818,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 							<key>OutputName</key>
 							<string>第一项</string>
 							<key>OutputUUID</key>
-							<string>46679742-BD25-5B0E-967C-78E3DCCF4D92</string>
+							<string>2E8588D7-41B2-5DB1-AC70-5DCE48FDF42F</string>
 							<key>Type</key>
 							<string>ActionOutput</string>
 						</dict>
@@ -803,7 +834,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>CDFF3042-457C-5567-BF59-B5BDC1D31551</string>
+				<string>56D2FB68-E4E6-591A-852D-7D4EBF1CCF50</string>
 				<key>WFNotificationActionBody</key>
 				<dict>
 					<key>Value</key>
@@ -828,7 +859,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>56D2FB68-E4E6-591A-852D-7D4EBF1CCF50</string>
+				<string>5AE261BC-1C72-5C10-9008-9EF66D243998</string>
 			</dict>
 		</dict>
 		<dict>
@@ -837,9 +868,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>2E8588D7-41B2-5DB1-AC70-5DCE48FDF42F</string>
+				<string>06090139-A788-5E66-8641-C5675310FFDC</string>
 				<key>UUID</key>
-				<string>5AE261BC-1C72-5C10-9008-9EF66D243998</string>
+				<string>14BCF16D-0B98-5FEA-B514-82F8F737BCB4</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>
@@ -850,7 +881,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>14BCF16D-0B98-5FEA-B514-82F8F737BCB4</string>
+				<string>3145125A-6677-5F05-BEAB-C8516D0DA68C</string>
 				<key>WFMatchTextCaseSensitive</key>
 				<false/>
 				<key>WFMatchTextPattern</key>
@@ -883,7 +914,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>3145125A-6677-5F05-BEAB-C8516D0DA68C</string>
+				<string>6A13D010-497E-54EC-8D3F-65D5943DCCE6</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -891,7 +922,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 						<key>OutputName</key>
 						<string>匹配</string>
 						<key>OutputUUID</key>
-						<string>14BCF16D-0B98-5FEA-B514-82F8F737BCB4</string>
+						<string>3145125A-6677-5F05-BEAB-C8516D0DA68C</string>
 						<key>Type</key>
 						<string>ActionOutput</string>
 					</dict>
@@ -908,9 +939,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>6A13D010-497E-54EC-8D3F-65D5943DCCE6</string>
-				<key>UUID</key>
 				<string>957A8FA9-644B-5DA0-A820-E82F49F193E4</string>
+				<key>UUID</key>
+				<string>997C7662-96F9-5993-A9B8-BA13FAE18942</string>
 				<key>WFCondition</key>
 				<integer>100</integer>
 				<key>WFControlFlowMode</key>
@@ -926,7 +957,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 							<key>OutputName</key>
 							<string>第一项</string>
 							<key>OutputUUID</key>
-							<string>3145125A-6677-5F05-BEAB-C8516D0DA68C</string>
+							<string>6A13D010-497E-54EC-8D3F-65D5943DCCE6</string>
 							<key>Type</key>
 							<string>ActionOutput</string>
 						</dict>
@@ -942,7 +973,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>997C7662-96F9-5993-A9B8-BA13FAE18942</string>
+				<string>7873DA0D-BE74-5399-8F0B-8335F4349C2C</string>
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 				<key>WFAlertActionMessage</key>
@@ -967,7 +998,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>7873DA0D-BE74-5399-8F0B-8335F4349C2C</string>
+				<string>EFBB739E-A7EE-596A-A17F-03DC265FB01C</string>
 			</dict>
 		</dict>
 		<dict>
@@ -976,9 +1007,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>6A13D010-497E-54EC-8D3F-65D5943DCCE6</string>
+				<string>957A8FA9-644B-5DA0-A820-E82F49F193E4</string>
 				<key>UUID</key>
-				<string>EFBB739E-A7EE-596A-A17F-03DC265FB01C</string>
+				<string>AD888693-8E88-5BC2-9DFC-CE76F19823FD</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>
@@ -989,7 +1020,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>AD888693-8E88-5BC2-9DFC-CE76F19823FD</string>
+				<string>DA6D998B-09F7-5FC0-A200-FF5B768F9BD2</string>
 				<key>WFMatchTextCaseSensitive</key>
 				<false/>
 				<key>WFMatchTextPattern</key>
@@ -1022,7 +1053,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>DA6D998B-09F7-5FC0-A200-FF5B768F9BD2</string>
+				<string>59D866E1-F823-54DA-A061-D1AFF8026660</string>
 				<key>WFGetGroupType</key>
 				<string>Group At Index</string>
 				<key>WFGroupIndex</key>
@@ -1034,7 +1065,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 						<key>OutputName</key>
 						<string>匹配</string>
 						<key>OutputUUID</key>
-						<string>AD888693-8E88-5BC2-9DFC-CE76F19823FD</string>
+						<string>DA6D998B-09F7-5FC0-A200-FF5B768F9BD2</string>
 						<key>Type</key>
 						<string>ActionOutput</string>
 					</dict>
@@ -1049,7 +1080,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>59D866E1-F823-54DA-A061-D1AFF8026660</string>
+				<string>2B7A15AB-4168-56D1-A606-867FBA009400</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -1057,7 +1088,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 						<key>OutputName</key>
 						<string>括号</string>
 						<key>OutputUUID</key>
-						<string>DA6D998B-09F7-5FC0-A200-FF5B768F9BD2</string>
+						<string>59D866E1-F823-54DA-A061-D1AFF8026660</string>
 						<key>Type</key>
 						<string>ActionOutput</string>
 					</dict>
@@ -1074,7 +1105,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>2B7A15AB-4168-56D1-A606-867FBA009400</string>
+				<string>6784954C-507E-5C95-9A29-6A41FDC3B5EC</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -1082,7 +1113,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 						<key>OutputName</key>
 						<string>第一项</string>
 						<key>OutputUUID</key>
-						<string>59D866E1-F823-54DA-A061-D1AFF8026660</string>
+						<string>2B7A15AB-4168-56D1-A606-867FBA009400</string>
 						<key>Type</key>
 						<string>ActionOutput</string>
 					</dict>
@@ -1099,9 +1130,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>6784954C-507E-5C95-9A29-6A41FDC3B5EC</string>
-				<key>UUID</key>
 				<string>C0A838BB-5AED-5864-A604-617B693277ED</string>
+				<key>UUID</key>
+				<string>937F9E23-B52B-50CA-96A5-862846FC22CE</string>
 				<key>WFCondition</key>
 				<integer>101</integer>
 				<key>WFControlFlowMode</key>
@@ -1131,7 +1162,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>937F9E23-B52B-50CA-96A5-862846FC22CE</string>
+				<string>F804A3D4-E721-5CB8-832C-D62C66BC8AB9</string>
 				<key>WFInput</key>
 				<dict>
 					<key>Value</key>
@@ -1154,9 +1185,9 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>GroupingIdentifier</key>
-				<string>6784954C-507E-5C95-9A29-6A41FDC3B5EC</string>
+				<string>C0A838BB-5AED-5864-A604-617B693277ED</string>
 				<key>UUID</key>
-				<string>F804A3D4-E721-5CB8-832C-D62C66BC8AB9</string>
+				<string>D4D5BA8D-0233-51CF-9088-241E0953F951</string>
 				<key>WFControlFlowMode</key>
 				<integer>2</integer>
 			</dict>
@@ -1167,7 +1198,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>UUID</key>
-				<string>D4D5BA8D-0233-51CF-9088-241E0953F951</string>
+				<string>8F7317E3-34FA-59F7-8AB2-25986D06896B</string>
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 				<key>WFAlertActionMessage</key>
@@ -1212,7 +1243,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 	<array>
 		<dict>
 			<key>ActionIndex</key>
-			<integer>10</integer>
+			<integer>11</integer>
 			<key>Category</key>
 			<string>Parameter</string>
 			<key>DefaultValue</key>
@@ -1224,7 +1255,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 		</dict>
 		<dict>
 			<key>ActionIndex</key>
-			<integer>10</integer>
+			<integer>11</integer>
 			<key>Category</key>
 			<string>Parameter</string>
 			<key>DefaultValue</key>
@@ -1242,7 +1273,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 			<key>DefaultValue</key>
 			<string></string>
 			<key>ParameterKey</key>
-			<string>WFSSHPassword</string>
+			<string>WFTextActionText</string>
 			<key>Text</key>
 			<string>这台 Mac 的登录密码。它存在这个快捷指令里，所以填好以后不要再分享给别人；想用 SSH 密钥的话先留空</string>
 		</dict>
