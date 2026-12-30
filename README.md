@@ -39,28 +39,42 @@ Save videos, audio and images from the web to your own computer. Paste a link, o
 <tr>
 <td width="50%" valign="top">
 
-- **Over a thousand sites**: YouTube, Bilibili, X, TikTok / Douyin, Instagram, Threads and more, plus M3U8 streams and direct links
-- **Sites that need sign-in**: sign in once in Captae, or use your browser's sign-in through the extension
-- **Live streams and parts**: record a live stream, or download only part of a video
-- **Searchable library**: find things by title, by what's said in the subtitles, or by what's in the picture
-- **Editing**: trim, combine, convert, turn speech into text, add bilingual subtitles
-- **Browser extension**: a download button right next to videos on the page
-- **AI assistants**: Claude, Cursor and others can use Captae through MCP
-- **Self-hosting**: run it on your own NAS or server and open it in a browser
+**Over a thousand sites**: YouTube, Bilibili, X, TikTok / Douyin, Instagram, Threads and more, plus M3U8 streams and direct links
+
+**Sites that need sign-in**: sign in once in Captae, or use your browser's sign-in through the extension
+
+**Live streams and parts**: record a live stream, or download only part of a video
+
+**Searchable library**: find things by title, by what's said in the subtitles, or by what's in the picture
+
+**Editing**: trim, combine, convert, turn speech into text, add bilingual subtitles
+
+**Browser extension**: a download button right next to videos on the page
+
+**AI assistants**: Claude, Cursor and others can use Captae through MCP
+
+**Self-hosting**: run it on your own NAS or server and open it in a browser
 
 Your files and sign-ins stay on your own computer, or on the server you run yourself. DRM-protected content can't be downloaded. Please only download what you have the right to.
 
 </td>
 <td width="50%" valign="top">
 
-- **上千个网站**：YouTube、B 站、X、抖音 / TikTok、Instagram、Threads 等，还有 M3U8 流和媒体直链
-- **要登录的也能下**：在 Captae 里登录一次，或者用浏览器插件带上浏览器里的登录状态
-- **录直播、只下一段**：正在直播的可以录下来，长视频可以只下其中一段
-- **能搜的素材库**：按标题、字幕里说的话、画面里有什么来找
-- **剪辑处理**：剪辑、拼接、转换格式、语音转文字、做双语字幕
-- **浏览器插件**：下载按钮直接出现在网页的视频旁边
-- **AI 助手**：Claude、Cursor 等可以通过 MCP 使用 Captae
-- **自己部署**：放在自己的 NAS 或服务器上，用浏览器打开
+**上千个网站**：YouTube、B 站、X、抖音 / TikTok、Instagram、Threads 等，还有 M3U8 流和媒体直链
+
+**要登录的也能下**：在 Captae 里登录一次，或者用浏览器插件带上浏览器里的登录状态
+
+**录直播、只下一段**：正在直播的可以录下来，长视频可以只下其中一段
+
+**能搜的素材库**：按标题、字幕里说的话、画面里有什么来找
+
+**剪辑处理**：剪辑、拼接、转换格式、语音转文字、做双语字幕
+
+**浏览器插件**：下载按钮直接出现在网页的视频旁边
+
+**AI 助手**：Claude、Cursor 等可以通过 MCP 使用 Captae
+
+**自己部署**：放在自己的 NAS 或服务器上，用浏览器打开
 
 文件和登录状态只留在你自己的电脑上，或者你自己部署的服务器上。受 DRM 保护的内容不能下载。请只下载你有权下载的内容。
 
@@ -104,10 +118,6 @@ The app itself comes in 8 languages and follows your system. · 界面有 8 种�
 
 <a href="https://volae.net"><img src="docs/sponsors/volae.png" alt="Volae" height="64"></a>
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
 Thanks to **[Volae](https://volae.net)** for sponsoring Captae.
 
 Volae is a customer relationship and growth system for businesses that sell to companies or to individuals. Your customers are scattered across email, chat, social and outreach; Volae merges each person into one record
@@ -120,9 +130,6 @@ Volae is a customer relationship and growth system for businesses that sell to c
 - **Getting started**: paste your URL. Your Coworker reads your site, asks up to 4 quick questions, shares its take on your product, buyers and competitors, and drafts your first plan. No forms to fill in or accounts to connect first.
 - Use it on the web or from your own Claude Code / Codex. Every plan has every feature and differs only in credits; start free with 200 credits when you add a card (adding a card doesn't charge it).
 
-</td>
-<td width="50%" valign="top">
-
 感谢 **[Volae](https://volae.net)** 赞助 Captae。
 
 Volae 是客户关系和增长系统，卖给公司或个人的生意都能用。客户散在邮件、聊天、社媒和外联里，Volae 把每个人合成一份档案
@@ -134,10 +141,6 @@ Volae 是客户关系和增长系统，卖给公司或个人的生意都能用�
 - **老客户**：回收件箱里的来信、看客户健康度、写回访信；来信里反复出现的问题会变成内容和外联的选题。
 - **上手**：贴一个网址就行。同事读完你的网站，最多问 4 个问题，说出它对你的产品、买家和竞品的判断，给出第一份计划，不用先填表、连账号。
 - 网页里能用，也能在自己的 Claude Code / Codex 里用。各档功能一样、只差额度；免费开始，绑卡送 200 额度（绑卡不扣钱）。
-
-</td>
-</tr>
-</table>
 
 ## Friends · 友情链接
 
