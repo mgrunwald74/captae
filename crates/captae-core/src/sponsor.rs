@@ -45,6 +45,9 @@ pub struct Cuts {
     pub dur: f64,
     /// 留下的几段（原视频的时间，按先后）
     pub keep: Vec<(f64, f64)>,
+    /// 这几段在剪完的文件里各从第几秒开始（导出时量的，每段会多带几帧）。空的就一段接一段算
+    #[serde(default)]
+    pub starts: Vec<f64>,
     /// 去掉的是哪几种：设置里换了种类以后，以前剪的不当成同一条
     pub kinds: Vec<String>,
 }
@@ -68,22 +71,42 @@ impl Cuts {
 
     /// 原视频的某一秒，在剪完以后是第几秒。落在剪掉的那几段里的，算接缝那一刻（章节的开始、结束这样挪；挪完开始和结束一样的就是整个剪掉了）
     pub fn at(&self, t: f64) -> f64 {
-        self.keep.iter().map(|(a, b)| (t.min(*b) - a).max(0.0)).sum()
+        let mut to = 0.0;
+        for ((a, b), s) in self.keep.iter().zip(self.placed()) {
+            if t <= *b {
+                return s + (t - a).max(0.0);
+            }
+            to = s + b - a;
+        }
+        to
+    }
+
+    /// 每一段在剪完的文件里从哪开始
+    fn placed(&self) -> Vec<f64> {
+        if self.starts.len() == self.keep.len() {
+            return self.starts.clone();
+        }
+        let mut at = 0.0;
+        let next = |(a, b): &(f64, f64)| {
+            let s = at;
+            at += b - a;
+            s
+        };
+        self.keep.iter().map(next).collect()
     }
 
     /// 原视频时间的字幕挪到剪完以后的时间。去掉的那几段里的句子不要；跨在接缝上的归重叠多的那一边
     pub fn cues(&self, cues: &[Cue]) -> Vec<Cue> {
         let mut out = vec![];
+        let placed = self.placed();
         for c in cues {
-            let mut at = 0.0;
             let mut best: Option<(f64, Cue)> = None;
-            for (a, b) in &self.keep {
+            for ((a, b), at) in self.keep.iter().zip(&placed) {
                 let (s, e) = (c.start.max(*a), c.end.min(*b));
                 let over = e - s;
                 if over > best.as_ref().map_or(0.0, |x| x.0) {
                     best = Some((over, Cue { start: at + s - a, end: at + e - a, text: c.text.clone() }));
                 }
-                at += b - a;
             }
             // 只沾到一点边的是赞助里的那一句
             if let Some((over, cue)) = best {
@@ -253,7 +276,7 @@ pub async fn cut(core: &Core, full: &Path, page: Option<f64>, marks: &[Mark], ki
         bail!(tr!("读不出关键帧"));
     }
     let keep = keep(marks, dur, &keys);
-    let mut cuts = Cuts { dur, keep, kinds: kinds.to_vec() };
+    let mut cuts = Cuts { dur, keep, starts: vec![], kinds: kinds.to_vec() };
     if cuts.keep.is_empty() {
         bail!(tr!("标注说整个视频都是要去掉的"));
     }
@@ -266,6 +289,7 @@ pub async fn cut(core: &Core, full: &Path, page: Option<f64>, marks: &[Mark], ki
     let guard = crate::tasks::Partial::new(&part);
     // 实际从哪开始以导出时核对过的为准（个别封装会退到前一个关键帧）
     cuts.keep = got.ranges;
+    cuts.starts = got.starts;
     if cuts.keep.windows(2).any(|w| w[1].0 < w[0].1) {
         // 退过了头，接起来会把前面的内容又放一遍
         bail!(tr!("读不出关键帧"));
@@ -332,14 +356,18 @@ mod tests {
 
     #[test]
     fn cues_follow_the_cut() {
-        let c = Cuts { dur: 100.0, keep: vec![(0.0, 10.0), (30.0, 60.0), (70.0, 100.0)], kinds: k(&["sponsor"]) };
+        let c = Cuts { dur: 100.0, keep: vec![(0.0, 10.0), (30.0, 60.0), (70.0, 100.0)], starts: vec![], kinds: k(&["sponsor"]) };
         assert_eq!((c.removed(), c.count()), (30.0, 2));
         assert_eq!([5.0, 20.0, 30.0, 45.0, 65.0, 100.0, 200.0].map(|t| c.at(t)), [5.0, 10.0, 10.0, 25.0, 40.0, 70.0, 70.0]);
         let q = |a: f64, b: f64, t: &str| Cue { start: a, end: b, text: t.into() };
         let got = c.cues(&[q(1.0, 3.0, "前"), q(9.9, 14.0, "赞助开头"), q(15.0, 20.0, "赞助"), q(29.0, 33.0, "回来"), q(75.0, 80.0, "后")]);
         assert_eq!(got, vec![q(1.0, 3.0, "前"), q(10.0, 13.0, "回来"), q(45.0, 50.0, "后")]);
-        let whole = Cuts { dur: 100.0, keep: vec![(0.0, 100.0)], kinds: vec![] };
+        // 每段多带了几帧：照实际接上的地方算
+        let late = Cuts { starts: vec![0.0, 10.25, 40.5], ..c.clone() };
+        assert_eq!([5.0, 20.0, 30.0, 45.0, 65.0, 100.0].map(|t| late.at(t)), [5.0, 10.25, 10.25, 25.25, 40.5, 70.5], "剪掉的那几段里的算下一段开始的那一刻");
+        assert_eq!(late.cues(&[q(75.0, 80.0, "后")]), vec![q(45.5, 50.5, "后")]);
+        let whole = Cuts { dur: 100.0, keep: vec![(0.0, 100.0)], starts: vec![], kinds: vec![] };
         assert_eq!((whole.removed(), whole.count()), (0.0, 0));
-        assert_eq!(Cuts { dur: 100.0, keep: vec![(10.0, 90.0)], kinds: vec![] }.count(), 2);
+        assert_eq!(Cuts { dur: 100.0, keep: vec![(10.0, 90.0)], starts: vec![], kinds: vec![] }.count(), 2);
     }
 }
