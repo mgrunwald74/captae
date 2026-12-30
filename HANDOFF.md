@@ -876,7 +876,7 @@ keys                      插件 ID 私钥（不进仓库，见下文）
 
 - 微信群用户要的：下 YouTube 时自己选清晰度和格式，能看到大小、码率。桌面端和网页版输入框的「保存成」菜单多了「选清晰度和格式…」，插件的清晰度菜单多了「全部清晰度和格式（N 种）」，做法见 DESIGN 4.1、第 8 节、9.0。
 - 一起修的：「WebM · 最清晰」在 YouTube 上会配上 AAC 的声音，最后合不成文件。
-- 没做：工具栏面板、手机 App 里的完整列表；命令行 `captae probe --json` 能看到 `streams`，但 `captae download` 还不能点名要哪一路。
+- 没做：工具栏面板、手机 App 里的完整列表；命令行 `captae probe <链接> --json` 能看到 `streams`，但 `captae download` 还不能点名要哪一路。
 - 真 YouTube 测试是 `crates/captae-core/tests/streams_live.rs`（默认不运行，用法写在文件开头）。2026-12-30 在 Mac 上用 1.1.0 自带的引擎：jNQXAC9IVRw 的 H.264、AV1、VP9 和「WebM · 最高到」都对；aqz-KE-bpKQ 三次都下到一半被 YouTube 拒绝（403），下完的几路是对的。
 - 还没查：那台 Mac 上 403 以后换客户端重新读取，每次都解不开 n challenge，没有一次救回来（yt-dlp 2026.10.26 加自带的 deno）。
 - 一起修的：Linux 桌面端（WebKitGTK 2.52）输入框里的菜单和弹层跑到窗口左上角，见 DESIGN 里 `openLayer` 那条。

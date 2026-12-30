@@ -422,7 +422,7 @@
   "这条帖子里的第{k}个（共{n}个）": "Elemento {k} de {n} de esta publicación",
   "这条帖子里有{n}个视频和图片": "{n} vídeos e imágenes en esta publicación",
   "全部清晰度和格式（{n} 种）": {
-    "one": "Todas las calidades y formatos ({n})",
-    "other": "Todas las calidades y formatos ({n})"
+    "one": "Todas las calidades y todos los formatos ({n})",
+    "other": "Todas las calidades y todos los formatos ({n})"
   }
 }

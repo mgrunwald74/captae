@@ -17,7 +17,7 @@ import {
   SlidersHorizontalIcon,
   SparklesIcon,
 } from "@hugeicons/core-free-icons";
-import { useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { IconButton } from "@/components/ui/icon-button";
@@ -93,6 +93,10 @@ export function Composer({ value, onChange, fmt, onFmt, pick, onPick, preset, on
   // 有几档可选的：一条网页链接（直链就一个文件，M3U8 读到以后再选，视频号只有一档）
   const canList = !!det && !multi && det.kind === "page" && !det.unsupported && !det.channels;
   const picked = canList && pick?.url === det.url ? pick : null;
+  // 换成没得选的链接：列表收起来，不然再换回来时它会自己弹开
+  useEffect(() => {
+    if (!canList) setListOpen(false);
+  }, [canList]);
   const openSection = (init: Section | null) => {
     setSecInit(init);
     setSecOpen(true);

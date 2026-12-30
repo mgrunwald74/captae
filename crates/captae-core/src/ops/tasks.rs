@@ -21,8 +21,12 @@ async fn file_done(core: &Core, out: Value, parent: i64) -> Result<Value> {
 /// 已登录的网站直接带上，YouTube 报要登录 / 要验证才带
 pub async fn probe_link(core: &Core, url: &str) -> Result<crate::probe::ProbeInfo> {
     use crate::errors::{failure_in, from_anyhow, ErrorCode};
-    let url = crate::detect::pick_links(url).into_iter().next().unwrap_or_default();
-    let url = crate::detect::canonical(&url);
+    // 有几条链接时不猜是哪一条，和 Core::add 一样
+    let links = crate::detect::pick_links(url);
+    if links.len() > 1 {
+        return Err(anyhow!(tr!("这段文字里有{n}个链接，一次给一个", n = links.len())));
+    }
+    let url = crate::detect::canonical(&links.into_iter().next().unwrap_or_default());
     // 视频号要先看过说明才解析（Core::add 也是这样），它也没有几档可选
     if crate::channels::is_share(&url) {
         return Err(anyhow!(tr!("这个链接没有别的清晰度可选，直接下载就行")));

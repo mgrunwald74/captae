@@ -1161,7 +1161,7 @@ export function createMock() {
       q.has("share") ? "3.85 复制打开抖音，看看【Blender 基金会的作品】大兔子和三只松鼠 # 开放电影 https://v.douyin.com/iRNBho6u/ 07/18 a@B.gO kcN:/ " : "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
     // 选清晰度和格式：2026-12-30 从 YouTube 读到的真格式表。?probefail 演示读不出来
     probe_link: async () => {
-      await new Promise((r) => setTimeout(r, 900));
+      await new Promise((r) => setTimeout(r, STILL ? 0 : 900));
       if (q.has("probefail")) throw "读取视频信息太久了，网络可能不稳定";
       const S = (id: string, label: string, fmt: string, codec: string, kbps: number, mb: number) => ({ id, label, height: parseInt(label, 10), fmt, codec, kbps, bytes: mb * 1e6 });
       return {

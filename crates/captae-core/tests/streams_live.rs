@@ -49,12 +49,12 @@ async fn every_kind_of_stream() {
                 println!("  提醒：{}", l.1);
             }
             println!("  → {} {}p {} + {} {size} 字节", path.extension().unwrap().to_string_lossy(), side, codec, audio);
-            (path.extension().unwrap().to_string_lossy().to_lowercase(), side, codec, audio, size)
+            (path.extension().unwrap().to_string_lossy().to_lowercase(), side, m.fps.unwrap_or(0.0).round() as u32, codec, audio, size)
         }
     };
     for s in picks {
         println!("{} {} {} {}", s.id, s.label, s.fmt, s.codec);
-        let (ext, side, codec, _, size) = get(AddRequest { url: url.clone(), quality: Some(format!("{}p", s.height)), format: Some(s.fmt.clone()), stream: Some(s.id.clone()), ..Default::default() }).await;
+        let (ext, side, fps, codec, _, size) = get(AddRequest { url: url.clone(), quality: Some(format!("{}p", s.height)), format: Some(s.fmt.clone()), stream: Some(s.id.clone()), ..Default::default() }).await;
         let want = match s.codec.as_str() {
             "H.264" => "h264",
             "H.265" => "hevc",
@@ -63,11 +63,12 @@ async fn every_kind_of_stream() {
             _ => codec.as_str(),
         };
         assert_eq!((ext.as_str(), side, codec.as_str()), (s.fmt.to_lowercase().as_str(), s.height, want));
+        assert_eq!(s.label, if fps > 30 { format!("{side}p{fps}") } else { format!("{side}p") });
         if let Some(b) = s.bytes {
             assert!((size as f64 / b as f64 - 1.0).abs() < 0.15, "列表里写 {b}，实际 {size}");
         }
     }
     println!("WebM · 最高到 {max}p");
-    let (ext, _, _, audio, _) = get(AddRequest { url: url.clone(), quality: Some(format!("{max}p")), format: Some("WebM".into()), ..Default::default() }).await;
+    let (ext, _, _, _, audio, _) = get(AddRequest { url: url.clone(), quality: Some(format!("{max}p")), format: Some("WebM".into()), ..Default::default() }).await;
     assert_eq!((ext.as_str(), audio.as_str()), ("webm", "opus"));
 }

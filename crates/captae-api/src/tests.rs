@@ -290,6 +290,8 @@ async fn every_command_is_called() {
     // ---------------- 下载任务
     // 视频号没有几档可选，不去解析（别的链接要 yt-dlp 和网络，读格式表在核心库里测）
     t.call("probe_link", json!({"url": "https://weixin.qq.com/sph/Abc123"})).await.failed();
+    // 有几条链接时不猜是哪一条
+    t.call("probe_link", json!({"url": "https://example.com/a https://example.com/b"})).await.failed();
     let job = t.call("add_job", json!({"req": {"url": "http://127.0.0.1:9/movie.mp4", "origin": "ui"}})).await.ok();
     let jid = job["id"].as_u64().unwrap();
     ws.next_where("新任务", |v| v["type"] == "job" && v["job"]["id"] == jid).await;
