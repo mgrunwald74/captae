@@ -1,4 +1,4 @@
-//! 抖音：视频、图集、分享短链。
+//! 抖音：视频、图集、分享短链，合集和作者主页（`list.rs`，列出来让用户选）。
 //!
 //! yt-dlp 的抖音提取器只带视频编号去请求 `/aweme/v1/web/aweme/detail/`，抖音要网页自己算的签名参数，不带就回 403，
 //! 模拟 Safari 时 504；cookies 多新、登没登录都一样（yt-dlp 源码里这里写着 TODO，2026-11-28 用 2026.11.23 实测）。
@@ -13,6 +13,7 @@
 pub mod convert;
 pub mod crawler;
 pub mod detail;
+pub mod list;
 pub mod sign;
 
 pub use convert::{to_gallery, to_info, usable};
@@ -69,9 +70,9 @@ pub fn note_id(url: &str) -> Option<String> {
     }
 }
 
-/// 是抖音的视频、图集或短链（只看链接）
+/// 是抖音的视频、图集、短链、合集或作者主页（只看链接）
 pub fn is_link(url: &str) -> bool {
-    video_id(url).is_some() || note_id(url).is_some() || is_short(url)
+    video_id(url).is_some() || note_id(url).is_some() || is_short(url) || list::List::of(url).is_some()
 }
 
 /// 这个链接由这里读：是抖音的视频、图集或短链，而且这台机器上有任何一种取详情的办法。
@@ -96,7 +97,8 @@ pub async fn probe(cx: &Cx<'_>, url: &str) -> Option<Result<Probed, Failure>> {
     let (id, page, note) = match (video_id(&landed), note_id(&landed)) {
         (Some(id), _) => (id.clone(), format!("https://www.douyin.com/video/{id}"), false),
         (None, Some(id)) => (id.clone(), format!("https://www.douyin.com/note/{id}"), true),
-        _ => return None,
+        // 合集、作者主页（短链也常常落到这两种）
+        _ => return list::probe(cx, &list::List::of(&landed)?).await,
     };
     let body = match detail::fetch(cx, &ways, &id, note).await {
         Ok(b) => b,
@@ -110,7 +112,7 @@ pub async fn probe(cx: &Cx<'_>, url: &str) -> Option<Result<Probed, Failure>> {
     if let Some(g) = to_gallery(&detail, &page) {
         return Some(Ok(Probed::Gallery(g)));
     }
-    Some(to_info(&detail, &page).map(|raw| Probed::Video { info: info_from_json(&raw), raw, playlist: None, extra: vec![] }))
+    Some(to_info(&detail, &page).map(|raw| Probed::Video { info: info_from_json(&raw), raw, playlist: list::mix_of(&detail), extra: vec![] }))
 }
 
 /// 抖音的站点模块
@@ -154,7 +156,7 @@ mod tests {
         }
         assert!(is_short("https://v.douyin.com/AbCd1234/") && !is_short("https://www.douyin.com/video/1"));
         // 视频、图集、短链都归这个模块；直播不归
-        for u in ["https://www.douyin.com/video/7693510493986868901", "https://www.iesdouyin.com/share/note/7712525250918878464/", "https://v.douyin.com/AbCd1234/"] {
+        for u in ["https://www.douyin.com/video/7693510493986868901", "https://www.douyin.com/collection/7578784491183802387", "https://www.iesdouyin.com/share/note/7712525250918878464/", "https://v.douyin.com/AbCd1234/"] {
             assert!(is_link(u), "{u}");
         }
         assert!(!is_link("https://live.douyin.com/747833069881"));
