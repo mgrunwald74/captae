@@ -1204,7 +1204,7 @@ if kill -0 $p 2&gt;/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 	<key>WFWorkflowIcon</key>
 	<dict>
 		<key>WFWorkflowIconGlyphNumber</key>
-		<integer>59772</integer>
+		<integer>59436</integer>
 		<key>WFWorkflowIconStartColor</key>
 		<integer>255</integer>
 	</dict>

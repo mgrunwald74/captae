@@ -1,6 +1,11 @@
 // 读、点 Captae 窗口里的东西（辅助功能接口）。用法：ax <pid> dump | ax <pid> press <文字的正则>
 import ApplicationServices
 import Foundation
+if CommandLine.arguments.count > 3, CommandLine.arguments[1] == "click" {
+    let at = CGPoint(x: Double(CommandLine.arguments[2])!, y: Double(CommandLine.arguments[3])!)
+    for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: at, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(120_000) }
+    exit(0)
+}
 let pid = pid_t(CommandLine.arguments[1])!, cmd = CommandLine.arguments[2]
 let app = AXUIElementCreateApplication(pid)
 AXUIElementSetMessagingTimeout(app, 5)

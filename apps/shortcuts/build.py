@@ -225,7 +225,7 @@ def take_link(s):
 # ------------------------------------------------------------------ 存到相册（不用装 Captae，不用服务器）
 
 def to_photos():
-    s = Shortcut("Captae 存到相册", 463140863, 61440 + 13)
+    s = Shortcut("Captae 存到相册", 463140863, 59693)
     s.note("抖音、小红书、哔哩哔哩的视频和图片，直接存进「照片」。\n只请求这几个网站自己的地址，不经过任何别的服务器。\nhttps://github.com/sol1560/Captae/tree/main/apps/shortcuts")
     link = take_link(s)
     site = s.match(r"(douyin|xiaohongshu|xhslink|rednote|bilibili|b23)\.(com|cn|tv)", link, 1)
@@ -399,7 +399,7 @@ def check_revoked(s, base, token):
 
 
 def to_server():
-    s = Shortcut("发到 Captae 服务器", 4282601983, 59511)
+    s = Shortcut("发到 Captae 服务器", 946986751, 59722)
     s.note("把链接交给你自己部署的 Captae（网页版）下载。\n第一次运行会让你填服务器的地址、在网页上点「允许」；要换一台，删掉 iCloud 云盘「快捷指令 › captae-server.json」再运行。")
     base, token = read_config(s)
     with s.when(token, NONE):
@@ -416,7 +416,7 @@ def to_server():
 
 
 def server_jobs():
-    s = Shortcut("Captae 服务器进度", 4282601983, 59511, share=False)
+    s = Shortcut("Captae 服务器进度", 946986751, 59445, share=False)
     s.note("看用「发到 Captae 服务器」和浏览器插件交给服务器的任务下到哪了。先运行过一次「发到 Captae 服务器」才能用。")
     base, token = read_config(s)
     with s.when(token, NONE):
@@ -455,7 +455,7 @@ if kill -0 $p 2>/dev/null; then echo RUNNING; else cat "$o"; rm -f "$o"; fi
 
 
 def to_mac():
-    s = Shortcut("发到 Mac 上的 Captae", 255, 59772)
+    s = Shortcut("发到 Mac 上的 Captae", 255, 59436)
     s.note("经 SSH 把链接交给你 Mac 上的 Captae 下载，Captae 开着就进它的下载列表。\nMac 上要先打开「系统设置 › 通用 › 共享 › 远程登录」。")
     link = take_link(s)
     line = s.text("{{u}}\n", u=link)
