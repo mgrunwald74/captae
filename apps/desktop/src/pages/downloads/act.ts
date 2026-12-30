@@ -60,6 +60,14 @@ export function runFail(j: Job, a: FailAction) {
         .then(() => jobAction(j.id, "remove"))
         .catch((e) => notify(t("没有开始录"), errText(e)));
       break;
+    case "watch_live":
+      invoke<unknown>("sub_add", { url: j.url, mode: "auto", fmt: "best" })
+        .then(() => {
+          jobAction(j.id, "remove");
+          notify(t("订阅了"), t("开播了会自动录，录好放进素材库"), { label: t("查看"), run: () => go("subs") });
+        })
+        .catch((e) => notify(t("没订阅上"), errText(e)));
+      break;
     case "change_dir":
       if (WEB) {
         setWebSettingsAt("storage");

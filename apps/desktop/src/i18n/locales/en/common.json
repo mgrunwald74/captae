@@ -242,5 +242,8 @@
   "以后可以在「设置 › 关于 Captae」里找到它们。": "You can find them later in Settings › About Captae.",
   "复制群号{n}": "Copy group number {n}",
   "现在没有能加的群": "No groups to join right now",
-  "没有读到交流群的信息": "Couldn't load the user group info"
+  "没有读到交流群的信息": "Couldn't load the user group info",
+  "正在自动录": "Recording automatically",
+  "想录的话，去「订阅」里点「从现在开始录」": "To record it, open Subscriptions and click “Record from now”",
+  "录好了": "Recorded"
 }

@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS subs (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   url         TEXT NOT NULL UNIQUE,
   list_key    TEXT UNIQUE,                 -- 网站 + 列表编号（同一个频道换个写法也认得出），读不到编号时是 NULL
-  kind        TEXT NOT NULL,               -- channel / playlist / podcast
+  kind        TEXT NOT NULL,               -- channel / playlist / podcast / live（直播间）
   title       TEXT NOT NULL,
   plat        TEXT NOT NULL DEFAULT '',    -- 网站代号（login::site_key）
   thumb       TEXT,
@@ -425,6 +425,11 @@ impl Library {
         // 分类（2026-11-28）：不加外键，删分类时自己把素材放回未分类（delete_category）
         add("assets", "category_id", "category_id INTEGER")?;
         add("assets", "category_by", "category_by TEXT NOT NULL DEFAULT ''")?;
+        // 直播间（2026-12-30，live.rs）：现在正在播的是哪一场（没在播是 NULL）；这一场是不是人停的、连着几次没录好、什么时候再试
+        add("subs", "live_now", "live_now TEXT")?;
+        add("sub_items", "stopped", "stopped INTEGER NOT NULL DEFAULT 0")?;
+        add("sub_items", "tries", "tries INTEGER NOT NULL DEFAULT 0")?;
+        add("sub_items", "retry_at", "retry_at INTEGER NOT NULL DEFAULT 0")?;
         add("tags", "by", "by TEXT NOT NULL DEFAULT 'user'")?;
         // 这次调用改没改东西（2026-12-22，CallKind）：旧的记录都当改过的留着
         add("agent_calls", "kind", "kind TEXT NOT NULL DEFAULT 'w'")?;

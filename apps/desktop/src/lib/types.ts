@@ -246,7 +246,7 @@ export type Boot = {
 export type CaptaeEvent =
   | { type: "job"; job: Job }
   | { type: "job_removed"; id: number }
-  | { type: "subs"; fresh: number; news: { id: number; title: string; n: number; held?: boolean }[] }
+  | { type: "subs"; fresh: number; news: { id: number; title: string; n: number; held?: boolean; live?: "rec" | "on" }[] }
   | { type: "finished"; id: number; title: string; path: string; asset_id?: number | null }
   | { type: "library" }
   | { type: "agent_call"; call: CallRecord }

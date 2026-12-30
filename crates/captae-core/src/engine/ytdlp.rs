@@ -73,7 +73,11 @@ pub const MP4_SORT: &str = "res,ext:mp4:m4a,vcodec:h264,acodec:m4a";
 /// 画质选项 → yt-dlp 格式选择器。清晰度按短边叫：竖屏视频的「1080p」是宽 1080，按宽度选
 pub fn format_selector(req: &AddRequest, no_watermark: bool, vertical: bool) -> String {
     let side = if vertical { "width" } else { "height" };
-    let base = if req.audio_only {
+    let base = if req.audio_only && req.record_live {
+        // 直播多半没有单独的声音，要连画面一起录下来再抽：录 720p 起最小的那档，不录 1080p 原画。
+        // 不再往下降：抖音各档的声音一样，YouTube 480p 以下的声音差
+        format!("ba/w[{side}>=720]/b")
+    } else if req.audio_only {
         "ba/b".to_string()
     } else {
         match req.quality.as_deref().and_then(|q| q.trim_end_matches('p').parse::<u32>().ok()) {
@@ -1530,6 +1534,9 @@ mod tests {
         assert_eq!(format_selector(&r, false, true), "bv*[width<=1080]+ba/b[width<=1080]/bv*+ba/b");
         r.audio_only = true;
         assert_eq!(format_selector(&r, false, false), "ba/b");
+        r.record_live = true;
+        assert_eq!(format_selector(&r, false, true), "ba/w[width>=720]/b");
+        r.record_live = false;
         assert_eq!(format_selector(&r, true, false), "ba[format_note!*=watermark]/b[format_note!*=watermark]/ba/b");
     }
     /// 网页里写的「只有一条」的地址：长得像选项的、不是网址的都不接着读（2026-12-08 安全扫描 F3）

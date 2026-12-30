@@ -441,5 +441,13 @@
   "第 {n} 个：视频": "N.º {n}: vídeo",
   "第 {n} 个：图片": "N.º {n}: imagen",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "No se encontró esta publicación en la página de Threads. Vuelve a intentarlo dentro de un rato",
-  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indica que esta publicación no está disponible: puede que se haya eliminado o que la cuenta del autor sea privada"
+  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indica que esta publicación no está disponible: puede que se haya eliminado o que la cuenta del autor sea privada",
+  "哔哩哔哩嫌查得太勤，过一会儿再查": "Bilibili limita la frecuencia de comprobación. Se volverá a comprobar más tarde",
+  "哔哩哔哩没有返回直播间的信息，过一会儿再试": "Bilibili no devolvió la información de la sala. Inténtalo de nuevo en un momento",
+  "抖音没有返回直播间的信息，过一会儿再试": "Douyin no devolvió la información de la sala. Inténtalo de nuevo en un momento",
+  "抖音没有给访客标识，过一会儿再试": "Douyin no asignó un identificador de visitante. Inténtalo de nuevo en un momento",
+  "没有找到这个哔哩哔哩直播间，检查一下链接": "No se encontró esta sala de Bilibili. Comprueba el enlace",
+  "没有找到这个抖音直播间，检查一下链接": "No se encontró esta sala de Douyin. Comprueba el enlace",
+  "没有读到主播的名字": "No se pudo leer el nombre del streamer",
+  "这场直播没有给出能录的直播流，可能要登录或者付费才能看": "Este directo no ofrece nada que se pueda grabar. Puede que haya que iniciar sesión o pagar para verlo"
 }

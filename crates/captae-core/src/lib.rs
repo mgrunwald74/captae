@@ -22,6 +22,8 @@ pub mod ffmpeg;
 pub mod i18n;
 pub mod isaac64;
 pub mod library;
+// 直播间：隔一会儿看一次有没有开播，开播了自动录（订阅的一种，和 subs.rs 一起用）
+pub mod live;
 pub mod live_photo;
 pub mod llm;
 pub mod login;

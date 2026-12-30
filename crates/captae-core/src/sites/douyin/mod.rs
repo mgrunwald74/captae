@@ -8,11 +8,14 @@
 //!   附带的 deno 执行抖音网页自己的签名脚本再直接请求（`sign.rs`）、无界面浏览器（`webpage/cdp.rs`）
 //! - **换算**（`convert.rs`）：回复换成 yt-dlp 的信息 JSON（视频）或图集。三种取法拿到的是同一个接口的回复，换算是同一份
 //!
+//! 直播间另有接口，不用这几种取法，在 `live.rs`。
+//!
 //! 一种取法都没有的机器（手机端；没有 deno 也没配浏览器的命令行）上 [`Site::ready`] 是 false，照旧交给 yt-dlp。
 
 pub mod convert;
 pub mod crawler;
 pub mod detail;
+pub mod live;
 pub mod sign;
 
 pub use convert::{to_gallery, to_info, usable};
@@ -93,6 +96,10 @@ pub async fn probe(cx: &Cx<'_>, url: &str) -> Option<Result<Probed, Failure>> {
         return None;
     }
     let landed = if is_short(url) { follow(cx.http, url).await? } else { url.to_string() };
+    // 短链落到直播间（App 里分享直播）
+    if live::is_link(&landed) {
+        return live::DouyinLive.probe(cx, &landed).await;
+    }
     let (id, page, note) = match (video_id(&landed), note_id(&landed)) {
         (Some(id), _) => (id.clone(), format!("https://www.douyin.com/video/{id}"), false),
         (None, Some(id)) => (id.clone(), format!("https://www.douyin.com/note/{id}"), true),

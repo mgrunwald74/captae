@@ -525,5 +525,10 @@
   "这台电脑上的 Python {version} 太旧了，语音识别要 Python 3.9 或更新的版本。请装 Python 3.12（python.org），装好后再试": "Python {version} on this computer is too old. Speech recognition needs Python 3.9 or later. Install Python 3.12 (python.org) and try again",
   "这台电脑缺少微软的 Visual C++ 运行库。装上以后重新打开 Captae 再试：{url}": "This computer is missing Microsoft's Visual C++ runtime. Install it, then reopen Captae and try again: {url}",
   "ONNX Runtime 的库加载不了：{error}": "The ONNX Runtime library couldn't be loaded: {error}",
-  "网站给的字幕文件太大（{size} MB），没有读": "The site's subtitle file is too large ({size} MB), so it wasn't read"
+  "网站给的字幕文件太大（{size} MB），没有读": "The site's subtitle file is too large ({size} MB), so it wasn't read",
+  "{name}现在没在直播。订阅这个直播间，开播了会自动录": "{name} isn't live right now. Subscribe to this live room and it'll be recorded when it goes live",
+  "直播": "Live stream",
+  "这个抖音账号现在没在直播，从分享链接和主页认不出直播间。填直播间的链接（live.douyin.com/数字），或者等开播了再填": "This Douyin account isn't live right now, so its live room can't be found from a share link or profile page. Enter the live room's link (live.douyin.com/number), or try again when it's live",
+  "这场直播已经在录了": "This live stream is already being recorded",
+  "这场直播已经结束了": "This live stream has ended"
 }

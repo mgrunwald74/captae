@@ -311,6 +311,9 @@ pub struct Rec {
     /// 录满了设定的时长、自动停下的（不是有人点了「停止并保存」）
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub full: bool,
+    /// 有人点了「停止并保存」（录满、直播自己结束、中断的都不是）：自动录的直播间，这一场不再接着录
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub by_user: bool,
 }
 
 fn ser_fail<S: serde::Serializer>(f: &Option<crate::errors::Failure>, s: S) -> Result<S::Ok, S::Error> {
