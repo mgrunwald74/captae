@@ -1049,13 +1049,17 @@ pub async fn run(core: &Core, asset_id: i64, url: &str, media: &Path, o: &SubOpt
             let (c, l) = whisper(core, media, o.language.as_deref(), &model, &mut first).await?;
             (c, l, "faster-whisper")
         }
-        Source::Auto => match platform(core, url, o.language.as_deref(), &work).await {
-            Ok((c, l)) => (c, l, "platform"),
-            Err(_) => {
-                let (c, l) = whisper(core, media, o.language.as_deref(), &model, &mut first).await?;
-                (c, l, "faster-whisper")
+        Source::Auto => {
+            // 网站上可能没有：先只报一点，改用识别时从这里接着往上走，不倒退
+            first(0.05);
+            match platform(core, url, o.language.as_deref(), &work).await {
+                Ok((c, l)) => (c, l, "platform"),
+                Err(_) => {
+                    let (c, l) = whisper(core, media, o.language.as_deref(), &model, |x| first(0.05 + 0.95 * x)).await?;
+                    (c, l, "faster-whisper")
+                }
             }
-        },
+        }
     };
     // 逐句字幕（搜台词）：原文存一份；翻译了的话译文另存一份（语言是翻译的目标）
     store_cues(core, asset_id, &lang, if source == "platform" { "platform" } else { "whisper" }, &cues);
@@ -1708,6 +1712,10 @@ mod tests {
         let r = run(&core, 1, "https://example.com/v/1", &media, &o, |x| seen.push(x)).await.unwrap();
         assert_eq!(seen, vec![0.25, 0.5, 0.75]);
         assert_eq!(r.list[0].text, "你好");
+        let auto = SubOpts { source: Source::Auto, ..o.clone() };
+        let mut seen = vec![];
+        run(&core, 1, "https://example.com/v/1", &media, &auto, |x| seen.push(x)).await.unwrap();
+        assert_eq!(seen, vec![0.025, 0.5, 0.75], "先看网站有没有（AI 助手默认这样）也报进度");
         core.patch_settings(&serde_json::json!({"llmBaseUrl": "https://api.deepseek.com", "llmModel": "deepseek-flash"})).unwrap();
         let e = run(&core, 1, "https://example.com/v/1", &media, &o, |_| {}).await.unwrap_err().to_string();
         assert!(e.contains("密钥"), "{e}");
