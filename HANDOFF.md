@@ -853,7 +853,7 @@ macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和
 手机 App 还没发布，先用快捷指令顶上：`apps/shortcuts/`，四个，说明在那里的 `README.md`。没有改桌面端、服务器、插件的代码。
 
 - `build.py` 生成没签名的 plist，`sign.sh` 签名。签名只能在登录了 iCloud 的 Mac 上做，GitHub 的机器签不了（报 must be signed into iCloud）。改了 `build.py` 两边都要重新生成、一起提交。
-- 「发到 Captae 服务器」用的是插件那一组接口（`/connect`、`/ext/v1/*`，`docs/DESIGN.md` 17.11），配对码的算法又写了一份，例子和 `ext.rs` 的一样，`test.py` 会查。
+- 「发到 Captae 服务器」用的是插件那一组接口（`/connect`、`/ext/v1/*`，`docs/DESIGN.md` 17.3），配对码的算法又写了一份，例子和 `ext.rs` 的一样，`test.py` 会查。
 - 真系统上才看得出的写法（已经照着改了，以后别写回去）：「如果」里不要用「包含」，运行时会停下来问参数，改用「匹配文本」再看有没有；「哈希值」的输入要接「文本」动作的结果，直接放带变量的文字算出来是空的；装的时候问的密码不能直接填进「通过 SSH 运行脚本」的密码那一格，系统不存，要先放进一个「文本」动作。
 - 测过：GitHub 的 macOS 26 上装签好名的文件、真的执行，抖音、小红书、B 站存进了「照片」；服务器那两个对着假服务器配对、发送、看进度、撤销；「发到 Mac」真的用 SSH 连上，交给 1.1.0 的 Captae 下载。`test.py` 里的小解释器对着真的 `captae-server` 也走过一遍配对。
 - 没测过：真的 iPhone；令牌存进 iCloud 云盘再读出来（GitHub 的机器没有 iCloud，那几回是换掉这一步测的）；SSH 密钥登录；「发到 Mac」超过 8 秒还没下完的那条提示（只在 `test.py` 和 bash 里走过）。

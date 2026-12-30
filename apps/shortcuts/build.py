@@ -224,11 +224,15 @@ def take_link(s):
 
 # ------------------------------------------------------------------ 存到相册（不用装 Captae，不用服务器）
 
+# 只看网址里的域名，不看后面的参数；iesdouyin.com 也是抖音
+SITE = r"^https?://(?:[^/?#@]*\.)?(?:ies)?(douyin|xiaohongshu|xhslink|rednote|bilibili|b23)\.(?:com|cn|tv)(?=[:/?#]|$)"
+
+
 def to_photos():
     s = Shortcut("Captae 存到相册", 463140863, 59693)
     s.note("抖音、小红书、哔哩哔哩的视频和图片，直接存进「照片」。\n只请求这几个网站自己的地址，不经过任何别的服务器。\nhttps://github.com/sol1560/Captae/tree/main/apps/shortcuts")
     link = take_link(s)
-    site = s.match(r"(douyin|xiaohongshu|xhslink|rednote|bilibili|b23)\.(com|cn|tv)", link, 1)
+    site = s.match(SITE, link, 1)
     site = s.set("网站", s.replace("xiaohongshu|xhslink", "rednote", s.replace("b23", "bilibili", site)))
     ua = {"User-Agent": UA}
 
@@ -350,6 +354,8 @@ def pair(s):
     base = s.set("服务器", s.match(r"^https?://[^/?#\s]+", s.text("{{x}}", x=a)))
     with s.when(base, NONE):
         s.stop("地址不对", "要写完整，比如 https://captae.example.com")
+    with s.when(s.match("^http://", base), HAS):
+        s.alert("这个地址没有加密", "http:// 传的东西同一个网络里的人看得到，包括连上以后的令牌。只在自己家的网络里这样用，在外面要用 https://。", cancel=True)
     state = s.text("{{x}}", x=s.get("{{b}}/auth/state", b=base))
     with s.when(s.match(r'"owned":\s*true', state), NONE):
         s.stop("连不上", "这个地址上没有找到 Captae 服务器，或者它还没有设置好。先用浏览器打开一次看看。")

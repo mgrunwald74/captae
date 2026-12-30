@@ -180,7 +180,8 @@ class Run:
         if k == "savetocameraroll":
             self.saved.append(v("WFInput"))
             if self.out:
-                (Path(self.out) / f"{len(self.saved):02d}.bin").write_bytes(self.saved[-1])
+                with open(Path(self.out) / f"{len(self.saved):02d}.bin", "xb") as f:  # 有同名的就报错，不盖掉上一次的
+                    f.write(self.saved[-1])
             return None
         if k in ("alert", "notification", "showresult"):
             t = p.get("WFAlertActionTitle") or p.get("WFNotificationActionTitle") or ""
@@ -241,6 +242,15 @@ def offline():
         r.go()
         assert (r.vars["链接"] or None) == want, (given, r.vars)
     print("取链接  通过")
+
+    for link, want in [
+        ("https://v.douyin.com/iRNBho6u/", "douyin"), ("https://www.iesdouyin.com/share/video/1/", "douyin"), ("http://xhslink.com/a/AbC", "xhslink"),
+        ("https://www.xiaohongshu.com/explore/1?a=b", "xiaohongshu"), ("https://b23.tv/BV1GJ411x7h7", "b23"), ("https://bilibili.com", "bilibili"),
+        ("https://example.com/?next=xiaohongshu.com", None), ("https://notdouyin.com/", None), ("https://douyin.com.example.com/", None), ("https://douyin.com@example.com/", None),
+    ]:
+        m = re.search(build.SITE, link, re.I)
+        assert (m and m[1]) == want, link
+    print("认网站  通过")
 
     # 挑战值、配对码：和服务器（ext.rs）自己算的比
     for _ in range(20):

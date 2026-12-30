@@ -220,7 +220,7 @@ https://github.com/sol1560/Captae/tree/main/apps/shortcuts</string>
 				<key>WFMatchTextCaseSensitive</key>
 				<false/>
 				<key>WFMatchTextPattern</key>
-				<string>(douyin|xiaohongshu|xhslink|rednote|bilibili|b23)\.(com|cn|tv)</string>
+				<string>^https?://(?:[^/?#@]*\.)?(?:ies)?(douyin|xiaohongshu|xhslink|rednote|bilibili|b23)\.(?:com|cn|tv)(?=[:/?#]|$)</string>
 				<key>text</key>
 				<dict>
 					<key>Value</key>
