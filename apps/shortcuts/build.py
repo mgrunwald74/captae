@@ -443,7 +443,7 @@ for c in /Applications/Captae.app "$HOME/Applications/Captae.app"; do [ -x "$c/C
 c="$c/Contents/MacOS/captae"
 [ -x "$c" ] || { echo NOAPP; exit 0; }
 case "$u" in http://*|https://*) ;; *) echo BADURL; exit 0;; esac
-o=$(mktemp -t captae-shortcut)
+o=$(mktemp /tmp/captae-shortcut.XXXXXX)
 nohup "$c" download "$u" --json >"$o" 2>/dev/null </dev/null &
 p=$!
 i=0; while [ $i -lt 8 ] && kill -0 $p 2>/dev/null; do sleep 1; i=$((i+1)); done
@@ -461,6 +461,8 @@ def to_mac():
     s.ask_on_import("WFSSHUser", "Mac 的用户名：同一行里 @ 前面那一段", "")
     s.ask_on_import("WFSSHPassword", "这台 Mac 的登录密码。它存在这个快捷指令里，所以填好以后不要再分享给别人；想用 SSH 密钥的话先留空", "")
     r = s.set("回应", s.text("{{x}}", x=out))
+    with s.when(r, NONE):
+        s.stop("Mac 没有回应", "看看 Mac 醒着没有，地址、用户名、密码对不对。")
     with s.found("NOAPP", r):
         s.stop("Mac 上没有找到 Captae", "要装在「应用程序」文件夹里。")
     with s.found("RUNNING", r):
