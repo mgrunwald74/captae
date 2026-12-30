@@ -179,7 +179,7 @@
   /* 一页里有好几个视频的网站（站点模块有 posts() 的，现在是抖音）：一条条记下来，看过的也留着，交给后台列在面板里（lib/found.js 的 mergePosts）。
    * 换了网页（路径变了；弹窗只换 modal_id，算同一页）就重新记 */
   const posts = new Map();
-  let postsPath = '', postsSig = '';
+  let postsPath = '', postsSig = '', postsRetry = 0;
   function seenPosts() {
     if (!site || !site.posts) return [];
     if (postsPath !== location.pathname) { postsPath = location.pathname; posts.clear(); }
@@ -205,7 +205,13 @@
     const sig = location.href + JSON.stringify(list.map(p => [p.url, !!p.name, !!p.img, !!p.dur, p.now]));
     if (sig === postsSig) return;
     postsSig = sig;
-    if (list.length) send({ t: 'posts', posts: list }).catch(() => {});
+    if (!list.length) return;
+    send({ t: 'posts', page: location.href, posts: list }).then(ok => {
+      if (ok !== false) { postsRetry = 0; return; }
+      // 后台还没换到这个网址：等它清完再报。最多连着试 10 次，之后等网页再有变化
+      if (postsRetry++ < 10) setTimeout(() => { if (postsSig === sig) postsSig = ''; if (!dead) reportPosts(); }, 300);
+      else postsRetry = 0;
+    }, () => {});
   }
   function reportPage() {
     const v = mainVideo();

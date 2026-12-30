@@ -1058,9 +1058,15 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
       }
       // 网页上的帖子变了（抖音推荐流划到了下一条）：站点模块的 posts() 读到的，最近看的在前
       case 'posts': {
-        const changed = await withTab(tabId, t => mergePosts(t, m.posts, clock));
+        // 网址变了（弹窗换一条，modal_id 跟着换）会清空这一页的列表，和这条消息谁先到不一定：
+        // 列表还是上一个网址的就不并进去（并了马上被清掉），回 false，网页那边过一会儿再报
+        let stale = false;
+        const changed = await withTab(tabId, t => {
+          stale = !!(t.url && m.page && !sameDoc(t.url, m.page));
+          return stale ? false : mergePosts(t, m.posts, clock);
+        });
         if (changed) badge(tabId);
-        return true;
+        return !stale;
       }
       case 'dims': await withTab(tabId, t => { const i = findItem(t, m.itemId); if (i) i.dims = m.dims; }); return true;
       case 'qual':
