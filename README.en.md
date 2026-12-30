@@ -236,6 +236,8 @@ The extension isn't in the stores yet, so load it in developer mode:
 Captae for iPhone, iPad and Android is still in the works. It wasn't released with 1.0 and will be released separately. For now there's no Phones section in the desktop app's or the web version's Settings, and pairing isn't available.
 
 > The apps haven't been released on the App Store, TestFlight, GitHub Releases or F-Droid yet. The code is in the repository (`apps/ios`, `apps/android`) and you can build it from source (see “Development” below), but pairing with a computer or your own server will only work once the apps are released.
+
+Until then, iPhone and iPad can use [Apple Shortcuts](apps/shortcuts/README.md) (in Chinese): save videos and pictures from Douyin, Xiaohongshu and Bilibili to Photos, or hand a link to your Mac or your own server to download.
 <!-- Release placeholder (README-3): once the phone apps are released, replace the sentence above with where to get each one and how to install it (the same information as README-2). -->
 <!-- When the phone apps are released: what this section used to say under “What it can do” and “Limits” is in the README before the commit that postponed the phone apps. Bring it back and check it against how things are then. -->
 
