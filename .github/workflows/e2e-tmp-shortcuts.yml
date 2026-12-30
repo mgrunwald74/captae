@@ -4,14 +4,15 @@ on: { push: { branches: ['claude/project-thread-xy58v3'], paths: ['.github/workf
 permissions: { contents: read }
 jobs:
   mac:
-    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26], mode: [photos, server, ssh] } }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { persist-credentials: false }
       - run: swiftc -O .github/e2e-tmp/sc/ax.swift -o ax
-      - run: python3 .github/e2e-tmp/sc/sc.py
+      - { if: "matrix.mode == 'ssh'", env: { GH_TOKEN: '${{ github.token }}' }, run: "gh release download v1.1.0 -R ${{ github.repository }} -p '*.dmg' -D pkg; ls pkg; rm -f pkg/*ntel*.dmg pkg/*x64*.dmg pkg/*x86*.dmg" }
+      - run: python3 .github/e2e-tmp/sc/sc.py ${{ matrix.mode }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
-        with: { name: 'sc-${{ matrix.os }}', path: out, retention-days: 3 }
+        with: { name: 'sc-${{ matrix.os }}-${{ matrix.mode }}', path: out, retention-days: 3 }
