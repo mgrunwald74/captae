@@ -2058,6 +2058,7 @@ Linux 的附带程序不放 `/usr/bin`：会和系统的 ffmpeg、aria2c 冲突�
   改成每半秒看 `GetForegroundWindow` 是不是主窗口、登录窗口；Linux 用 X11 XFixes 的剪贴板事件计数（不读内容），连不上 X11（纯 Wayland）时只在窗口拿到 / 失去焦点时各读一次。
 - 退出：Windows 关机、注销时 tao 会让主窗口走正常的关闭流程，和关窗口一样收拾；调试版从控制台跑时接住 Ctrl-C、关控制台。Linux 的 SIGTERM / SIGHUP / SIGINT 和 macOS 一样。
 - 没有托盘（三个平台都没有），关主窗口就是退出。Linux 上玻璃的底色调实了一些，WebKitGTK 画不出模糊时字也不被下面的内容干扰。
+- 菜单和弹层都走 `lib/topLayer.ts` 的 `openLayer`：WebKitGTK 2.52 里，写在带 `backdrop-filter` 的元素（输入框）里的弹层进了顶层还按原来的位置画，会跑到窗口左上角、点不着，要关开一次 `display` 才按窗口算。
 - 打开浏览器的扩展程序页面（`open_browser.rs`）：按浏览器的程序路径起它、带 `chrome://extensions`；没装那个浏览器时复制地址。Linux 在文件管理器里显示失败时退回打开所在文件夹。
 
 ### 14.7 打包（接第 12 节）
