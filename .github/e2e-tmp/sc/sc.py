@@ -112,7 +112,7 @@ if MODE == "ssh":
     go("发到 Mac 上的 Captae", "https://b23.tv/BV1GJ411x7h7", "没装 Captae", 40)
     print(sh("sudo log show --last 1m --info --debug --predicate 'process BEGINSWITH \"sshd\"' --style compact | tail -40")[1][-3500:])
     print(sh("hdiutil attach -nobrowse -mountpoint /tmp/dmg pkg/*.dmg >/dev/null && cp -R /tmp/dmg/Captae.app /Applications/ && ls -d /Applications/Captae.app")[1])
-    go("发到 Mac 上的 Captae", "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4", "下得完", 40); go("发到 Mac 上的 Captae", "https://download.blender.org/peach/bigbuckbunny_movies/big_buck_bunny_1080p_h264.mov", "下得久", 40); time.sleep(15); print(sh(f"sudo find /Users/{USER} -name "*uck*" -size +1000k; ls -la /tmp/captae-shortcut*")[1][:800])
+    go("发到 Mac 上的 Captae", "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4", "下得完", 40); go("发到 Mac 上的 Captae", "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4", "下得久", 40); time.sleep(25); print(sh(f"sudo find /Users/{USER} -iname '*bunny*' -size +500k; ls -la /tmp/captae-shortcut*")[1][:800])
     go("发到 Mac 上的 Captae", "https://example.com/nothing", "下不了的", 60)
 stop[0] = True; print("点过", said)
-# 14
+# 15
