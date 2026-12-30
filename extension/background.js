@@ -790,7 +790,8 @@ async function downloadUrl(tabId, url, ch) {
   url = canonicalPage(url);
   const isPage = url === canonicalPage(tab.url || '');
   // 信息流里别的帖子（X 首页上的一条、小红书弹窗里的笔记）：也是整页交给下载引擎（清晰度按高度选），只是不算这个标签页那一行
-  const asPage = isPage || !!pageSite(url);
+  // 整个合集（ch.list）的地址不在 pageSite 里，也一样
+  const asPage = isPage || !!pageSite(url) || !!(ch && ch.list);
   const it = { url, src: asPage ? 'page' : 'link', hls: /\.m3u8(\?|$)/i.test(url), variants: [] };
   const req = request(it, tab, ch);
   if (!isPage) req.page_title = null;
