@@ -10,6 +10,7 @@ import { NAME_KEYS, renderName } from "@/lib/fileName";
 import { setSettings } from "@/lib/store";
 import type { Settings } from "@/lib/types";
 import { Collapse } from "@/parts";
+import "./settings-filename.css";
 
 const CUSTOM = "custom";
 
