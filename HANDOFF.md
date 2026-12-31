@@ -861,6 +861,9 @@ macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和
 - macOS 真窗口（GitHub Actions，macOS 15，调试版）：红灯、⌘W、程序坞图标、全屏时关、藏着时退出、`--background` 启动。
 - Windows 真窗口（GitHub Actions，Server 2025，调试版）：窗口按钮和系统的关闭、溢出小窗口里的图标、左键打开、右键菜单退出、`--background` 启动后打开图标收掉、问着时再关。
 
+Linux 包：托盘图标用的库在 deb 里是「推荐」不是「依赖」（见 DESIGN 14.7），AppImage 自己带着。应用内更新上来的 deb 用户没装过它时，关窗口是最小化，
+手动 `sudo apt install libayatana-appindicator3-1` 以后就有图标。
+
 没测到：真的 GNOME（装了 AppIndicator 扩展）和 KDE 桌面；Wayland；Windows 10。
 
 测真窗口的脚本测完删了，要看翻这个分支的历史 `.github/e2e-tmp/`。

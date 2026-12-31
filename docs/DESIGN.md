@@ -2071,6 +2071,8 @@ Linux 的附带程序不放 `/usr/bin`：会和系统的 ffmpeg、aria2c 冲突�
   （Ubuntu 默认不装 libav，H.264 / AAC 播不了；`-bad` 里有 H.264 / HEVC 的解析器，2026-12 在一台 Ubuntu 22.04 上没有它时视频卡在第一帧，装上才播），
   **deb 的「依赖」不能比上一版多**：应用内更新是 `pkexec dpkg -i`，不会去装缺的包。1.0.0 刚发布时把 `-bad` 写进了依赖，从 0.5.0 应用内更新就失败（包留在「没配置好」的状态），
   2026-12-27 改成「推荐」：用 `apt`、软件中心手动装时照样一起装上，应用内更新时缺它也装得上（有的电脑上素材库里 H.264 会卡在第一帧，手动 `sudo apt install gstreamer1.0-plugins-bad` 就好）。检查脚本会查有没有多出来的依赖。
+  托盘图标用的 `libayatana-appindicator3-1` 也是「推荐」：开了 `tray-icon`，`cargo tauri` 会自己把它写进「依赖」，打包脚本再去掉；从老版本应用内更新上来、又没装它的，
+  关窗口时按没有托盘处理（14.9）。AppImage 自己带着这个库和它要的几个。
   AppImage 打开 `bundleMediaFramework` 带上打包机器上的 GStreamer 插件（随带哪些看打包机器装了什么，清单要在打包机器上重新生成）。
   `-bad` 不装在打包机器上（会整包拷进去，连带几十个用不着的库），打包脚本单独下载它、只取 `libgstvideoparsersbad.so` 和它要的 `libgstcodecparsers` 放进 AppImage。
   WebKitGTK 放不了 asset 协议给的视频（一律 FormatError），素材库详情里的 `<video>`、`<audio>` 在 Linux 上改用桌面端起的本机小服务
