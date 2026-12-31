@@ -130,9 +130,11 @@ def key(*seq):
             if combo: run("xdotool", "key", "--clearmodifiers", s.replace("enter", "Return").replace("esc", "Escape"))
             else: run("xdotool", "type", "--clearmodifiers", "--delay", "15", s)
         time.sleep(.6)
+LAST = [None]
 def choose(path):
     time.sleep(3.5); shot("folder-dialog"); p = str(path)
-    if WIN: key(p.replace("/", "\\"), ("enter",)); time.sleep(1.5); key(("enter",))
+    if WIN and LAST[0] == p: key(("enter",))
+    elif WIN: LAST[0] = p; key(p.replace("/", "\\"), ("enter",)); time.sleep(1.5); key(("enter",))
     elif MAC: key(("cmd+shift+g",)); time.sleep(1); key(p, ("enter",)); time.sleep(1); key(("enter",))
     else: key(("ctrl+l",), p, ("enter",))
     time.sleep(1.5); shot("folder-chosen")
