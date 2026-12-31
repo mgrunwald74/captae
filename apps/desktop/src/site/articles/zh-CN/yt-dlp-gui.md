@@ -3,7 +3,7 @@ title: yt-dlp 图形界面怎么选：Captae、Stacher、Parabolic 对比
 description: 不想记命令也能用 yt-dlp。对比 Captae、Stacher 7、Parabolic 和 yt-dlp 命令行的价格、平台、订阅、截取片段、跳过赞助和素材库。
 slug: yt-dlp-gui
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 faq:
   - q: yt-dlp 有官方图形界面吗？
     a: 没有，yt-dlp 是命令行工具。Captae、Stacher 和 Parabolic 都是别人做的图形界面，底层用它下载。
@@ -17,14 +17,14 @@ yt-dlp 是现在能力最全的开源下载引擎，问题是它只有命令行�
 
 ## 对比
 
-| | Captae 1.1.0 | Stacher 7.1.14 | Parabolic 2026.5.0 | yt-dlp 命令行 |
+| | Captae 1.2.0 | Stacher 7.1.14 | Parabolic 2026.5.0 | yt-dlp 命令行 |
 |---|---|---|---|---|
 | 价格 | 免费 | 基础版免费，Premium 付费 | 免费 | 免费 |
 | 开源 | AGPL-3.0 | 官网没有提供源代码 | MIT | Unlicense |
 | 平台 | macOS、Windows、Linux、服务器 | macOS、Windows、Debian 系 Linux | Linux、Windows、macOS | 跨平台 |
 | 只下一段 | 有 | 有 | 有 | 有 |
 | 订阅 | 有 | 有 | 介绍里没有提到 | 自己写脚本 |
-| 跳过赞助片段 | 还没有 | 可以自己加 yt-dlp 参数 | 有，YouTube | 有 |
+| 跳过赞助片段 | 有，YouTube，默认关着 | 可以自己加 yt-dlp 参数 | 有，YouTube | 有 |
 | 自定义 yt-dlp 参数 | 只给 AI 助手，在高级模式里 | 有，还能存多套配置 | 有，在设置里填 | 全部 |
 | 素材库 | 免费 | Premium，新装送 30 天 | 介绍里没有提到 | 没有 |
 | 搜字幕、剪辑、语音转文字 | 有 | 有截取片段 | 介绍里没有提到 | 没有 |
@@ -32,11 +32,11 @@ yt-dlp 是现在能力最全的开源下载引擎，问题是它只有命令行�
 
 ## Captae：给不想碰参数的人
 
-Captae 没有把 yt-dlp 的几百个选项搬到界面上，只留下清晰度、格式、只下一段这类日常会用的。其余力气花在 yt-dlp 不管的地方：下好以后的查找、字幕和剪辑。
+Captae 没有把 yt-dlp 的几百个选项搬到界面上，只留下清晰度、格式、只下一段、去掉赞助片段、文件名这类日常会用的。其余力气花在 yt-dlp 不管的地方：下好以后的查找、字幕和剪辑。
 
 另一个不同是它不只靠 yt-dlp。抖音、小红书图文、B 站分 P 和 Threads 由 Captae 自己读，yt-dlp 读不了的网页可以用插件抓。下不了的时候，它会说清是要登录、地区限制还是网站改版，你不用去读英文报错。
 
-代价是可调的少。想自己写输出模板、想现在就用 SponsorBlock，Captae 1.1.0 满足不了你。
+代价是可调的少。文件名能自己定，但用的是 Captae 自己的几个变量；想直接写 yt-dlp 的输出模板和别的参数，Captae 满足不了你。
 
 ## Stacher：给想要全部开关的人
 

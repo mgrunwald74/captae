@@ -3,7 +3,7 @@ title: "Downie alternative: Captae vs Downie"
 description: Downie is a $19.99 video downloader for Mac. Captae is free and open source, and also runs on Windows, Linux and your own server. Compare sites, extensions, live recording, subtitles, editing and MCP.
 slug: captae-vs-downie
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 faq:
   - q: Is there a Windows version of Downie?
     a: No. Downie is a Mac app, with an iOS version in the EU. Captae runs on Windows and Linux as well as macOS.
@@ -13,13 +13,13 @@ faq:
     a: The Captae extension doesn't support Safari or Firefox. It works in Chromium browsers such as Chrome, Edge, Brave and Arc. With Safari, paste or drag the link into Captae.
 ---
 
-We make Captae. Facts about Downie come from its website and release notes, checked on December 30, 2026, for version 4.13.10. Captae is version 1.1.0.
+We make Captae. Facts about Downie come from its website and release notes, checked on December 30, 2026, for version 4.13.10. Captae is version 1.2.0.
 
 Downie is a carefully made Mac app that updates often, and nearly every entry in its release notes fixes a site or two. If you only use a Mac and don't mind paying $19.99, it deserves a look. Captae takes another route: it's free, open source, runs on more systems, and also handles organizing and editing after the download.
 
 ## Features
 
-| | Captae 1.1.0 | Downie 4.13.10 |
+| | Captae 1.2.0 | Downie 4.13.10 |
 |---|---|---|
 | Price | Free | $19.99 once, with a trial; also in Setapp |
 | Systems | macOS 12.3 or later, Windows, Linux, your own server | macOS 13 or later; iOS in the EU |

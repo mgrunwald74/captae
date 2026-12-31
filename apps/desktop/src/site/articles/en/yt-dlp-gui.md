@@ -3,7 +3,7 @@ title: "Best yt-dlp GUI: Captae, Stacher and Parabolic compared"
 description: Use yt-dlp without memorizing commands. Captae, Stacher 7, Parabolic and plain yt-dlp compared on price, platforms, subscriptions, clip downloads, SponsorBlock and media library.
 slug: yt-dlp-gui
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 faq:
   - q: Does yt-dlp have an official GUI?
     a: No, yt-dlp is a command line tool. Captae, Stacher and Parabolic are separate projects that use it to download.
@@ -17,14 +17,14 @@ yt-dlp is the most capable open source download engine around, and it only comes
 
 ## Side by side
 
-| | Captae 1.1.0 | Stacher 7.1.14 | Parabolic 2026.5.0 | yt-dlp |
+| | Captae 1.2.0 | Stacher 7.1.14 | Parabolic 2026.5.0 | yt-dlp |
 |---|---|---|---|---|
 | Price | Free | Free, with paid Premium | Free | Free |
 | Open source | AGPL-3.0 | No source on its site | MIT | Unlicense |
 | Platforms | macOS, Windows, Linux, server | macOS, Windows, Debian-based Linux | Linux, Windows, macOS | Cross-platform |
 | Save only a section | Yes | Yes | Yes | Yes |
 | Subscriptions | Yes | Yes | Not mentioned | With your own script |
-| Skip sponsor segments | Not yet | By adding yt-dlp arguments | Yes, on YouTube | Yes |
+| Skip sponsor segments | Yes, on YouTube, off by default | By adding yt-dlp arguments | Yes, on YouTube | Yes |
 | Custom yt-dlp arguments | Only for AI assistants, in advanced mode | Yes, with several saved configurations | Yes, in settings | All of them |
 | Media library | Free | Premium, with a 30-day trial | Not mentioned | No |
 | Subtitle search, editing, speech to text | Yes | Trimming | Not mentioned | No |
@@ -32,11 +32,11 @@ yt-dlp is the most capable open source download engine around, and it only comes
 
 ## Captae: for people who don't want to see arguments
 
-Captae doesn't try to put hundreds of yt-dlp options on screen. It keeps the everyday ones, such as quality, format and saving a section, and puts the rest of its effort into what yt-dlp leaves to you: finding, subtitling and editing what you saved.
+Captae doesn't try to put hundreds of yt-dlp options on screen. It keeps the everyday ones, such as quality, format, saving a section, removing sponsors and naming files, and puts the rest of its effort into what yt-dlp leaves to you: finding, subtitling and editing what you saved.
 
 It also doesn't depend on yt-dlp alone. Captae reads Douyin, Xiaohongshu image posts, multi-part Bilibili videos and Threads itself, and its extension can pick up media from pages yt-dlp can't read. When a download fails, it tells you whether you need to sign in, the video is region locked or the site has changed, so you don't have to decode an error log.
 
-The price is less control. If you want to write output templates or use SponsorBlock today, Captae 1.1.0 isn't enough.
+The price is less control. You can set how files are named, but with Captae's own set of variables. If you want to write yt-dlp output templates or pass other arguments yourself, Captae isn't enough.
 
 ## Stacher: for people who want every switch
 

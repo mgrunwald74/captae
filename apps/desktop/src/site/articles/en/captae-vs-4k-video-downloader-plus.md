@@ -3,7 +3,7 @@ title: "A free 4K Video Downloader Plus alternative: Captae compared"
 description: 4K Video Downloader Plus limits its free version and starts at $19.95 a year. Captae is free, open source and has no download limit. Compare platforms, channels, subtitles and editing.
 slug: captae-vs-4k-video-downloader-plus
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 faq:
   - q: Is 4K Video Downloader Plus free?
     a: It has a Starter version that stays free but limits how much you can download. The site doesn't give an exact number. Personal is $19.95 a year and Pro is $29.95 a year, and lifetime licenses are sold too.
@@ -23,7 +23,7 @@ Captae is free. There is no paid tier and no download limit, and it runs up to 6
 
 ## Features
 
-| | Captae 1.1.0 | 4K Video Downloader Plus |
+| | Captae 1.2.0 | 4K Video Downloader Plus |
 |---|---|---|
 | Platforms | macOS, Windows, Linux, your own server | macOS, Windows, Ubuntu; Android sold separately |
 | Playlists | Yes, pick what you want | Yes |

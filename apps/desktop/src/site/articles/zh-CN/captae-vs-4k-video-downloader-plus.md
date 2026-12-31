@@ -3,7 +3,7 @@ title: 4K Video Downloader Plus 的免费替代：和 Captae 对比
 description: 4K Video Downloader Plus 免费版有数量限制，付费每年 19.95 美元起；Captae 免费开源、不限数量。对比两款工具的价格、平台、频道下载、字幕和剪辑。
 slug: captae-vs-4k-video-downloader-plus
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 faq:
   - q: 4K Video Downloader Plus 是免费的吗？
     a: 有永久免费的 Starter 版，但下载数量有限制，官网没有写具体数字。付费的 Personal 每年 19.95 美元，Pro 每年 29.95 美元，也卖终身许可。
@@ -23,7 +23,7 @@ Captae 免费，没有付费版，不限下载数量，同时最多下 6 个。�
 
 ## 功能对比
 
-| | Captae 1.1.0 | 4K Video Downloader Plus |
+| | Captae 1.2.0 | 4K Video Downloader Plus |
 |---|---|---|
 | 平台 | macOS、Windows、Linux、自己的服务器 | macOS、Windows、Ubuntu，安卓版另卖 |
 | 播放列表 | 能，可以挑着下 | 能 |

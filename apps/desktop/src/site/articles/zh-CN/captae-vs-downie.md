@@ -3,7 +3,7 @@ title: Downie 替代品：Captae 和 Downie 对比
 description: Downie 是 19.99 美元的 Mac 视频下载器，Captae 免费开源，还有 Windows、Linux 和服务器版。对比网站支持、浏览器扩展、直播、字幕、剪辑和 MCP。
 slug: captae-vs-downie
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 faq:
   - q: Downie 有 Windows 版吗？
     a: 没有。Downie 是 Mac 应用，在欧盟另有 iOS 版。要在 Windows 或 Linux 上用，可以选 Captae。
@@ -13,13 +13,13 @@ faq:
     a: 插件不支持 Safari 和 Firefox，支持 Chrome、Edge、Brave、Arc 等 Chromium 浏览器。用 Safari 时可以把链接粘贴或拖进 Captae。
 ---
 
-Captae 是我们做的。Downie 的信息来自它的官网和更新日志，查证日期是 2026 年 12 月 30 日，版本是 4.13.10；Captae 是 1.1.0。
+Captae 是我们做的。Downie 的信息来自它的官网和更新日志，查证日期是 2026 年 12 月 30 日，版本是 4.13.10；Captae 是 1.2.0。
 
 Downie 是一款很讲究的 Mac 应用，更新很勤，翻它的更新日志，几乎每一版都在修网站。如果你只用 Mac，也愿意付 19.99 美元，它完全值得考虑。Captae 走的是另一条路：免费、开源、不挑系统，并且把下载以后的整理和剪辑也做了。
 
 ## 功能对比
 
-| | Captae 1.1.0 | Downie 4.13.10 |
+| | Captae 1.2.0 | Downie 4.13.10 |
 |---|---|---|
 | 价格 | 免费 | 19.99 美元买断，有试用；也在 Setapp 里 |
 | 系统 | macOS 12.3 起、Windows、Linux、自己的服务器 | macOS 13 起；欧盟有 iOS 版 |

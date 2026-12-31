@@ -3,7 +3,7 @@ title: "Self-hosted video downloaders: Captae, MeTube, Tube Archivist, Pinchflat
 description: Which video downloader should you run on a NAS or VPS? Captae, MeTube, Tube Archivist and Pinchflat compared on sites, subscriptions, library, Plex and Jellyfin support, and memory use.
 slug: self-hosted-video-downloader
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 faq:
   - q: Which self-hosted video downloader needs the least memory?
     a: Captae's default image can download and play with 1 core and 512 MB of memory. Tube Archivist asks for about 2 GB for small setups and about 4 GB for larger ones. MeTube and Pinchflat each run as a single container and don't state a memory requirement.
@@ -25,7 +25,7 @@ Put a downloader on a machine that's always on, and any phone, tablet or compute
 | Play in the browser | Yes | Stops once the file is written | Yes, and tracks what you've watched | Not what it's designed for |
 | Search subtitles | Yes | No | Yes | Not mentioned |
 | Edit, convert, make subtitles | Yes | No | Not mentioned | Not mentioned |
-| SponsorBlock | Not yet | Through yt-dlp options | Yes | Yes |
+| SponsorBlock | Yes, on YouTube, off by default | Through yt-dlp options | Yes | Yes |
 | Plex and Jellyfin | No | With your own file name templates | Plugins | Yes, a main feature |
 | Sign-in | Passkey or access password | Add it at your reverse proxy | Username and password | Optional username and password |
 | Multiple users | No, one owner | Not mentioned | Has read-only users | Not mentioned |
@@ -35,7 +35,7 @@ Put a downloader on a machine that's always on, and any phone, tablet or compute
 
 The server version has the same interface as the desktop app, so you can search subtitles, watch, cut a clip and convert files in the browser. With the extension installed in a desktop browser, a click on a web page can tell the server to download it. The default image runs with 1 core and 512 MB of memory, on amd64 and arm64.
 
-Its limits are clear too. It's for one person, has no SponsorBlock, and doesn't arrange files for Plex. Speech to text and visual search need the `full` image, which wants 2 GB of memory or more. We haven't tested it on a real Synology or QNAP yet.
+Its limits are clear too. It's for one person and doesn't arrange files for Plex. Speech to text and visual search need the `full` image, which wants 2 GB of memory or more. We haven't tested it on a real Synology or QNAP yet.
 
 ## MeTube: the simplest
 

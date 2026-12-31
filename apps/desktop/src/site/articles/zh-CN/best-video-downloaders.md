@@ -3,7 +3,7 @@ title: 2026 年视频下载器对比：9 款工具怎么选
 description: 对比 Captae、Downbit、4K Video Downloader Plus、Downie、Stacher、Parabolic、yt-dlp、JDownloader 2 和 Video DownloadHelper 的价格、平台、功能和是否开源，价格和功能都附官方出处。
 slug: best-video-downloaders
 date: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 faq:
   - q: 有没有免费又开源的视频下载器？
     a: 有。Captae（AGPL-3.0）、Parabolic（MIT）和 yt-dlp（Unlicense）都免费开源。Captae 自带素材库、浏览器插件和剪辑，Parabolic 是轻量的 yt-dlp 界面，yt-dlp 是命令行工具。
@@ -21,7 +21,7 @@ faq:
 
 | 工具 | 价格 | 平台 | 开源 | 适合谁 |
 |---|---|---|---|---|
-| Captae 1.1.0 | 免费，没有付费版 | macOS、Windows、Linux、自己的服务器 | 是，AGPL-3.0 | 下完还要找、剪、加字幕、交给 AI 的人 |
+| Captae 1.2.0 | 免费，没有付费版 | macOS、Windows、Linux、自己的服务器 | 是，AGPL-3.0 | 下完还要找、剪、加字幕、交给 AI 的人 |
 | Downbit 0.2.19 | 免费版；Pro 19 美元买断 | macOS、Windows、Linux（含 ARM） | 源代码没有公开 | 想要小巧原生应用的人 |
 | 4K Video Downloader Plus | 免费版有数量限制；Personal 每年 19.95 美元，Pro 每年 29.95 美元，也有终身许可 | macOS、Windows、Ubuntu，安卓版另卖 | 否 | 主要下 YouTube 频道和多语言配音的人 |
 | Downie 4 | 19.99 美元买断，有试用 | 只有 macOS（欧盟另有 iOS 版） | 否 | 只用 Mac、想要原生体验的人 |
@@ -35,15 +35,15 @@ faq:
 
 大多数下载器的工作到文件落进文件夹就结束了。Captae 会把它放进素材库，你可以搜字幕里说过的某句话，点一下就从那一秒开始放，再把那一句剪出来。没有字幕的视频，可以在本机把语音识别成字幕，声音不上传。还能用一句话搜画面，这一项 Intel Mac 上没有。
 
-下载本身该有的也都有：粘链接能挑清晰度，只下其中一段、录直播、订阅频道、转 MP3 和 FLAC、命令行、MCP，全部免费。浏览器插件把下载按钮放进 YouTube、B 站、X、小红书、抖音、TikTok、Instagram、Threads 和 Facebook 自己的按钮栏里。
+下载本身该有的也都有：粘链接能挑清晰度和格式，只下其中一段、录直播、订阅频道、去掉 YouTube 的赞助片段、自定义文件名、转 MP3 和 FLAC、命令行、MCP，全部免费。浏览器插件把下载按钮放进 YouTube、B 站、X、小红书、抖音、TikTok、Instagram、Threads 和 Facebook 自己的按钮栏里。
 
-不如别人的地方也有几处。1.1.0 还不能跳过赞助片段，不能自定义文件名规则，也不会按 Plex、Jellyfin 的目录结构存。插件没上架商店，要用开发者模式装，而且不支持 Firefox 和 Safari。安装包有 160 到 370 MB，因为 FFmpeg、yt-dlp 这些都装在里面了。Windows 安装包没有代码签名，第一次运行会被系统提醒。
+不如别人的地方也有几处。它还不会按 Plex、Jellyfin 的目录结构存。插件没上架商店，要用开发者模式装，而且不支持 Firefox 和 Safari。安装包有 160 到 370 MB，因为 FFmpeg、yt-dlp 这些都装在里面了。Windows 安装包没有代码签名，第一次运行会被系统提醒。
 
 ## 2. Downbit：小、快、完成度高
 
-Downbit 是 2026 年 10 月才出的新应用，安装包只有 10 MB 左右，引擎是用 Go 从头写的，不依赖 yt-dlp。内置浏览器很实用，遇到不认识的网页，打开放一遍就能抓到。跳过赞助片段、自定义文件名、按媒体服务器的目录结构存，这几样它有而 Captae 1.1.0 没有。
+Downbit 是 2026 年 10 月才出的新应用，安装包只有 10 MB 左右，引擎是用 Go 从头写的，不依赖 yt-dlp。内置浏览器很实用，遇到不认识的网页，打开放一遍就能抓到。它能按媒体服务器的目录结构存文件，Captae 1.2.0 还不能。
 
-它的免费版只存 MP4 和 M4A，同时下 2 个。只下一段、订阅频道、录直播、MP3 和命令行下载都在 19 美元的 Pro 里。更细的对比见 [Captae 和 Downbit](/zh-cn/compare/captae-vs-downbit/)。
+它的免费版只存 MP4 和 M4A，同时下 2 个。只下一段、订阅频道、录直播、去掉赞助片段、MP3 和命令行下载都在 19 美元的 Pro 里。更细的对比见 [Captae 和 Downbit](/zh-cn/compare/captae-vs-downbit/)。
 
 ## 3. 4K Video Downloader Plus：YouTube 重度用户
 
@@ -67,13 +67,13 @@ JDownloader 的强项是文件托管网站：批量抓链接、多连接下载�
 
 ## 怎么选
 
-想要免费开源，又希望下载、找片段、剪辑、字幕和 AI 都在一个地方，选 Captae。想要很小的安装包、马上就要跳过赞助片段，看 Downbit。只用 Mac，又想要 Safari 扩展，看 Downie。要把下载放到 NAS 上，看 [自己部署的视频下载器对比](/zh-cn/compare/self-hosted-video-downloader/)。
+想要免费开源，又希望下载、找片段、剪辑、字幕和 AI 都在一个地方，选 Captae。想要很小的安装包，或者视频要直接进 Plex，看 Downbit。只用 Mac，又想要 Safari 扩展，看 Downie。要把下载放到 NAS 上，看 [自己部署的视频下载器对比](/zh-cn/compare/self-hosted-video-downloader/)。
 
 请只下载你有权下载的内容，并遵守网站条款和当地法律。
 
 ## 出处
 
-- Captae：[功能说明](https://github.com/sol1560/Captae)、[1.1.0 安装包](https://github.com/sol1560/Captae/releases/latest)
+- Captae：[功能说明](https://github.com/sol1560/Captae)、[1.2.0 安装包](https://github.com/sol1560/Captae/releases/latest)
 - Downbit：[价格](https://downbit.app/zh/pricing)、[下载页](https://downbit.app/download)、[更新日志](https://downbit.app/changelog)、[格式文档](https://downbit.app/docs/formats)
 - 4K Video Downloader Plus：[产品页](https://www.4kdownload.com/products/videodownloader-42)、[价格和版本对比](https://www.4kdownload.com/buy/videodownloaderplus)
 - Downie：[产品页](https://software.charliemonroe.net/downie/)、[更新日志](https://software.charliemonroe.net/trial/downie/v4/rnotes.html)
