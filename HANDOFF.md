@@ -861,6 +861,15 @@ macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和
 
 - 微信群里有人选「只要声音 · MP3」，13 分 21 秒的抖音视频进度写着 190 MB。确实是把整个 1080p 下下来再抽声音：换算详情时没把单独的声音放进格式表，yt-dlp 只好拿最大的那个带声音的视频。
 - 现在有单独的声音就只下它，没有的（多半是一分钟以内的）从 540p 里抽，做法和量到的数见 DESIGN 4.8。
+## 1.1.0 之后：ffmpeg 用不了时画面和声音合不上（2026-12-29，还没发版）
+
+微信群里 Windows 用户反馈：YouTube 视频的画面和声音都下完了，最后报「G:\.captae-tmp\…\done\标题.mp4 → G:\标题.mp4: 系统找不到指定的文件」。
+原因是 ffmpeg 运行不了：yt-dlp 这时只警告一句，留下两个没合并的文件，退出码还是 0，Captae 去挪那个没做出来的文件。做法见 `docs/DESIGN.md` 的 yt-dlp 一段。
+
+- 那位用户的 ffmpeg 为什么运行不了**没有查到**（可能是杀毒软件，可能是设置里的路径失效）。这次只保证下载能合上；截缩略图、转格式、烧字幕还是要能用的 ffmpeg。
+- 测试：`cargo test -p captae-core --test ffmpeg_broken`（要本机有 ffmpeg、ffprobe、yt-dlp，缺了悄悄跳过），`CAPTAE_TEST_PATH_ONLY=1` 让调试版只在 PATH 里找程序。
+- Windows 实测（GitHub 的 windows-2025，装官方 1.1.0，存到 G 盘根目录，本机 DASH 视频，不是真的 YouTube）：1.1.0 在 ffmpeg 正常时没问题，删掉或弄坏 ffmpeg 就是上面那句；
+  新的命令行两种情况都合得上，接着 1.1.0 剩下的文件重试不用重下。脚本在提交 631371e 的 `.github/e2e-tmp/merge.py`。桌面端窗口没有单独点过。
 
 ## 目录
 
