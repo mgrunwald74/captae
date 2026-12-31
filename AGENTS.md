@@ -41,6 +41,8 @@
   改了 iOS 上给人看的文字跑 `python3 apps/ios/scripts/check-strings.py`（先 `apps/ios/scripts/sync-strings.sh`）；改了笔画识别跑 `apps/ios/scripts/test-ink.sh`；
   改了 iOS 存到手机的起名、扫码页的再认规矩（`Model/SaveName.swift`、`Pairing/ScanGate.swift`）跑 `apps/ios/scripts/test-logic.sh`；
   iOS 归档以后跑 `python3 apps/ios/scripts/check-privacy.py <归档里的 Captae.app>`（隐私清单和实际用到的接口对不对得上）。Android 的 release 开着 R8：加了 JNI 入口、反射用法要补 `app/proguard-rules.pro`，装 release 包把主路走一遍。
+- 改了 iOS 快捷指令（`apps/shortcuts/build.py`）：跑 `python3 apps/shortcuts/build.py` 和 `python3 apps/shortcuts/test.py`，再在登录了 iCloud 的 Mac 上跑 `apps/shortcuts/sign.sh`，`unsigned/` 和 `dist/` 一起提交；
+  改了插件连服务器的接口或配对码的算法，快捷指令也要跟着改。
 - 版本号：手机 App、服务器镜像都只读仓库根 `Cargo.toml` 的 `[workspace.package] version`（`scripts/mobile/version.sh`、`deploy/docker/build.sh`），不要在别处另写；
   桌面端另有三处要跟着改（`apps/desktop/src-tauri/tauri.conf.json`、`apps/desktop/package.json`、`extension/manifest.json`），发版以外的时候都不要动。
 - 要上外面的平台测试（Railway、Cloudflare 这类按用量计费的）：先问用户；部署之前先把删除写成脚本、在本机起一个到点自己删的后台保险，测完当场删、列一遍核对，不靠自己记得。

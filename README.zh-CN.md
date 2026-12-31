@@ -237,6 +237,8 @@ Windows 上支持 Chrome、Chromium、Edge 各渠道、Brave、Vivaldi、Opera�
 iPhone、iPad 和 Android 上的 Captae 还在做，没有和 1.0 一起发布，之后单独发布。现在桌面端和网页版的设置里没有「手机」这一组，也不能配对。
 
 > 手机 App 还没有发布到 App Store、TestFlight、GitHub Release 或 F-Droid。代码在仓库里（`apps/ios`、`apps/android`），可以自己从源码编（见下面「开发」），但配对电脑和自己的服务器要等手机 App 发布时才能用。
+
+在那之前，iPhone 和 iPad 上可以先用[快捷指令](apps/shortcuts/README.md)：把抖音、小红书的视频和图文、B 站的视频存进「照片」，或者把链接交给你的 Mac、自己的服务器下载。
 <!-- 发版占位（README-3）：手机 App 发布以后，把上面这句换成各自的下载入口和怎么装（和 README-2 是同一批信息）。 -->
 <!-- 手机 App 发布时：这一节原来写的「能做什么」「限制」在推迟手机版的那一次提交之前的 README 里，放回来、照当时的情况核对一遍。 -->
 
