@@ -109,6 +109,8 @@ const SETTINGS: Settings = {
   llmVision: q.has("llm") ? "yes" : "",
   aiAutoCategorize: true,
   aiSendCovers: true,
+  skipSponsors: false,
+  sponsorKinds: ["sponsor"],
   ytdlpPath: "",
   ffmpegPath: "",
   aria2Path: "",
@@ -765,6 +767,8 @@ export function createMock() {
     j.speed = 6;
   }
 
+  /** 要去掉赞助片段的任务（只有 YouTube，下完写去掉了多少） */
+  const skipping = new Set<number>();
   function finish(j: Job) {
     j.state = "done";
     j.phase = "done";
@@ -773,6 +777,10 @@ export function createMock() {
     j.doneAt = Date.now();
     j.assetId = ++state.libraryCount;
     j.path = `/Users/demo/Movies/Captae/${j.title}.mp4`;
+    if (skipping.delete(j.id)) {
+      j.sponsor = { n: 1, secs: 92 };
+      log(j, "去掉了 1 处赞助片段，一共 1:32");
+    }
     log(j, "已放进素材库");
     send(j);
     emit({ type: "finished", id: j.id, title: j.title, path: j.path, asset_id: j.assetId });
@@ -927,6 +935,7 @@ export function createMock() {
         probeStart.set(id, Date.now());
         log(j, "正在读取视频信息");
       }
+      if ((req.skip_sponsors ?? state.settings.skipSponsors) && !sec && SITE_OF(req.url) === "youtube") skipping.add(id);
       state.jobs.set(id, j);
       send(j);
       return copy(j);

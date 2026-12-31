@@ -336,6 +336,8 @@
   "正在传到对象存储 · {pct}%": "Envoi vers le stockage objet · {pct} %",
   "传到对象存储的进度": "Progression de l’envoi vers le stockage objet",
   "下载好了，正在传到对象存储": "Téléchargé, envoi vers le stockage objet en cours",
+  "去掉赞助片段": "Retirer les passages sponsorisés",
+  "去掉了{time}赞助": "{time} de sponsors retirés",
   "选清晰度和格式…": "Choisir la qualité et le format…",
   "选清晰度和格式": "Choisir la qualité et le format",
   "列出每一档的大小和码率": "Affiche la taille et le débit de chaque version",

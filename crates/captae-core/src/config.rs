@@ -199,6 +199,10 @@ pub struct Settings {
     /// 浏览器插件交来的地址不看这一项，一律拦
     #[serde(skip_serializing_if = "Option::is_none")]
     pub block_internal: Option<bool>,
+    /// 下 YouTube 视频时去掉赞助片段（sponsor.rs，数据来自 SponsorBlock）。默认不去
+    pub skip_sponsors: bool,
+    /// 去掉哪几种（sponsor::KINDS）：默认只有赞助广告
+    pub sponsor_kinds: Vec<String>,
     /// 加入 Apple Music 时默认加成什么：audio 只要音频 / video 音乐视频（music/，弹窗里改了也改这里；插件、AI 助手没指定时用它）
     pub music_form: String,
     /// 加入 Apple Music 时用 Shazam 认歌（会把几段声音的指纹发给 Apple）。关掉只按视频标题搜
@@ -241,6 +245,8 @@ impl Default for Settings {
             language: String::new(),
             theme: String::new(),
             block_internal: None,
+            skip_sponsors: false,
+            sponsor_kinds: vec!["sponsor".into()],
             music_form: "audio".into(),
             music_shazam: true,
         }

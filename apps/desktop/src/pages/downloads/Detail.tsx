@@ -8,7 +8,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { decimal, t, tx } from "@/i18n";
 import { errText, openUrl } from "@/lib/bridge";
-import { host, mb } from "@/lib/format";
+import { clock, host, mb } from "@/lib/format";
 import { notify } from "@/lib/notify";
 import { REVEAL } from "@/lib/os";
 import { getPref, setPref } from "@/lib/prefs";
@@ -402,6 +402,7 @@ function SaveAs({ j, view, settings }: { j: Job; view: View; settings: Settings 
           <span>
             {saveDirOf(j, settings)}
             {size}
+            {j.sponsor && ` · ${t("去掉了{time}赞助", { time: clock(j.sponsor.secs) })}`}
           </span>
         </div>
       </div>

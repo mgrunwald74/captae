@@ -108,6 +108,12 @@ export const JobRow = memo(function JobRow({ ref, job: j, view, waitKind, select
               </>
             )
           )}
+          {j.sponsor && (
+            <>
+              <span>·</span>
+              <span>{t("去掉了{time}赞助", { time: clock(j.sponsor.secs) })}</span>
+            </>
+          )}
           {j.from && (
             <>
               <span>·</span>

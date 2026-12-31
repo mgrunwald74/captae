@@ -336,6 +336,8 @@
   "正在传到对象存储 · {pct}%": "Uploading to object storage · {pct}%",
   "传到对象存储的进度": "Upload to object storage progress",
   "下载好了，正在传到对象存储": "Downloaded, uploading to object storage",
+  "去掉赞助片段": "Remove sponsor segments",
+  "去掉了{time}赞助": "{time} of sponsors removed",
   "选清晰度和格式…": "Choose quality and format…",
   "选清晰度和格式": "Choose quality and format",
   "列出每一档的大小和码率": "Lists the size and bitrate of each option",

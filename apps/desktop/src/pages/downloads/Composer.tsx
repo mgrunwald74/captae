@@ -10,6 +10,7 @@ import {
   ClipboardIcon,
   FileVideoIcon,
   Globe02Icon,
+  MegaphoneOffIcon,
   PlayListIcon,
   PlusSignIcon,
   ScissorIcon,
@@ -56,6 +57,9 @@ export type ComposerProps = {
   /** 只下一段：null 是整个下载 */
   section: Section | null;
   onSection: (s: Section | null) => void;
+  /** 去掉赞助片段：null 是照设置里的（只有 YouTube 链接有这一项） */
+  sponsors: boolean | null;
+  onSponsors: (on: boolean) => void;
   busy: boolean;
   onSubmit: () => void;
   onPaste: () => void;
@@ -70,8 +74,9 @@ export type ComposerProps = {
   autoFocus?: boolean;
 };
 
-export function Composer({ value, onChange, fmt, onFmt, pick, onPick, preset, onPreset, section, onSection, busy, onSubmit, onPaste, onPasteText, fromShare, known, onOpenKnown, inputRef, autoFocus }: ComposerProps) {
+export function Composer({ value, onChange, fmt, onFmt, pick, onPick, preset, onPreset, section, onSection, sponsors, onSponsors, busy, onSubmit, onPaste, onPasteText, fromShare, known, onOpenKnown, inputRef, autoFocus }: ComposerProps) {
   const presets = useApp((s) => s.presets);
+  const skipDefault = useApp((s) => !!s.settings?.skipSponsors);
   const [atOpen, setAtOpen] = useState(false);
   const [secOpen, setSecOpen] = useState(false);
   // 从链接里的时间点打开「只下一段」时预先填好的那一段（开始 = 时间点，结束 = 往后 60 秒）
@@ -89,6 +94,9 @@ export function Composer({ value, onChange, fmt, onFmt, pick, onPick, preset, on
   const det = clean ? detect(links[0] ?? clean) : null;
   const okMulti = multi ? multi.filter((l) => { const d = detect(l); return d && !d.unsupported; }).length : 0;
   const time = det && !multi && !section ? linkTime(det.url) : null;
+  // 只下一段时时间是自己选的，不再去掉里面的赞助片段
+  const youtube = multi ? multi.some((l) => detect(l)?.site === "youtube") : det?.site === "youtube";
+  const skip = sponsors ?? skipDefault;
   const canSend = (multi ? okMulti > 0 : !!det && !det.unsupported) && !busy;
   // 有几档可选的：一条网页链接（直链就一个文件，M3U8 读到以后再选，视频号只有一档）
   const canList = !!det && !multi && det.kind === "page" && !det.unsupported && !det.channels;
@@ -160,6 +168,7 @@ export function Composer({ value, onChange, fmt, onFmt, pick, onPick, preset, on
             ...(presets.length ? [{ label: t("用预设…"), icon: SparklesIcon, onSelect: () => setTimeout(() => setAtOpen(true), 0) }] : []),
             // 菜单关掉时焦点回到「+」，等它回去了再打开（同上面的「用预设…」）
             { label: section ? t("改要下的那一段…") : t("只下一段…"), icon: ScissorIcon, disabled: !!multi, onSelect: () => setTimeout(() => openSection(null), 0) },
+            ...(youtube ? [{ label: t("去掉赞助片段"), icon: MegaphoneOffIcon, type: "checkbox" as const, checked: skip && !section, disabled: !!section, onSelect: () => onSponsors(!skip) }] : []),
             { label: t("下载设置"), icon: Settings02Icon, divider: true, onSelect: () => openDialog("settings") },
           ]}
           trigger={({ triggerProps }) => <IconButton icon={PlusSignIcon} label={t("更多选项")} size="sm" title="" {...triggerProps} />}

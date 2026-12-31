@@ -451,6 +451,20 @@
   "第 {n} 个：图片": "N° {n} : image",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "Cette publication est introuvable sur la page Threads. Réessayez dans un moment",
   "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indique que cette publication n’est pas disponible : elle a peut-être été supprimée, ou le compte de l’auteur est privé",
+  "只有 YouTube 的视频能去掉赞助片段，这个整个下载": "Seules les vidéos YouTube permettent de retirer les passages sponsorisés ; celle-ci est téléchargée en entier",
+  "SponsorBlock 上没有人标过这个视频的赞助片段，整个下载": "Personne n’a signalé de passage sponsorisé pour cette vidéo sur SponsorBlock ; elle est téléchargée en entier",
+  "连不上 SponsorBlock，查不到哪里是赞助片段，整个下载": "Impossible de joindre SponsorBlock pour repérer les passages sponsorisés ; la vidéo est téléchargée en entier",
+  "下载完了，正在剪掉赞助片段": "Téléchargé. Coupe des passages sponsorisés en cours",
+  "标出来的赞助片段都太短，没有剪": "Les passages sponsorisés signalés sont trop courts ; rien n’a été coupé",
+  "去掉了 {n} 处赞助片段，一共 {dur}": {
+    "one": "{n} passage sponsorisé retiré, {dur} au total",
+    "other": "{n} passages sponsorisés retirés, {dur} au total"
+  },
+  "赞助片段剪不掉（{err}），整个保存": "Impossible de couper les passages sponsorisés ({err}) ; la vidéo a été enregistrée en entier",
+  "读不出这个文件有多长": "Impossible de lire la durée de ce fichier",
+  "文件和网站上的视频不一样长": "Le fichier n’a pas la même durée que la vidéo du site",
+  "读不出关键帧": "Impossible de lire les images clés",
+  "标注说整个视频都是要去掉的": "Toute la vidéo est signalée comme à retirer",
   "这个链接没有别的清晰度可选，直接下载就行": "Ce lien ne propose pas d’autre qualité. Téléchargez-le directement",
   "选的那一档现在没有了，改下最接近的": "La version choisie n’est plus disponible, la plus proche est téléchargée à la place",
   "不认识的格式编号": "Identifiant de format inconnu"

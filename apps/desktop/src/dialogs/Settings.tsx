@@ -28,6 +28,7 @@ import { restartOnboarding } from "@/dialogs/Onboarding";
 import { Phones } from "@/dialogs/SettingsPhones";
 import { PHONES_ENABLED } from "@/lib/phones";
 import { EngineCard, SearchSettings } from "@/dialogs/SettingsEngine";
+import { SponsorSettings } from "@/dialogs/SettingsSponsor";
 import { MusicSettings } from "@/dialogs/SettingsMusic";
 import { isMac } from "@/lib/os";
 import { NoteList } from "@/shell/AppUpdate";
@@ -121,6 +122,7 @@ function Body({ s, open }: { s: Settings; open: boolean }) {
             onChange={(e) => setSettings({ hwEncode: e.target.checked })}
           />
         </div>
+        <SponsorSettings s={s} />
       </div>
 
       <LoginSites s={s} open={open} />

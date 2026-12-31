@@ -537,6 +537,22 @@ AI 助手 `download` 的 `start` / `end` / `precise`（秒或「1:23」，错的
 - **从下载页订阅**：粘了频道、播放列表、播客链接停在选条目时（`Job.listKind`，重开 Captae 恢复出来的也带着），选条目那里有「订阅这个频道 / 播放列表 / 播客」，点了用默认设置（只提醒）订上，按钮换成「订阅了」。
 - 从外面打开订阅页（`--page subs`、插件和控制接口的 `page: "subs"`）也认。
 
+### 4.13 去掉赞助片段（`sponsor.rs`，2026-12-30，微信群用户对照 Downbit 提的）
+
+只做 YouTube：`Settings.skipSponsors`（默认关）、`sponsorKinds`（默认只有 `sponsor`），这一次要不要由 `AddRequest.skip_sponsors` 定（没写照设置）。入口：设置 › 下载（桌面端、网页版共用 `dialogs/SettingsSponsor.tsx`）、
+下载页「+」菜单（认出 YouTube 链接才有）、AI 助手 `download` 的 `skip_sponsors`、命令行 `--skip-sponsors`；插件、订阅、手机交来的任务照设置。
+
+- **标注**：SponsorBlock 的 `GET /api/skipSegments/<视频编号 SHA-256 的前 4 位>`，回来一批、在本机挑出要的那个。10 秒超时、失败再试一次，404 是没人标过。标的时候的时长和现在差得多的不要（照 yt-dlp 的规矩：
+  差不到 1 秒，或者不到 5 秒而且不到片段长度的 5%），重叠和挨着的合并。地址可以用环境变量 `CAPTAE_SPONSORBLOCK_API` 换（自己的镜像、测试）。查不到、连不上都整个下载，任务记录里说明。
+- **剪**：下完、转格式以前，用按剪辑方案导出的那一套（`edl_export`，无损、拼成一条）留下别的段，再改回原来的文件名。留下的每段只能从关键帧开始，所以赞助的结尾往前收到关键帧：可能剩几秒赞助，不会少正片；收完不到 1 秒的不剪。
+  文件和网站说的时长差 3 秒以上时时间对不上，不剪。剪不了时整个保存并说明。剪的时候取消、退出，下好的文件由 `tasks::Partial` 删掉（那时还没记到任务上）。
+- **为什么不用 yt-dlp 的 `--sponsorblock-remove`**：不加 `--force-keyframes-at-cuts`（要重新编码）时，它剪完实际从哪接上是不知道的，网站字幕没法跟着对。
+- **剪了哪些**（`Cuts`：原来多长、留下哪几段、每段在成品里从哪开始、去掉哪几种）存在 `asset_cache` 的 `sponsor_cuts`。网站字幕（`subtitle::platform_for`、`from_url`、双语的第二条、发给 AI）都按它挪时间，去掉的那几句不要；
+  语音识别是听剪完的文件，不用挪。转成别的格式、长度没变的跟着带上。「以前下过就直接用」（`same_download`）只认按同样几种剪过的，要完整的时候不拿剪过的交差。`find_by_url` 照样算下载过。
+  每段的开始是导出时量的（`Exported.starts`）：照搬包剪出来的每段会多带几帧，只按标的时间累加的话，真视频剪 6 处、到结尾字幕早了 0.68 秒。
+- **没做**：B 站。那边的同类数据服务 bsbsb.top 在 2026-12 停了。
+- 任务上有 `sponsor: {n, secs}`，列表和详情写「去掉了 1:32 赞助」；4.5 核对时长时减掉它。测试：`sponsor::tests`、`queue::tests::skips_sponsors`（本机假服务 + 假 yt-dlp，看接缝两边的颜色和字幕时间）。
+
 ## 5. 登录和人机验证
 
 原则：用户自己登录、自己点验证，Captae 只是把登录状态交给 Captae Engine（yt-dlp 和各站点的解析）。不自动破解验证码，不绕过 DRM。登录状态有三个来源，按这个顺序用：
@@ -1177,7 +1193,7 @@ AI 助手页据此显示「已连接 · Claude Desktop · 2 分钟前用过」�
   模板正文也不让 AI 调它（用 share_video 文字稿里的时间），关掉 `trim` 时「能剪出来的片段」只问用户要哪几段。
   `initialize` 的 capabilities 多了 `prompts`、`resources`（listChanged）：工具开关变了发 tools 的 list_changed 时，prompts、resources 的也一起发。
 - `download` 失败返回 `{"error": "DOWNLOAD_FAILED", "message", "code", "raw", "action", "next", "startsAt"?}`，AI 能据此告诉用户下一步。遇到列表、没给 `items` 时返回 `status: "choose"` 和 `entries`，
-  AI 用同一个链接加 `items` 再调一次；`record_live: true` 从现在开始录直播；`start` / `end` / `precise` 只下一段（4.9）。
+  AI 用同一个链接加 `items` 再调一次；`record_live: true` 从现在开始录直播；`start` / `end` / `precise` 只下一段（4.9）；`skip_sponsors` 去掉赞助片段（4.13）。
 - 基础模式下 AI 只能用这些参数，Captae 自己决定编码细节；高级模式打开后才接受 `ytdlp_args`、`aria2_args`、`ffmpeg_args`、`overwrite`。用户可以整体关掉 AI 访问，也可以单独关某个工具。
   每次调用（包括被拒绝的）都记录，按「改了东西 / 只读 / 没让做」（`agent_calls.kind`）分开留：后面查得再多，前面做过的事还在（2026-12，安全扫描 F23；原来只留最近的，连着查几百次就能把前面的挤掉）。
   AI 助手看不到任何 cookie；它发起的下载交给桌面端时，和其他任务一样按第 5 节的规则用登录状态。

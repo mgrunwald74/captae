@@ -339,6 +339,8 @@
   "正在传到对象存储 · {pct}%": "Subiendo al almacenamiento de objetos · {pct} %",
   "传到对象存储的进度": "Progreso de la subida al almacenamiento de objetos",
   "下载好了，正在传到对象存储": "Descargado, subiendo al almacenamiento de objetos",
+  "去掉赞助片段": "Quitar segmentos de patrocinio",
+  "去掉了{time}赞助": "{time} de patrocinio quitados",
   "选清晰度和格式…": "Elegir calidad y formato…",
   "选清晰度和格式": "Elegir calidad y formato",
   "列出每一档的大小和码率": "Muestra el tamaño y la tasa de bits de cada una",

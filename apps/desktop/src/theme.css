@@ -2379,6 +2379,13 @@ button {
 .cp-set-sw {
   padding: 10px 0;
 }
+/* 去掉赞助片段：开关下面选去掉哪几种（SettingsSponsor.tsx） */
+.cp-sponsor-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 12px 0 10px;
+}
 /* 设置里的下拉框：至少这么宽（一组里几个一样宽、对得齐）；选中的那一项比它长时跟着内容变宽，不截
    （原来写死 108px，日文「選択してください」放不下）。再长也不超过 240px，超了才末尾省略 */
 .cp-set-select {

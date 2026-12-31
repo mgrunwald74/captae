@@ -144,6 +144,9 @@ pub struct AddRequest {
     /// 直链和 M3U8 整个下完再截出这一段（同素材库的剪辑），只留片段
     #[serde(skip_serializing_if = "Option::is_none")]
     pub section: Option<Section>,
+    /// 去掉赞助片段（sponsor.rs，只有 YouTube）：不写就照设置里的
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skip_sponsors: Option<bool>,
     /// 订阅加进来的（subs.rs）：订阅里那一条的编号。跟着任务存进 queue.json：任务编号每次打开 Captae 都重新排，
     /// 任务结束、被取消时按它回写订阅（选条目拆出来的任务也带着）
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -323,6 +326,13 @@ pub struct Rec {
     pub full: bool,
 }
 
+/// 下完以后去掉了几处赞助片段、一共多少秒（sponsor.rs）
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct SponsorCut {
+    pub n: usize,
+    pub secs: f64,
+}
+
 fn ser_fail<S: serde::Serializer>(f: &Option<crate::errors::Failure>, s: S) -> Result<S::Ok, S::Error> {
     match f {
         Some(f) => f.to_json().serialize(s),
@@ -469,6 +479,9 @@ pub struct Job {
     /// 只下一段（请求里的 `section`，界面上写「只下 1:23–4:56」）
     #[serde(skip_serializing_if = "Option::is_none")]
     pub section: Option<Section>,
+    /// 去掉了赞助片段：几处、一共多少秒
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sponsor: Option<SponsorCut>,
     /// 图集：第几张了（界面上写「第 4/9 张」「9 张，其中 1 张实况」「2 张没下成 · 重试这 2 张」）
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gallery: Option<GalleryState>,

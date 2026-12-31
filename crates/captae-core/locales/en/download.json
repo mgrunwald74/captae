@@ -451,6 +451,20 @@
   "第 {n} 个：图片": "No. {n}: image",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "Couldn’t find this post on the Threads page. Try again in a little while",
   "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads says this post isn’t available: it may have been deleted, or the author’s account is private",
+  "只有 YouTube 的视频能去掉赞助片段，这个整个下载": "Sponsor segments can only be removed from YouTube videos, so this one is downloaded whole",
+  "SponsorBlock 上没有人标过这个视频的赞助片段，整个下载": "Nobody has marked sponsor segments for this video on SponsorBlock, so it's downloaded whole",
+  "连不上 SponsorBlock，查不到哪里是赞助片段，整个下载": "Couldn't reach SponsorBlock to look up the sponsor segments, so the whole video is downloaded",
+  "下载完了，正在剪掉赞助片段": "Downloaded. Cutting out the sponsor segments",
+  "标出来的赞助片段都太短，没有剪": "The marked sponsor segments are all too short, so nothing was cut",
+  "去掉了 {n} 处赞助片段，一共 {dur}": {
+    "one": "Removed {n} sponsor segment, {dur} in total",
+    "other": "Removed {n} sponsor segments, {dur} in total"
+  },
+  "赞助片段剪不掉（{err}），整个保存": "Couldn't cut out the sponsor segments ({err}), so the whole video was saved",
+  "读不出这个文件有多长": "Couldn't read how long this file is",
+  "文件和网站上的视频不一样长": "The file isn't the same length as the video on the site",
+  "读不出关键帧": "Couldn't read the keyframes",
+  "标注说整个视频都是要去掉的": "The whole video is marked for removal",
   "这个链接没有别的清晰度可选，直接下载就行": "This link has no other qualities to choose from. Just download it",
   "选的那一档现在没有了，改下最接近的": "The version you picked is no longer available, so the closest one is downloaded instead",
   "不认识的格式编号": "Unknown format ID"

@@ -451,6 +451,20 @@
   "第 {n} 个：图片": "N.º {n}: imagen",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "No se encontró esta publicación en la página de Threads. Vuelve a intentarlo dentro de un rato",
   "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indica que esta publicación no está disponible: puede que se haya eliminado o que la cuenta del autor sea privada",
+  "只有 YouTube 的视频能去掉赞助片段，这个整个下载": "Solo se pueden quitar los segmentos de patrocinio de los vídeos de YouTube, así que este se descarga entero",
+  "SponsorBlock 上没有人标过这个视频的赞助片段，整个下载": "Nadie ha marcado segmentos de patrocinio de este vídeo en SponsorBlock; se descarga entero",
+  "连不上 SponsorBlock，查不到哪里是赞助片段，整个下载": "No se pudo conectar con SponsorBlock para buscar los segmentos de patrocinio; se descarga el vídeo entero",
+  "下载完了，正在剪掉赞助片段": "Descargado. Cortando los segmentos de patrocinio",
+  "标出来的赞助片段都太短，没有剪": "Los segmentos de patrocinio marcados son demasiado cortos; no se cortó nada",
+  "去掉了 {n} 处赞助片段，一共 {dur}": {
+    "one": "Se quitó {n} segmento de patrocinio, {dur} en total",
+    "other": "Se quitaron {n} segmentos de patrocinio, {dur} en total"
+  },
+  "赞助片段剪不掉（{err}），整个保存": "No se pudieron cortar los segmentos de patrocinio ({err}); se guardó el vídeo entero",
+  "读不出这个文件有多长": "No se pudo leer la duración de este archivo",
+  "文件和网站上的视频不一样长": "El archivo no dura lo mismo que el vídeo del sitio",
+  "读不出关键帧": "No se pudieron leer los fotogramas clave",
+  "标注说整个视频都是要去掉的": "Todo el vídeo está marcado para quitarse",
   "这个链接没有别的清晰度可选，直接下载就行": "Este enlace no tiene otras calidades para elegir. Descárgalo directamente",
   "选的那一档现在没有了，改下最接近的": "La versión elegida ya no está disponible; se descarga la más parecida",
   "不认识的格式编号": "ID de formato desconocido"

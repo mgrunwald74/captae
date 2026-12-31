@@ -712,6 +712,16 @@ pub async fn platform(core: &Core, url: &str, lang: Option<&str>, work: &Path) -
     Ok((cues, code))
 }
 
+/// 给素材库里的一条素材下网站字幕：去掉过赞助片段的，时间挪到剪完以后的（sponsor.rs）
+pub async fn platform_for(core: &Core, asset_id: i64, url: &str, lang: Option<&str>, work: &Path) -> Result<(Vec<Cue>, String)> {
+    let (cues, code) = platform(core, url, lang, work).await?;
+    let cues = crate::sponsor::fit_cues(core, asset_id, cues);
+    if cues.is_empty() {
+        bail!(tr!("网站字幕是空的"));
+    }
+    Ok((cues, code))
+}
+
 /// 从字幕列表里挑一条：`want` 给了短代码（zh、en）就只看这门语言；没给时先看界面语言 `ui`。人工字幕排在自动字幕前面（列表本来就是这个顺序）。
 /// 语言按 `lang_base` 取（B 站 AI 字幕的 ai-zh 算 zh）
 pub fn pick_track<'a>(list: &'a [Track], want: Option<&str>, ui: &str) -> Option<&'a Track> {
@@ -842,6 +852,11 @@ pub async fn from_url(core: &Core, o: UrlSubs, on: impl Fn(f64, &str)) -> Result
     if cues.is_empty() {
         bail!(tr!("网站字幕是空的"));
     }
+    // 已经在素材库里的：字幕放在那个视频旁边，去掉过赞助片段的要对上它的时间
+    let asset = core.lib.find_by_url(&o.url, true)?.filter(|a| a.kind == "video" && a.path.exists());
+    if let Some(a) = &asset {
+        cues = crate::sponsor::fit_cues(core, a.id, cues);
+    }
     let mut lang = o.code.clone();
     let orig = (lang.clone(), cues.clone());
     if o.translate {
@@ -850,7 +865,6 @@ pub async fn from_url(core: &Core, o: UrlSubs, on: impl Fn(f64, &str)) -> Result
         lang = crate::i18n::current().code().to_string();
     }
     on(0.95, &tr!("正在保存字幕…"));
-    let asset = core.lib.find_by_url(&o.url, true)?.filter(|a| a.kind == "video" && a.path.exists());
     let (dir, stem) = match &asset {
         Some(a) => (a.path.parent().map(Path::to_path_buf).unwrap_or_default(), a.path.file_stem().unwrap_or_default().to_string_lossy().to_string()),
         None => {
@@ -1042,7 +1056,7 @@ pub async fn run(core: &Core, asset_id: i64, url: &str, media: &Path, o: &SubOpt
     let (cues, lang, source) = match o.source {
         Source::Platform => {
             first(0.5);
-            let (c, l) = platform(core, url, o.language.as_deref(), &work).await?;
+            let (c, l) = platform_for(core, asset_id, url, o.language.as_deref(), &work).await?;
             (c, l, "platform")
         }
         Source::Whisper => {
@@ -1052,7 +1066,7 @@ pub async fn run(core: &Core, asset_id: i64, url: &str, media: &Path, o: &SubOpt
         Source::Auto => {
             // 网站上可能没有：先只报一点，改用识别时从这里接着往上走，不倒退
             first(0.05);
-            match platform(core, url, o.language.as_deref(), &work).await {
+            match platform_for(core, asset_id, url, o.language.as_deref(), &work).await {
                 Ok((c, l)) => (c, l, "platform"),
                 Err(_) => {
                     let (c, l) = whisper(core, media, o.language.as_deref(), &model, |x| first(0.05 + 0.95 * x)).await?;
@@ -1067,7 +1081,7 @@ pub async fn run(core: &Core, asset_id: i64, url: &str, media: &Path, o: &SubOpt
     let mut trans_lang = None;
     let (cues, pair) = match &o.translate_to {
         Some(to) => {
-            let (t, tl) = second_language(core, url, o.translate_track.as_deref(), &cues, to, &work, |x| on(0.5 + 0.25 * x)).await?;
+            let (t, tl) = second_language(core, asset_id, url, o.translate_track.as_deref(), &cues, to, &work, |x| on(0.5 + 0.25 * x)).await?;
             trans_lang = tl;
             store_cues(core, asset_id, to, "translated", &t);
             // 双语：文件里一句两行，烧进画面时用两种样式（pair）
@@ -1103,13 +1117,13 @@ pub async fn run(core: &Core, asset_id: i64, url: &str, media: &Path, o: &SubOpt
 
 /// 译文从哪来（2026-12-17）：给了 `track` 就下网站上的这一条、按时间对到原文上（[`align_to`]）；没给、或者下不成而设置里填了 AI 模型，
 /// 用 AI 模型翻（下不成时任务说明里写一句）。回 (和原文一一对应的译文, 译文的语言代码)
-async fn second_language(core: &Core, url: &str, track: Option<&str>, cues: &[Cue], to: &str, work: &Path, mut on: impl FnMut(f64)) -> Result<(Vec<Cue>, Option<String>)> {
+async fn second_language(core: &Core, asset_id: i64, url: &str, track: Option<&str>, cues: &[Cue], to: &str, work: &Path, mut on: impl FnMut(f64)) -> Result<(Vec<Cue>, Option<String>)> {
     if let Some(code) = track {
         let got = async {
             if url.is_empty() {
                 bail!(tr!("这个素材没有来源链接，没法下载网站字幕"));
             }
-            let other = parse(&fetch_one(&core.toolbox(), url, code, work, None).await?);
+            let other = crate::sponsor::fit_cues(core, asset_id, parse(&fetch_one(&core.toolbox(), url, code, work, None).await?));
             let t = align_to(cues, &other);
             if t.iter().all(|c| c.text.trim().is_empty()) {
                 bail!(tr!("网站上的这条字幕和原文的时间对不上"));
