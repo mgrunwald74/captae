@@ -52,6 +52,18 @@ pub fn set_of(url: &str) -> Option<PlaylistRef> {
     Some(PlaylistRef { id, url: u.to_string(), index: Some(index), ..Default::default() })
 }
 
+/// 分 P 视频的标题里，这一 P 自己的那段：「整套的标题 p19 课本解读」→「p19 课本解读」。yt-dlp 就是这样拼的。
+/// 第几 P 看地址里的 `?p=`，没有就看视频编号（`BV…_p19`）
+pub fn part_of<'a>(title: &'a str, url: &str, id: Option<&str>) -> Option<&'a str> {
+    if !is_link(url) {
+        return None;
+    }
+    let n = set_of(url).and_then(|s| s.index).or_else(|| id?.rsplit_once("_p")?.1.parse().ok())?;
+    let mark = format!(" p{n:02}");
+    let at = title.match_indices(&mark).map(|(i, _)| i).find(|i| title[i + mark.len()..].chars().next().is_none_or(char::is_whitespace))?;
+    Some(title[at..].trim())
+}
+
 /// B 站写了 `?p=` 的链接：再读一次分 P 列表，知道一共几 P（界面上写「第 2 P，共 5 P」，可以去选别的）。
 /// 只有 1 P 的（分享链接常带 `?p=1`）不算分 P 视频；列表读不到时照旧，只是不写共几 P
 pub async fn set(http: &reqwest::Client, url: &str) -> Option<PlaylistRef> {
@@ -391,5 +403,19 @@ mod tests {
         let s = bangumi_season(&v, "267852").unwrap();
         assert_eq!((s.url.as_str(), s.count, s.index), ("https://www.bilibili.com/bangumi/play/ss26801", Some(2), Some(2)));
         assert!(bangumi_season(&json!({"code": -404}), "1").is_none());
+    }
+
+    #[test]
+    fn part_names() {
+        let u = "https://www.bilibili.com/video/BV1LpD3YsETa?p=2";
+        assert_eq!(part_of("一套课 p02 第二讲", u, None), Some("p02 第二讲"));
+        assert_eq!(part_of("一套课 p02", u, None), Some("p02"));
+        assert_eq!(part_of("一套课 p12 第十二讲", "https://www.bilibili.com/video/BV1LpD3YsETa", Some("BV1LpD3YsETa_p12")), Some("p12 第十二讲"));
+        assert_eq!(part_of("一套课 p120 第 120 讲", "https://www.bilibili.com/video/BV1LpD3YsETa?p=120", None), Some("p120 第 120 讲"));
+        // 对不上第几 P 的、不是分 P 的、别的网站的都不算
+        assert_eq!(part_of("一套课 p03 第三讲", u, None), None);
+        assert_eq!(part_of("一套课 p022", u, None), None);
+        assert_eq!(part_of("一个视频 p02 花絮", "https://www.bilibili.com/video/BV1LpD3YsETa", Some("BV1LpD3YsETa")), None);
+        assert_eq!(part_of("A p02 b", "https://example.com/video/x?p=2", None), None);
     }
 }

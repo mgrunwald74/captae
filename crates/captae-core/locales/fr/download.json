@@ -451,6 +451,8 @@
   "第 {n} 个：图片": "N° {n} : image",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "Cette publication est introuvable sur la page Threads. Réessayez dans un moment",
   "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indique que cette publication n’est pas disponible : elle a peut-être été supprimée, ou le compte de l’auteur est privé",
+  "正在把标题、封面这些写进文件": "Enregistrement du titre, de la miniature et d’autres infos dans le fichier",
+  "标题、封面没能写进文件，视频本身没有影响": "Impossible d’enregistrer le titre et la miniature dans le fichier. La vidéo elle-même n’est pas affectée",
   "只有 YouTube 的视频能去掉赞助片段，这个整个下载": "Seules les vidéos YouTube permettent de retirer les passages sponsorisés ; celle-ci est téléchargée en entier",
   "SponsorBlock 上没有人标过这个视频的赞助片段，整个下载": "Personne n’a signalé de passage sponsorisé pour cette vidéo sur SponsorBlock ; elle est téléchargée en entier",
   "连不上 SponsorBlock，查不到哪里是赞助片段，整个下载": "Impossible de joindre SponsorBlock pour repérer les passages sponsorisés ; la vidéo est téléchargée en entier",

@@ -1,7 +1,7 @@
 //! yt-dlp 路径。先 `-J` 读信息（界面上的「读取视频信息」），再用 `--load-info-json` 下载，
 //! 避免重复解析页面；进度用 `--progress-template` 输出成一行一条的机器可读格式。
 
-use super::{Ctx, MediaInfo, Output, SpeedMeter};
+use super::{Chapter, Ctx, MediaInfo, Output, SpeedMeter};
 use crate::errors::{self, ErrorCode, Failure};
 use crate::login::Auth;
 use crate::model::{AddRequest, Entry, PlaylistRef};
@@ -49,7 +49,39 @@ pub fn info_from_json(v: &Value) -> MediaInfo {
         filesize: v.get("filesize").or_else(|| v.get("filesize_approx")).and_then(Value::as_u64),
         subtitles: subs,
         live_status: s("live_status"),
+        id: s("id").filter(|i| !i.trim().is_empty()),
+        date: upload_date(v),
+        chapters: chapters(v),
     }
+}
+
+/// 上传日期，`2026-12-30`。有的网站只给时间戳（抖音、Threads）
+fn upload_date(v: &Value) -> Option<String> {
+    let day = |k: &str| {
+        let s = v.get(k)?.as_str()?;
+        (s.len() == 8 && s.bytes().all(|b| b.is_ascii_digit())).then(|| format!("{}-{}-{}", &s[..4], &s[4..6], &s[6..]))
+    };
+    day("upload_date").or_else(|| day("release_date")).or_else(|| {
+        let t = v.get("timestamp").or_else(|| v.get("release_timestamp"))?.as_f64()?;
+        let d = time::OffsetDateTime::from_unix_timestamp(t as i64).ok()?;
+        Some(format!("{:04}-{:02}-{:02}", d.year(), u8::from(d.month()), d.day()))
+    })
+}
+
+/// 章节。太多的（自动生成的、有毛病的）只要前面这些
+const MAX_CHAPTERS: usize = 500;
+
+fn chapters(v: &Value) -> Vec<Chapter> {
+    let list = v.get("chapters").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+    list.iter()
+        .take(MAX_CHAPTERS)
+        .filter_map(|c| {
+            let n = |k: &str| c.get(k).and_then(Value::as_f64).filter(|x| x.is_finite() && *x >= 0.0);
+            let (start, end) = (n("start_time")?, n("end_time")?);
+            let title = c.get("title").and_then(Value::as_str).unwrap_or("").trim().chars().take(200).collect();
+            (end > start).then_some(Chapter { start, end, title })
+        })
+        .collect()
 }
 
 /// 下载时要知道的视频形状：竖屏（清晰度按短边，选格式要按宽度）、单张图片（不装进 MP4）
@@ -286,14 +318,13 @@ pub fn named_after(stem: &str, title: &str) -> bool {
 /// 输出文件名。只下一段时在标题后面加上这一段的时间，和素材库剪辑的片段一样（「标题 1.23-4.56.mp4」）。
 /// 没写结束时间时用视频的时长 `dur`（读取信息时拿到的），还不知道就只写开始
 pub fn out_template(sec: Option<&crate::model::Section>, dur: Option<f64>) -> String {
-    match sec {
-        Some(s) => {
-            let end = s.end.or(dur).map(crate::ffmpeg::trim_label).unwrap_or_default();
-            // 文件名里的 % 是 yt-dlp 模板的记号；trim_label 只有数字、点和逗号，不用转义
-            format!("%(title).150B {}-{end}.%(ext)s", crate::ffmpeg::trim_label(s.start))
-        }
-        None => "%(title).150B.%(ext)s".into(),
-    }
+    // 文件名里的 % 是 yt-dlp 模板的记号；trim_label 只有数字、点和逗号，不用转义
+    format!("%(title).150B{}.%(ext)s", section_tail(sec, dur))
+}
+
+/// 只下一段时文件名最后加的时间：「 1.23-4.56」
+fn section_tail(sec: Option<&crate::model::Section>, dur: Option<f64>) -> String {
+    sec.map(|s| format!(" {}-{}", crate::ffmpeg::trim_label(s.start), s.end.or(dur).map(crate::ffmpeg::trim_label).unwrap_or_default())).unwrap_or_default()
 }
 
 // ------------------------------------------------------------------ 读取信息
@@ -1338,8 +1369,9 @@ fn is_mp4(p: &Path) -> bool {
 /// 把 `done` 里做好的文件挪进保存位置，返回成品的新路径。名字只有标题，有人占着时在后面带上视频编号（「标题 [编号].mp4」：
 /// Instagram 的标题都是「Video by 某某」，同一个人的第二条就会碰上），还占着再加 (2)。绝不动原来就在那儿的文件。
 /// 高级参数让 yt-dlp 另外写的（字幕、封面图）也一起挪，名字的前半段跟着成品走。
+/// `name`：设置里自定义了文件名时的相对路径，不带扩展名（naming.rs）；没有就用 yt-dlp 起的（标题）。
 /// `file` 不在 `done` 里（高级参数自己指定了位置）：原样返回
-async fn place(done: &Path, out_dir: &Path, file: &Path, id: Option<&str>) -> Result<PathBuf> {
+async fn place(done: &Path, out_dir: &Path, file: &Path, id: Option<&str>, name: Option<&Path>) -> Result<PathBuf> {
     // 取名字和改名中间不让别的任务插进来（两条同名的几乎同时做好）
     static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _one = ONE.lock().await;
@@ -1352,12 +1384,18 @@ async fn place(done: &Path, out_dir: &Path, file: &Path, id: Option<&str>) -> Re
     let mut main = None;
     let (mut old_stem, mut new_stem) = (String::new(), String::new());
     if let Some(rel) = &rel {
-        let want = out_dir.join(rel);
         old_stem = stem_of(rel);
         let ext = rel.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+        // 名字里的点不是扩展名，不能用 with_extension
+        let own = name.map(|n| (n.with_file_name(""), n.file_name().unwrap_or_default().to_string_lossy().to_string()));
+        let (want, stem) = match &own {
+            Some((dir, stem)) => (out_dir.join(dir).join(crate::util::fit_name(stem, &ext)), stem.clone()),
+            None => (out_dir.join(rel), old_stem.clone()),
+        };
         let id = id.map(str::trim).filter(|i| !i.is_empty() && *i != "NA").map(crate::util::safe_name);
         let to = match id {
-            Some(id) if crate::util::taken(&want) => want.with_file_name(crate::util::fit_name(&old_stem, &format!(" [{id}]{ext}"))),
+            // 自定义的名字里已经有编号了：不再加一遍
+            Some(id) if !(own.is_some() && stem.contains(&id)) && crate::util::taken(&want) => want.with_file_name(crate::util::fit_name(&stem, &format!(" [{id}]{ext}"))),
             _ => want,
         };
         let to = crate::util::unique_path(to);
@@ -1372,13 +1410,16 @@ async fn place(done: &Path, out_dir: &Path, file: &Path, id: Option<&str>) -> Re
             Some(tail) if !old_stem.is_empty() => format!("{new_stem}{tail}"),
             _ => name,
         };
-        put(&done.join(&r), &crate::util::unique_path(out_dir.join(&r).with_file_name(name))).await?;
+        // 字幕、封面图和成品放在一起
+        let beside = main.as_deref().and_then(Path::parent).filter(|_| rel.as_deref().and_then(Path::parent) == r.parent());
+        let to = beside.map(|d| d.join(&name)).unwrap_or_else(|| out_dir.join(&r).with_file_name(&name));
+        put(&done.join(&r), &crate::util::unique_path(to)).await?;
     }
     Ok(main.unwrap_or_else(|| file.to_path_buf()))
 }
 
 /// 改名（同一个磁盘上，不抄内容）。Windows 上杀毒软件正在看刚写好的文件时改不了名，等一会儿再试
-async fn put(from: &Path, to: &Path) -> Result<()> {
+pub(crate) async fn put(from: &Path, to: &Path) -> Result<()> {
     if let Some(d) = to.parent() {
         tokio::fs::create_dir_all(d).await?;
     }
@@ -1393,6 +1434,26 @@ async fn put(from: &Path, to: &Path) -> Result<()> {
             }
         }
     }
+}
+
+/// 设置里自定义了文件名、或者标题太长要留住分集名（`naming::needed`）：照模板算出这个文件的相对路径，不带扩展名。
+/// 用不着的、高级参数里自己写了文件名的：None
+async fn own_name(ctx: &Ctx, file: &Path) -> Option<PathBuf> {
+    let tpl = &ctx.settings.name_template;
+    let snap = ctx.h.snapshot();
+    let by_hand = snap.req.raw_args.iter().flatten().any(|a| a.starts_with("--output") || a.starts_with("-o") || a.starts_with("--paths") || a.starts_with("-P"));
+    if by_hand {
+        return None;
+    }
+    let mut f = crate::naming::Fields::of(snap.meta.as_ref(), snap.meta.as_ref().and_then(|m| m.title.as_deref()).unwrap_or(&snap.title), &snap.url);
+    if !crate::naming::needed(tpl, &f) {
+        return None;
+    }
+    if crate::naming::wants_quality(tpl) {
+        // 读取时说的是最高那档，选了 720p 的要看实际下到多大
+        f.quality = crate::ffmpeg::probe(&ctx.tools, file).await.map(|p| crate::naming::quality(p.width, p.height)).unwrap_or_default();
+    }
+    Some(crate::naming::render(tpl, &f, &section_tail(snap.section.as_ref(), snap.meta.as_ref().and_then(|m| m.duration))))
 }
 
 pub async fn download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &Path, no_watermark: bool) -> Result<Output> {
@@ -1426,7 +1487,8 @@ pub async fn download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &
     if !out.reused && !snap.live && !snap.req.format.as_deref().is_some_and(|f| f == "保持原格式") {
         plain_audio(ctx, &out.path).await?;
     }
-    out.path = place(&done_dir(&tmp), out_dir, &out.path, id.as_deref()).await?;
+    let name = own_name(ctx, &out.path).await;
+    out.path = place(&done_dir(&tmp), out_dir, &out.path, id.as_deref(), name.as_deref()).await?;
     let _ = tokio::fs::remove_dir_all(&tmp).await;
     let _ = tokio::fs::remove_dir(out_dir.join(".captae-tmp")).await;
     Ok(out)
@@ -2197,24 +2259,24 @@ mod tests {
         let read = |n: &str| std::fs::read_to_string(out.join(n)).unwrap_or_default();
         // 没人占着：就叫标题
         make(&["T.mp4", "T.zh.srt"]);
-        assert_eq!(place(&done, &out, &done.join("T.mp4"), Some("id1")).await.unwrap(), out.join("T.mp4"));
+        assert_eq!(place(&done, &out, &done.join("T.mp4"), Some("id1"), None).await.unwrap(), out.join("T.mp4"));
         assert_eq!(read("T.zh.srt"), "new");
         std::fs::write(out.join("T.mp4"), b"mine").unwrap();
         std::fs::write(out.join("T.zh.srt"), b"mine").unwrap();
         // 占着：带上编号；编号的也占着：再加 (2)。没有编号、编号里有不能用的字符也行
         make(&["T.mp4", "T.zh.srt", "cover.jpg"]);
-        assert_eq!(place(&done, &out, &done.join("T.mp4"), Some("id1")).await.unwrap(), out.join("T [id1].mp4"));
+        assert_eq!(place(&done, &out, &done.join("T.mp4"), Some("id1"), None).await.unwrap(), out.join("T [id1].mp4"));
         assert_eq!((read("T [id1].zh.srt").as_str(), read("cover.jpg").as_str()), ("new", "new"));
         for (id, want) in [(Some("id1"), "T [id1] (2).mp4"), (Some("NA"), "T (2).mp4"), (None, "T (3).mp4"), (Some("a/../b"), "T [a_.._b].mp4")] {
             make(&["T.mp4"]);
-            assert_eq!(place(&done, &out, &done.join("T.mp4"), id).await.unwrap(), out.join(want));
+            assert_eq!(place(&done, &out, &done.join("T.mp4"), id, None).await.unwrap(), out.join(want));
         }
         assert_eq!((read("T.mp4").as_str(), read("T.zh.srt").as_str()), ("mine", "mine"), "原来的没动");
         assert!(files_under(&done).is_empty());
         // 高级参数自己指定了子文件夹：照样；指定了别的位置：不动
         make(&["up/T.mp4"]);
-        assert_eq!(place(&done, &out, &done.join("up/T.mp4"), None).await.unwrap(), out.join("up/T.mp4"));
-        assert_eq!(place(&done, &out, Path::new("/elsewhere/T.mp4"), None).await.unwrap(), Path::new("/elsewhere/T.mp4"));
+        assert_eq!(place(&done, &out, &done.join("up/T.mp4"), None, None).await.unwrap(), out.join("up/T.mp4"));
+        assert_eq!(place(&done, &out, Path::new("/elsewhere/T.mp4"), None, None).await.unwrap(), Path::new("/elsewhere/T.mp4"));
     }
 
     /// 没合并的画面和声音按名字认；上次剩在 done 里的放回中间目录，重试时不用重下，也不会跟着成品挪进保存位置

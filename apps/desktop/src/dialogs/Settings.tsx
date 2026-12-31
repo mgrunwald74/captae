@@ -28,6 +28,7 @@ import { restartOnboarding } from "@/dialogs/Onboarding";
 import { Phones } from "@/dialogs/SettingsPhones";
 import { PHONES_ENABLED } from "@/lib/phones";
 import { EngineCard, SearchSettings } from "@/dialogs/SettingsEngine";
+import { FileNameSettings } from "@/dialogs/SettingsFileName";
 import { SponsorSettings } from "@/dialogs/SettingsSponsor";
 import { MusicSettings } from "@/dialogs/SettingsMusic";
 import { isMac } from "@/lib/os";
@@ -113,6 +114,7 @@ function Body({ s, open }: { s: Settings; open: boolean }) {
           />
         </Row>
         <SaveDir s={s} />
+        <FileNameSettings s={s} />
         <div className="cp-set-sw">
           <Switch
             placement="end"

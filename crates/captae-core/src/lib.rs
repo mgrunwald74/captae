@@ -37,6 +37,8 @@ pub mod music;
 // 只有桌面端用（desktop feature），手机端不编进去，见 Cargo.toml
 #[cfg(feature = "desktop")]
 pub mod native_host;
+// 自定义文件名（设置里的「文件名」）
+pub mod naming;
 pub mod net;
 // 各个入口（Tauri 命令、captae-api、captae-remote）共用的操作和后台工作，不依赖 desktop 特性
 pub mod ops;
@@ -60,6 +62,8 @@ pub mod state;
 pub mod storage;
 pub mod subs;
 pub mod subtitle;
+// 下好的文件里写标题、作者、封面、章节
+pub mod tagging;
 pub mod tasks;
 pub mod timeline;
 pub mod tools;

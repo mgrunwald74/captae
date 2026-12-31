@@ -173,6 +173,10 @@ pub struct Settings {
     pub ytdlp_use_aria2: bool,
     /// 自定义保存位置；为空时按类型存到 影片 / 音乐 / 图片 › Captae
     pub save_dir: String,
+    /// 文件名怎么起（naming.rs）：`{author}/{title}` 这样的模板；为空就是标题
+    pub name_template: String,
+    /// 下完把标题、作者、日期、封面、章节写进文件（tagging.rs）。默认开
+    pub embed_info: bool,
     /// 上手引导里选的浏览器（chrome / edge / brave / arc），决定打开哪个扩展页
     pub browser: String,
     /// 自定义 JS 运行时（deno / node / bun 的路径），yt-dlp 解 YouTube 的验证要用；
@@ -235,6 +239,8 @@ impl Default for Settings {
             python_path: String::new(),
             ytdlp_use_aria2: false,
             save_dir: String::new(),
+            name_template: String::new(),
+            embed_info: true,
             browser: "chrome".into(),
             js_runtime_path: String::new(),
             auto_update: true,

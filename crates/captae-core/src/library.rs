@@ -1871,11 +1871,11 @@ impl Library {
         f(&db)
     }
 
-    /// 直接放在这个文件夹里（不算子文件夹）的素材：编号和路径，先入库的在前
-    pub fn files_in(&self, dir: &Path) -> Result<Vec<(i64, PathBuf)>> {
+    /// 放在这个文件夹里（子文件夹也算）的素材：编号和路径，先入库的在前
+    pub fn files_under(&self, dir: &Path) -> Result<Vec<(i64, PathBuf)>> {
         let db = self.db.lock().unwrap();
         let rows: Vec<(i64, String)> = db.prepare("SELECT id, path FROM assets ORDER BY id")?.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.filter_map(|x| x.ok()).collect();
-        Ok(rows.into_iter().map(|(id, p)| (id, PathBuf::from(p))).filter(|(_, p)| p.parent() == Some(dir)).collect())
+        Ok(rows.into_iter().map(|(id, p)| (id, PathBuf::from(p))).filter(|(_, p)| p.starts_with(dir)).collect())
     }
 
     /// 路径在这个文件夹下面的素材（图集下完以后一条条传到对象存储用，storage/）

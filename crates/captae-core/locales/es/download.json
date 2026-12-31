@@ -451,6 +451,8 @@
   "第 {n} 个：图片": "N.º {n}: imagen",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "No se encontró esta publicación en la página de Threads. Vuelve a intentarlo dentro de un rato",
   "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads indica que esta publicación no está disponible: puede que se haya eliminado o que la cuenta del autor sea privada",
+  "正在把标题、封面这些写进文件": "Guardando el título, la miniatura y otros datos en el archivo",
+  "标题、封面没能写进文件，视频本身没有影响": "No se pudieron guardar el título y la miniatura en el archivo. El vídeo está bien",
   "只有 YouTube 的视频能去掉赞助片段，这个整个下载": "Solo se pueden quitar los segmentos de patrocinio de los vídeos de YouTube, así que este se descarga entero",
   "SponsorBlock 上没有人标过这个视频的赞助片段，整个下载": "Nadie ha marcado segmentos de patrocinio de este vídeo en SponsorBlock; se descarga entero",
   "连不上 SponsorBlock，查不到哪里是赞助片段，整个下载": "No se pudo conectar con SponsorBlock para buscar los segmentos de patrocinio; se descarga el vídeo entero",

@@ -117,6 +117,9 @@ const SETTINGS: Settings = {
   pythonPath: "",
   ytdlpUseAria2: false,
   saveDir: "",
+  // &name={author}/{title}：自定义了文件名（截图用）
+  nameTemplate: q.get("name") ?? "",
+  embedInfo: true,
   browser: "chrome",
   jsRuntimePath: "",
   autoUpdate: true,
@@ -245,7 +248,7 @@ function demoJobs0(): Job[] {
     }),
     job({
       id: 23,
-      title: "Sintel · 完整版短片",
+      title: q.get("bili") === "parts" ? "【零基础学剪辑】三十天学会视频剪辑 从入门到独立做完一条片子 全套课程完整版 2026 新版 p02 第一单元 02 认识时间轴" : "Sintel · 完整版短片",
       url: q.get("bili") === "parts" ? "https://www.bilibili.com/video/BV1qJ411m7Sg?p=2" : "https://www.bilibili.com/video/BV1qJ411m7Sg",
       playlist: q.get("bili") === "parts" ? { id: "BV1qJ411m7Sg", url: "https://www.bilibili.com/video/BV1qJ411m7Sg", count: 5, index: 2 } : undefined,
       plat: "bilibili",

@@ -623,6 +623,10 @@ pub async fn convert_with(tools: &Toolbox, src: &Path, format: &str, out_dir: Op
         }
     }
     even_size(&mut args, &info);
+    // 只有声音、带着封面的（M4A、MP3）转成视频格式：不挡的话 ffmpeg 拿封面当画面编，编不出来
+    if video_out && info.kind == "audio" {
+        args.push("-vn".into());
+    }
     let out = convert_out_path(src, format, out_dir)?;
     let pre = vec!["-i".to_string(), src.display().to_string()];
     Job { tools, duration: info.duration, extra }.run(&pre, &args, &out, on).await?;
@@ -795,6 +799,9 @@ pub async fn trim(tools: &Toolbox, src: &Path, o: &TrimOpts, out_dir: Option<&Pa
         even_size(&mut mid, &info);
     } else if has_video {
         mid.extend(["-c:v", "copy"].map(String::from));
+    } else {
+        // 只有声音的文件带着封面（下载完写进去的）：剪的时候照搬封面，ffmpeg 会报错、甚至卡住不退
+        mid.push("-vn".into());
     }
     if o.mute && replace.is_none() {
         mid.push("-an".into());
@@ -806,6 +813,10 @@ pub async fn trim(tools: &Toolbox, src: &Path, o: &TrimOpts, out_dir: Option<&Pa
     }
     if !reencode_v {
         mid.extend(["-avoid_negative_ts", "make_zero"].map(String::from));
+    }
+    // 「-to」写在输入前面只管画面和声音，章节不跟着剪短：最后一章会超出片尾，MP4 里章节那一路比画面长，ffmpeg 4.4 还把它当成总时长
+    if replace.is_none() && o.end > ss {
+        mid.extend(["-t".into(), format!("{:.3}", o.end - ss)]);
     }
     if matches!(ext.as_str(), "mp4" | "mov" | "m4v" | "m4a") {
         mid.extend(["-movflags", "+faststart"].map(String::from));
@@ -861,7 +872,8 @@ pub async fn concat(tools: &Toolbox, inputs: &[PathBuf], out_dir: Option<&Path>,
         let list = std::env::temp_dir().join(format!("captae-concat-{}.txt", crate::util::stamp()));
         let body: String = inputs.iter().map(|f| format!("file '{}'\n", f.display().to_string().replace('\'', "'\\''"))).collect();
         tokio::fs::write(&list, body).await?;
-        let mut mid: Vec<String> = ["-map", "0", "-c", "copy"].map(String::from).to_vec();
+        // 只接画面、声音、字幕：文件里的封面接起来会变成一路普通的画面
+        let mut mid: Vec<String> = ["-map", "0:v:0", "-map", "0:a?", "-map", "0:s?", "-c", "copy"].map(String::from).to_vec();
         if matches!(ext.as_str(), "mp4" | "mov" | "m4v") {
             mid.extend(["-movflags", "+faststart"].map(String::from));
         }

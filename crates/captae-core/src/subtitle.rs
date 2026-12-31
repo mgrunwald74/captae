@@ -574,7 +574,8 @@ pub async fn embed_tracks(core: &Core, video: &Path, r: &SubResult, style: SubSt
         pre.extend(["-i".into(), p.display().to_string()]);
         guards.push(crate::tasks::Scratch::new(&p));
     }
-    let mut mid: Vec<String> = ["-map", "0:v", "-map", "0:a?"].map(String::from).to_vec();
+    // MKV 里照搬封面会变成一路普通的画面，只要第一路；MP4 的封面照样带着
+    let mut mid: Vec<String> = ["-map", if mkv { "0:v:0" } else { "0:v" }, "-map", "0:a?"].map(String::from).to_vec();
     for k in 0..tracks.len() {
         mid.extend(["-map".into(), format!("{}:0", k + 1)]);
     }

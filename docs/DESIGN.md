@@ -131,7 +131,7 @@ Opera 另外写 Chrome 的目录，Chrome for Testing 另外写 Chromium 的目�
 
 ### 4.1 流程
 
-每个任务的流程固定是：读取信息 → 选清晰度（只有 M3U8）→ 下载 → 格式后处理 → 入库前核对 → 放进素材库 → 预设里的后续步骤。
+每个任务的流程固定是：读取信息 → 选清晰度（只有 M3U8）→ 下载 → 格式后处理 → 把标题、封面写进文件（4.14）→ 入库前核对 → 放进素材库 → 预设里的后续步骤。
 
 - **链接识别和改写**（`detect.rs`）：决定走 yt-dlp、aria2 还是 M3U8 引擎，规则和前端 `lib/detect.ts` 一致（前端只拿它做即时提示）。
   读取前先把几种链接改成真正能下的：B 站带语言前缀的地址（`/zh-Hans/video/…`）去掉前缀、Dropbox 分享页 `?dl=0` 改成 `?dl=1`、Wikimedia Commons 文件页改成直接给文件的地址、
@@ -172,6 +172,17 @@ Opera 另外写 Chrome 的目录，Chrome for Testing 另外写 Chromium 的目�
   ext4、APFS 单个文件名最多 255 字节，一个汉字 3 字节，原来只按字数截，中文长标题拼上「.语言.srt」在 Linux 上存不下（2026-11-28 发版前审查第 3 项）。
   剩下的 100 多字节留给后缀（`.zh-Hans.srt`、`.f137.mp4.part-Frag123`、同名时的「 (2)」）；前面那段可能是别的软件存的长文件名时，拼后缀用 `util::fit_name` 再截一次（整个不超过 240 字节），
   网站给的带扩展名的文件名用 `util::safe_file_name`（太长时截前面、留住扩展名）。
+- **自定义文件名**（设置 `nameTemplate`，`naming.rs`，2026-12-30）：一行模板，`{title}` `{author}` `{date}` `{site}` `{id}` `{quality}` `{part}` 会换掉，`/` 分出子文件夹。空的是默认（只有标题），和没有这项设置时一样。
+  - 名字由 Captae 起，不交给 yt-dlp 的 `-o`：yt-dlp 照旧在中间目录里按标题写，`ytdlp::place` 挪出来时换名字，旁边的字幕、封面图跟着放到一起。M3U8、视频号、图集的文件夹名用同一套。直链的名字是网站给的，不改。
+  - 某一项没有时（没有作者、日期）去掉它和旁边的「 - 」、空括号；整段空的文件夹去掉；都空时用标题。值里的 `/ : ?` 这些换成全角的（和 yt-dlp 一样），所以不管标题、模板写什么都跑不出保存位置。
+  - **分集名**（`sites::bilibili::part_of`，2026-12-30 群里反馈）：B 站分 P 的标题是「整套标题 p19 课本解读」，从后面截的话一套课每一集都剩同一个开头。
+    所以标题超过 150 字节、又有分集名时，没自定义也由 Captae 起名（`naming::needed`）：截整套标题，中间放「… 」，留住「p19 课本解读」。标题不长的和原来一样。
+    第几 P 看地址里的 `?p=`，没有就看视频编号 `BV…_p19`。`{part}` 是只要这一段，没有分集的视频用标题。
+    界面上只有一行的标题（下载列表、侧栏、素材库卡片）也这样截（`parts/PartTitle.tsx`、`lib/partTitle.ts`）。
+  - 太长时只截标题，编号、日期留着；文件夹名最多 80 字节。只下一段的时间接在最后。重名时照旧加「 [编号]」「 (2)」，名字里已经有编号的不再加一遍。
+  - `{quality}` 是下完以后看文件实际多大写的（M3U8 是选的那一档），只有声音的文件是空的。高级参数里自己写了 `-o` / `-P` 的听他的。
+  - 以前下过的直接用（`queue::same_download`）：自定义以后连子文件夹一起找，名字和模板算出来的一样才算。
+  - 设置里的例子由 `apps/desktop/src/lib/fileName.ts` 照同一个规则算，两边用同一组例子核对（`naming_cases.json`）。
 - **直链的文件名**（`aria2::filename_from`，2026-12-03，安全扫描 F5）：名字可以听服务器的（`Content-Disposition`），扩展名不听。
   是视频、声音、图片、字幕的扩展名照旧；别的换成按 Content-Type、再按地址认出来的那一种，都认不出用 `.bin`
   （原来服务器回 `filename="trailer.hta"`，下完点「播放」就是让系统拿它当程序开）。最后一段不像扩展名的（「My.Movie.2024」）整个留着、后面补上。
@@ -552,6 +563,20 @@ AI 助手 `download` 的 `start` / `end` / `precise`（秒或「1:23」，错的
   每段的开始是导出时量的（`Exported.starts`）：照搬包剪出来的每段会多带几帧，只按标的时间累加的话，真视频剪 6 处、到结尾字幕早了 0.68 秒。
 - **没做**：B 站。那边的同类数据服务 bsbsb.top 在 2026-12 停了。
 - 任务上有 `sponsor: {n, secs}`，列表和详情写「去掉了 1:32 赞助」；4.5 核对时长时减掉它。测试：`sponsor::tests`、`queue::tests::skips_sponsors`（本机假服务 + 假 yt-dlp，看接缝两边的颜色和字幕时间）。
+
+### 4.14 把标题、封面、章节写进文件（`tagging.rs`，2026-12-30）
+
+下完以后把标题、作者、上传日期、封面、章节写进文件，拿到别的播放器、媒体库里也看得到。设置 `embedInfo`，默认开。
+- 不用 yt-dlp 的 `--embed-metadata` / `--embed-thumbnail`：它封面写不进去时整个下载算失败，也管不到 M3U8 和视频号。Captae 用 ffmpeg 自己写一遍，画面和声音照搬（`-c copy`），
+  先写到旁边的隐藏文件，ffprobe 核对编码、大小、时长都没变才换上去。**写不进去不算下载失败**，任务记录里说一句，原来的文件一个字节都不动。
+- 哪些写：yt-dlp、M3U8、视频号下的 MP4、MOV、M4A、MKV、WebM、MP3、FLAC、WAV、Opus、Ogg。WebM、WAV、Opus 放不了封面，FLAC、WAV 放不了章节。
+  直链（原文件，不动）、图片、图集、直接用了已有文件的不写；手机上没有 ffmpeg，不写；高级参数里自己写了 `--embed-*` 的听他的。
+- 来源链接不写进去（里面可能带着账号的 token）。文件自己带着封面的（播客的 MP3）留着它的。封面太小的（B 站老视频给的是 1×1 的透明图）当没有。
+- 章节来自 yt-dlp 的 `chapters`，最多 500 章，只有一章的不写；只下一段、去掉了赞助片段时时间跟着挪（`tagging::chapters_in`、`chapters_cut`）。
+- MP4 加 `-strict unofficial`：不加的话杜比视界、全景视频的标记会丢。MP3 用 ID3v2.3：Windows 的资源管理器只认这个。
+- **带封面的文件，剪辑、拼接那几处要当心**：封面在 ffmpeg 里也是一路 video。`-map 0`、`-map 0:v` 会把它变成一路普通的画面（拼接、MKV 嵌字幕轨，改成只要 `0:v:0`）；
+  只有声音的 M4A 剪一段时照搬封面，ffmpeg 6.1 会报错然后卡住不退（剪的时候加 `-vn`，封面不带过去）；转成视频格式也一样。以后新写 ffmpeg 命令时，画面用 `0:v:0` 或 `0:V`。
+  测试：`tagging.rs` 的 `tagged_files_still_edit`。
 
 ## 5. 登录和人机验证
 
@@ -1896,6 +1921,7 @@ assets/               字体（Geist）、上手引导的剧照、站点图标
   `node --test apps/desktop/src/pages/library/player/edl.test.mjs`：按字幕改剪辑方案的换算（和核心库用同一组例子，6.2）、撤销重做，不用装任何包。
   `node --test apps/desktop/src/web/events.test.mjs`：网页版事件连接的开合（标签页看不见时断开、看得见再连、重试的间隔，见 9.3），不用装任何包（Node 22.18 以上能直接读 .ts）。
   同一种写法的另外两个：`apps/desktop/src/web/longcall.test.mjs`（长命令被代理掐断以后跟着任务等结果）、`apps/desktop/src/lib/reconcile.test.mjs`（重连以后对后台任务），都见 9.3。
+  `node --test apps/desktop/src/lib/fileName.test.mjs`：设置里文件名的例子和核心库算的一样（4.1）；`partTitle.test.mjs`：分 P 的标题怎么拆。
   `apps/ios/scripts/test-logic.sh`：iOS 上不用模拟器就能测的纯逻辑（存到手机的起名、扫码页的再认规矩，第 18 节），和 `test-ink.sh` 同一种做法。
 - **测试数据目录**：设 `CAPTAE_HOME=<目录>` 后所有数据放在这个目录下（`data/`、`Movies/`、`Music/`、`Pictures/`），测试版的登录存储也和正式版分开；
   这时桌面端不注册插件宿主（不然会把浏览器里的插件指到测试版上），要测插件时另设 `CAPTAE_REGISTER_HOST=1`。测试数据目录的 `data/settings.json` 写 `"autoUpdate": false`，免得每次都去下新版引擎。
