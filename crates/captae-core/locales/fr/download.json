@@ -153,6 +153,7 @@
     "one": "Il y a {n} vidéo ici. Choisissez-la pour lancer le téléchargement",
     "other": "Il y a {n} vidéos ici. Choisissez celles à télécharger, puis lancez le téléchargement"
   },
+  "放进文件夹「{name}」": "Enregistrement dans le dossier « {name} »",
   "{ext} 图片": "Image {ext}",
   "这是一张图片，照原样保存": "C’est une image, enregistrée telle quelle",
   "这是分 P 视频里的第 {index} P（共 {n} P），只下载这一 P（全部分 P：{url}）": "C’est la partie {index} sur {n} d’une vidéo en plusieurs parties. Seule cette partie est téléchargée (toutes les parties : {url})",

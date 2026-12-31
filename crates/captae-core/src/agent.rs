@@ -125,7 +125,7 @@ pub const TOOLS: &[ToolDef] = &[
                     "resolution": {"type": "string", "description": "Maximum resolution, such as 1080p or 720p. Leave it out for the best available"},
                     "format": {"type": "string", "description": "MP4 / WebM / MKV; for audio only, MP3 / AAC / FLAC", "default": "MP4"},
                     "audio_only": {"type": "boolean", "default": false},
-                    "output_dir": {"type": "string", "description": "Folder to save to. Leave it out to save by type to Movies / Music / Pictures › Captae"},
+                    "output_dir": {"type": "string", "description": "Folder to save to. Leave it out to save by type to Movies / Music / Pictures › Captae; several items from one playlist then go into a subfolder named after the playlist"},
                     "preset": {"type": "string", "description": "Process the file with one of the user's presets (see preset_list)"},
                     "wait": {"type": "boolean", "default": true, "description": "Wait for the download to finish before returning. With false, the job id is returned right away"},
                     "items": {"type": "array", "items": {"type": "string"}, "description": "Entries to download from a playlist or a post with several videos: the entries[].id or the number n returned earlier, or [\"all\"] for all of them. If left out and the link is a list, the call first returns status=choose with entries, so you (or the user) can choose"},

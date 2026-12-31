@@ -1465,7 +1465,8 @@ pub async fn download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &
     crate::net::guard_url(&ctx.tools, url).await?;
     let snap = ctx.h.snapshot();
     let shape = Shape::of(snap.meta.as_ref());
-    let tmp = temp_dir(out_dir, url, snap.req.playlist_item, snap.req.stream.as_deref());
+    // 中间文件在保存位置下面，不在合集的文件夹里（queue.rs 记在任务上）：没下成时不留下空文件夹，路径也短一截
+    let tmp = snap.tmp.clone().unwrap_or_else(|| temp_dir(out_dir, url, snap.req.playlist_item, snap.req.stream.as_deref()));
     // 点名要的那一路这次没读到（网站换了一组格式、YouTube 换了客户端）：说一声，下最接近的
     if let (Some(id), Some(p)) = (snap.req.stream.as_deref().filter(|_| !snap.req.audio_only), info_json) {
         let raw = tokio::fs::read(p).await.ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok());
@@ -1494,7 +1495,9 @@ pub async fn download(ctx: &Ctx, url: &str, info_json: Option<&Path>, out_dir: &
     let name = own_name(ctx, &out.path).await;
     out.path = place(&done_dir(&tmp), out_dir, &out.path, id.as_deref(), name.as_deref()).await?;
     let _ = tokio::fs::remove_dir_all(&tmp).await;
-    let _ = tokio::fs::remove_dir(out_dir.join(".captae-tmp")).await;
+    if let Some(d) = tmp.parent() {
+        let _ = tokio::fs::remove_dir(d).await;
+    }
     Ok(out)
 }
 

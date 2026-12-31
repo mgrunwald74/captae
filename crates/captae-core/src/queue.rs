@@ -674,6 +674,9 @@ impl Core {
             o if o.starts_with("remote:") => tr!("来自{name}：{url}", name = &o[7..], url = job.url),
             _ => tr!("添加链接：{url}", url = job.url),
         });
+        if let Some(f) = &job.req.folder {
+            job.log(tr!("放进文件夹「{name}」", name = crate::util::safe_dir_name(f)));
+        }
         if !job.req.cookies.is_empty() {
             job.log(tr!("浏览器插件带来了这个网站的登录状态（只给这次下载用，不保存）"));
         }
@@ -1049,6 +1052,10 @@ impl Core {
                     let _ = std::fs::remove_file(p);
                     let _ = std::fs::remove_file(format!("{}.aria2", p.display()));
                 }
+                // 合集的文件夹：里面什么都没有了才删得掉
+                if let (Some(_), Some(d)) = (&j.req.folder, p.parent()) {
+                    let _ = std::fs::remove_dir(d);
+                }
             }
         }
     }
@@ -1258,9 +1265,11 @@ impl Core {
         if picked.is_empty() {
             return Err(anyhow!(tr!("没有选中任何条目")));
         }
+        let folder = folder_of(&parent, &picked);
         let mut out = vec![];
         for e in picked {
             let mut req = parent.req.clone();
+            req.folder = folder.clone();
             match e.item {
                 Some(n) => {
                     req.url = parent.url.clone();
@@ -1629,6 +1638,12 @@ impl Core {
             .or_else(|| Some(PathBuf::from(&ctx.settings.save_dir)).filter(|p| !p.as_os_str().is_empty()))
             .unwrap_or_else(|| self.paths.dir_for_kind(kind_hint).to_path_buf());
         tokio::fs::create_dir_all(&out_dir).await?;
+        // 合集里选出来的：放进合集名字的文件夹。yt-dlp 的中间文件还在保存位置下面，下好了挪进去时才建这个文件夹
+        let save_dir = out_dir;
+        let out_dir = req.dest(&save_dir);
+        if eng != Engine::YtDlp {
+            tokio::fs::create_dir_all(&out_dir).await?;
+        }
         // 只下一段：知道视频多长时先核对，开始时间超过了长度就不下；结束时间超过了就下到最后
         let section = match req.section {
             Some(mut sec) if kind_hint != "image" => {
@@ -1740,7 +1755,7 @@ impl Core {
                         ij = Some(info_json.as_path());
                     }
                 }
-                let tmp = ytdlp::temp_dir(&out_dir, &job.url, req.playlist_item, req.stream.as_deref());
+                let tmp = ytdlp::temp_dir(&save_dir, &job.url, req.playlist_item, req.stream.as_deref());
                 h.update(|j| j.tmp = Some(tmp));
                 match ytdlp::download(&ctx, &job.url, ij, &out_dir, no_watermark).await {
                     // YouTube 下载时偶发 403：读取阶段有「换一组客户端」，下载阶段也来一次，还不行才说要验证（FIXES 第 17 项）
@@ -1907,6 +1922,7 @@ impl Core {
         };
         let n = g.items.len();
         let base = snap.req.output_dir.clone().or_else(|| Some(PathBuf::from(&ctx.settings.save_dir)).filter(|p| !p.as_os_str().is_empty())).unwrap_or_else(|| self.paths.dir_for_kind("image").to_path_buf());
+        let base = snap.req.dest(&base);
         // 重试：接着放进上次的文件夹
         let dir = match snap.path.clone().filter(|p| p.is_dir()) {
             Some(d) => d,
@@ -2022,6 +2038,7 @@ impl Core {
         // 存哪：和普通视频一样（选了「只要声音」也是整段 MP4，不放进「音乐」）
         let req = &snap.req;
         let out_dir = req.output_dir.clone().or_else(|| Some(PathBuf::from(&ctx.settings.save_dir)).filter(|p| !p.as_os_str().is_empty())).unwrap_or_else(|| self.paths.dir_for_kind("video").to_path_buf());
+        let out_dir = req.dest(&out_dir);
         tokio::fs::create_dir_all(&out_dir).await?;
         // 转格式、只要声音、只下一段、预设里下载之后的步骤：视频号照原样存成 MP4，不做，说一句
         if req.audio_only || req.section.is_some() || req.preset.is_some() || req.format.as_deref().is_some_and(|f| !f.eq_ignore_ascii_case("mp4") && f != "保持原格式") {
@@ -3111,6 +3128,18 @@ fn remove_busy_dir(d: &Path) {
     }
 }
 
+/// 从列表里选了这几个，要不要放进一个用列表名字起名的文件夹（2026-12-30 群里提的）。
+/// 不放的：只选了一个；多视频帖子（一条推文里的几个视频，条目没有自己的地址）；AI 助手、命令行指定了保存位置的，就放在它说的地方。
+/// 合集里的一条自己又分 P、再选一次时，还放在合集的文件夹里
+fn folder_of(list: &Job, picked: &[&Entry]) -> Option<String> {
+    if list.req.folder.is_some() {
+        return list.req.folder.clone();
+    }
+    let post = list.list_kind.as_deref().is_none_or(|k| k == "post") && picked.iter().all(|e| e.item.is_some());
+    let told = list.req.output_dir.is_some() && list.req.origin.as_deref().is_some_and(|o| o.starts_with("agent:"));
+    (picked.len() > 1 && !post && !told).then(|| list.title.clone())
+}
+
 /// yt-dlp 这个任务的中间文件目录整个删掉（失败了重试也接不上、或者取消了）
 fn remove_tmp(j: &Job) {
     if let Some(t) = &j.tmp {
@@ -3973,6 +4002,107 @@ mod tests {
         }
         core.act(ids[0], JobAction::Cancel).unwrap();
         assert!(!dirs[0].exists() && dirs[1].exists());
+    }
+
+    /// 要不要放进列表名字的文件夹：一次选了几个才放；多视频帖子、AI 助手指定了位置的不放；合集里的一条又分 P 时还在合集的文件夹里
+    #[tokio::test]
+    async fn folder_only_for_lists() {
+        let dir = tempfile::tempdir().unwrap();
+        let core = offline_core(dir.path()).await;
+        let e = |n: u32, item: Option<u32>| Entry { id: n.to_string(), title: format!("第 {n} 集"), dur: None, thumb: None, url: format!("https://www.bilibili.com/video/BV1jRNkz5Eo8?p={n}"), n, item };
+        let mut list = core.add(AddRequest { url: "https://www.bilibili.com/video/BV1jRNkz5Eo8".into(), ..Default::default() }).unwrap();
+        list.title = "一套课".into();
+        list.list_kind = Some("post".into());
+        let (a, b) = (e(1, None), e(2, None));
+        let want = Some("一套课".to_string());
+        assert_eq!(folder_of(&list, &[&a, &b]), want);
+        assert_eq!(folder_of(&list, &[&a]), None);
+        // 条目没有自己的地址：帖子里的几个视频不放，播放列表照样放
+        let (x, y) = (e(1, Some(1)), e(2, Some(2)));
+        assert_eq!(folder_of(&list, &[&x, &y]), None);
+        list.list_kind = Some("playlist".into());
+        assert_eq!(folder_of(&list, &[&x, &y]), want);
+        // 自己挑了保存位置：界面上挑的照样分，AI 助手、命令行写明的不分
+        list.req.output_dir = Some("/tmp/x".into());
+        assert_eq!(folder_of(&list, &[&a, &b]), want);
+        list.req.origin = Some("agent:Claude".into());
+        assert_eq!(folder_of(&list, &[&a, &b]), None);
+        list.req.folder = Some("外面的合集".into());
+        assert_eq!(folder_of(&list, &[&a]).as_deref(), Some("外面的合集"));
+    }
+
+    /// 从列表里选几个：都进列表名字的文件夹，再选一次直接用那里面的；只选一个还放在保存位置；中间目录不留下
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn chosen_items_share_a_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let clip = dir.path().join("clip.mp4");
+        if !make_media(&["-f", "lavfi", "-i", "testsrc2=size=160x90:rate=10", "-t", "1", "-c:v", "libx264", "-pix_fmt", "yuv420p"], &clip) || crate::tools::which("ffprobe").is_none() {
+            eprintln!("没有 ffmpeg（或者不带 libx264），跳过");
+            return;
+        }
+        let calls = dir.path().join("calls");
+        // 假的 yt-dlp：/list 是一个列表，/v/<n> 是里面的视频
+        let list = r#"{"_type":"playlist","id":"L","title":"一套课：上/下","entries":[{"_type":"url","id":"v1","title":"1","url":"https://1.1.1.1/v/1"},{"_type":"url","id":"v2","title":"2","url":"https://1.1.1.1/v/2"},{"_type":"url","id":"v3","title":"3","url":"https://1.1.1.1/v/3"}]}"#;
+        let one = r#"{"id":"v'$n'","title":"第 '$n' 集","duration":1,"ext":"mp4","width":160,"height":90,"formats":[{"format_id":"0","url":"https://1.1.1.1/f","ext":"mp4","width":160,"height":90,"vcodec":"avc1","acodec":"none"}]}"#;
+        let fake = crate::tools::testkit::fake(
+            dir.path(),
+            "yt-dlp",
+            &format!(
+                "home=''; prev=''; probe=''; info=''; last=''\nfor a; do\n  [ \"$a\" = \"-J\" ] && probe=1\n  if [ \"$prev\" = \"-P\" ]; then case \"$a\" in temp:*) ;; *) home=\"$a\";; esac; fi\n  [ \"$prev\" = \"--load-info-json\" ] && info=\"$a\"\n  prev=\"$a\"; last=\"$a\"\ndone\n\
+                 if [ -n \"$probe\" ]; then\n  case \"$last\" in */list) echo '{list}';; *) n=\"${{last##*/}}\"; echo '{one}';; esac\n  exit 0\nfi\n\
+                 n=$(sed -n 's/.*\"id\":\"v\\([0-9]\\)\".*/\\1/p' \"$info\")\necho $n >> '{calls}'; mkdir -p \"$home\"; cp '{clip}' \"$home/第 $n 集.mp4\"\necho \"CAPTAE|I|v$n\"; echo \"CAPTAE|F|$home/第 $n 集.mp4\"\n",
+                calls = calls.display(),
+                clip = clip.display()
+            ),
+            "",
+        );
+        let core = offline_core(dir.path()).await;
+        core.patch_settings(&serde_json::json!({"ytdlpPath": fake.display().to_string(), "proxyMode": "none", "ytdlpUseAria2": false})).unwrap();
+        let out = dir.path().join("out");
+        let pick = |ids: &'static [&'static str]| {
+            let (core, out) = (core.clone(), out.clone());
+            async move {
+                let j = run_job(&core, AddRequest { url: "https://1.1.1.1/list".into(), output_dir: Some(out), ..Default::default() }).await;
+                assert!(j.choose, "{:?}", j.fail);
+                let ids: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
+                let mut got = vec![];
+                for n in core.choose(j.id, &ids).unwrap() {
+                    let d = core.wait(n.id).await.unwrap();
+                    assert_eq!(d.state, JobState::Done, "{:?}", d.fail);
+                    got.push(d.path.unwrap());
+                }
+                got
+            }
+        };
+        let folder = out.join("一套课：上_下");
+        assert_eq!(pick(&["v1", "v2"]).await, [folder.join("第 1 集.mp4"), folder.join("第 2 集.mp4")]);
+        assert_eq!(pick(&["v3"]).await, [out.join("第 3 集.mp4")]);
+        assert_eq!(pick(&["v1", "v2"]).await, [folder.join("第 1 集.mp4"), folder.join("第 2 集.mp4")]);
+        assert_eq!(std::fs::read_to_string(&calls).unwrap().lines().count(), 3, "已经有的不重新下");
+        assert!(!out.join(".captae-tmp").exists() && !folder.join(".captae-tmp").exists());
+    }
+
+    /// 取消一个直接写进合集文件夹的（直链、播客）：半截删掉，文件夹空了也删，还有别的文件就留着
+    #[tokio::test]
+    async fn cancelled_items_leave_no_empty_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let core = offline_core(dir.path()).await;
+        let folder = dir.path().join("播客");
+        let add = |n: u32| {
+            let j = core.add(AddRequest { url: format!("https://127.0.0.1:9/{n}.mp3"), folder: Some("播客".into()), output_dir: Some(dir.path().into()), ..Default::default() }).unwrap();
+            core.stop(j.id);
+            let p = folder.join(format!("{n}.mp3"));
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(&p, "半截").unwrap();
+            core.handle(j.id).update(|j| (j.path, j.state) = (Some(p.clone()), JobState::Pause));
+            j.id
+        };
+        let (a, b) = (add(1), add(2));
+        core.act(a, JobAction::Cancel).unwrap();
+        assert!(!folder.join("1.mp3").exists() && folder.join("2.mp3").exists());
+        core.act(b, JobAction::Cancel).unwrap();
+        assert!(!folder.exists());
     }
 
     /// 删中间目录时还有程序在往里写（取消录直播，yt-dlp 还没结束）：照样删干净
