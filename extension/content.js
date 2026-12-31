@@ -118,7 +118,7 @@
     // 右键菜单只知道地址：先用地址占位，Captae 读到标题后换上（guess）
     if (m.t === 'ctx-download') startDownload({ url: m.url }, { q: 'best' }, { name: shortUrl(m.url), img: m.img || '', guess: true });
     if (m.t === 'ctx-share') shareAI({ url: m.url });
-    if (m.t === 'ctx-ximg') xImage(postFromUrl(m.url));
+    if (m.t === 'ctx-ximg') xImage(cardId(m.url));
     if (m.t === 'ctx-md') saveFromMenu(m.url);
     if (m.t === 'ctx-page') savePage();
     if (m.t === 'ctx-clone') cloneSite();
@@ -1931,7 +1931,7 @@
    * 有它的视频不再出浮动按钮组（一条帖子几个视频时除外：每个视频上的浮动按钮组只下那一个）。找不到操作栏时什么都不加，浮动按钮组照旧。
    * 网站重绘（YouTube、X 换内容时会重建操作栏）后每次扫描都重新放回去。 */
   const natives = new Map(); // 操作栏元素 → 按钮
-  const tools = new Map(); // X：操作栏元素 → 「做成图片」按钮（站点模块的 toolSlots）
+  const tools = new Map(); // X、Threads、Instagram：操作栏元素 → 「做成图片」按钮（站点模块的 toolSlots）
   let toolPosts = new Set(); // 操作栏里有「做成图片」的帖子：鼠标停上去不再浮出「做成图片」胶囊
   let covered = new Set(); // 有原生按钮的视频：不出浮动按钮组
   const postJobs = new Map(); // 帖子地址 → {p, busy}：按钮上的进度环
@@ -2127,7 +2127,7 @@ svg { display: block; flex: none; }
       natives.delete(bar);
     }
   }
-  /** X 操作栏里的「做成图片」（站点模块的 toolSlots）：和下载按钮一样放在网站自己的 DOM 里、样子照旁边的按钮（只有图标，鼠标停上去有提示），
+  /** 操作栏里的「做成图片」（X、Threads、Instagram，站点模块的 toolSlots）：和下载按钮一样放在网站自己的 DOM 里、样子照旁边的按钮（只有图标，鼠标停上去有提示），
    *  一直在那一排里，没有进场动画；点了和原来浮出来的胶囊一样，右下角开帖子图片的卡片（xImage）。设置里关掉「在网页上显示下载按钮」时一起收起 */
   function scanTools() {
     if (!site.toolSlots) return;
@@ -2135,14 +2135,16 @@ svg { display: block; flex: none; }
     if (S.inj) { try { list = site.toolSlots(document) || []; } catch { list = []; } }
     const live = new Set(), posts = new Set();
     for (const s of list) {
-      const id = postId(s.post);
+      const id = s.id || postId(s.post);
       if (!id) continue;
       live.add(s.bar);
       posts.add(s.post);
       let t = tools.get(s.bar);
-      if (!t) { t = toolMake(); tools.set(s.bar, t); }
+      if (!t) { t = toolMake(s.style); tools.set(s.bar, t); }
       t.post = s.post;
-      nbPlace(t, s);
+      // 按「排在谁后面」放的（Threads、Instagram）：有下载按钮时排在它后面，两个不会互相挤
+      const nb = s.after && natives.get(s.bar);
+      nbPlace(t, nb && nb.host.parentElement === s.parent ? { ...s, after: nb.host } : s);
       nbTheme(t, s);
       if (DEBUG) t.host.dataset.captaePost = id;
     }
@@ -2153,13 +2155,13 @@ svg { display: block; flex: none; }
       tools.delete(bar);
     }
   }
-  function toolMake() {
+  function toolMake(style) {
     const host = document.createElement('captae-ximg');
     const sr = host.attachShadow({ mode: 'closed' });
     const st = document.createElement('style');
     st.textContent = NB_BASE + (site.CSS || '');
     const say = tr('把这条帖子做成图片');
-    const btn = h('button', { class: 'b x', attrs: { type: 'button', 'aria-label': say, title: say } }, h('span', { class: 'ico' }, icon('image', 19, 2)));
+    const btn = h('button', { class: 'b ' + style, attrs: { type: 'button', 'aria-label': say, title: say } }, h('span', { class: 'ico' }, icon('image', style === 'x' ? 19 : 24, style === 'x' ? 2 : 1.8)));
     sr.append(st, btn);
     const t = { host, btn, post: null };
     // X 点帖子任何地方都会打开帖子页：网站收不到我们按钮上的点击和按键
@@ -2424,6 +2426,8 @@ svg { display: block; flex: none; }
     if (a.parentElement?.closest('article')) return '';
     return (location.pathname.match(/\/status\/(\d+)/) || [])[1] || '';
   }
+  /** 右键点的链接（没点在链接上时是网址）是哪条帖子：X、Threads、Instagram */
+  const cardId = u => postFromUrl(u) || (!onX && site?.toolSlots && (site.postOf || site.codeOf)?.(u)?.code) || '';
   const postFromUrl = u => (String(u || '').match(/\/status(?:es)?\/(\d+)/) || [])[1] || '';
 
   // var：place() 可能在脚本跑完之前就被调用（设置变了、网页变了），那时 tool 还是 undefined，placeTool 里判断
@@ -2546,7 +2550,7 @@ svg { display: block; flex: none; }
     return null;
   }
   /** 网页上编号是 id 的那条帖子。引用框里嵌着的那条不算：长帖在里面只显示开头，照它做出来的是半截 */
-  const pagePost = id => [...document.querySelectorAll('article')].find(a => !a.parentElement?.closest('article') && postId(a) === id);
+  const pagePost = id => !onX && site?.toolSlots ? site.toolSlots(document).find(s => s.id === id)?.post : [...document.querySelectorAll('article')].find(a => !a.parentElement?.closest('article') && postId(a) === id);
   /** 网页上的这条帖子。展开、切换译文以后帖子元素可能被 X 重新画过：每次按编号重新找 */
   function findPost(art, id) {
     const a = art.isConnected ? art : pagePost(id);
@@ -2572,7 +2576,7 @@ svg { display: block; flex: none; }
   /** 一条帖子做成图片：右下角一张卡片，预览、换浅色深色、复制、下载 PNG（3 倍，约 2000 像素宽） */
   const shots = new Map();
   async function xImage(target) {
-    const id = typeof target === 'string' ? target : target ? postId(target) : '';
+    const id = typeof target === 'string' ? target : !target ? '' : onX ? postId(target) : site.toolSlots(document).find(s => s.post === target)?.id;
     const art = typeof target === 'string' ? pagePost(id) : target;
     if (!id) return noteCard(tr('没找到帖子'), tr('在帖子上点右键，或者打开这条帖子再试。'), { tone: 'warn', ico: 'alert', ms: 5000 });
     // 点的链接指向的帖子不在这一页上（或者只是引用框里的一段）：网页上没有可读的
@@ -2592,17 +2596,19 @@ svg { display: block; flex: none; }
       let A;
       [A, xc] = await Promise.all([lib('article'), lib('xcard')]);
       const find = () => findPost(art, id), expand = () => expandPost(A, art, id, stopped);
-      const read = () => { const p = xc.readCard(find()); if (!p) throw new Error(tr('读不到这条帖子')); return p; };
+      const got = p => { if (!p) throw new Error(tr('读不到这条帖子')); return p; };
+      const read = () => got(xc.readCard(find()));
       // 读另一种（显示译文时读原文，反之亦然），读完切回去，网页上还是原来的样子。没切过去时 null
       readOther = async () => {
         if (!await flipText(find(), id)) return null;
         try { await expand(); return { post: read(), label: pageText(find()).label }; } finally { await flipText(find(), id); }
       };
-      await expand();
+      // 展开长帖、切换译文只有 X 上有；Instagram 要问一次接口
+      if (onX) await expand(); else post = got(await site.card(find()));
       if (stopped()) return;
-      post = read();
-      canTrans = !!transBar(find());
-      const shown = pageText(find());
+      if (onX) post = read();
+      canTrans = onX && !!transBar(find());
+      const shown = canTrans ? pageText(find()) : {};
       if (shown.trans && shown.text) {
         // 网页上显示的是 X 的译文（Grok 自动翻译）：原文切过去读。读不到原文时只写译文，不给「原文 / 双语」
         const trans = post.segs, o = await readOther();
@@ -2718,7 +2724,7 @@ svg { display: block; flex: none; }
         cp.textContent = tr('复制不了');
       }
     }, { ico: icon('copy', 14) });
-    const dl = btn(tr('下载'), () => png && saveFile(png.blob, `x-${post.handle}-${post.id}.png`), { primary: true, ico: icon('download', 14) });
+    const dl = btn(tr('下载'), () => png && saveFile(png.blob, `${(post.from || 'x').toLowerCase()}-${post.handle}-${post.id}.png`), { primary: true, ico: icon('download', 14) });
     el._busy = false;
     el.replaceChildren(
       topBar(tr('帖子图片'), { mark: icon('image', 18), onX: () => { if (url) URL.revokeObjectURL(url); dockOut(el); } }).el,

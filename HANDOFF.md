@@ -876,6 +876,12 @@ macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和
 - 测试：`cargo test -p captae-core --test ffmpeg_broken`（要本机有 ffmpeg、ffprobe、yt-dlp，缺了悄悄跳过），`CAPTAE_TEST_PATH_ONLY=1` 让调试版只在 PATH 里找程序。
 - Windows 实测（GitHub 的 windows-2025，装官方 1.1.0，存到 G 盘根目录，本机 DASH 视频，不是真的 YouTube）：1.1.0 在 ffmpeg 正常时没问题，删掉或弄坏 ffmpeg 就是上面那句；
   新的命令行两种情况都合得上，接着 1.1.0 剩下的文件重试不用重下。脚本在提交 631371e 的 `.github/e2e-tmp/merge.py`。桌面端窗口没有单独点过。
+## 1.1.0 之后：Threads、Instagram 的帖子做成图片（2026-12-30）
+
+- 用户群反馈「推文变成图片用不了，无法读取这则帖子」：那是 1.0.0（12 月 29 日晚上说的，1.1.0 是 30 日凌晨发布的），1.1.0 已经改成从网页读，没有再改。
+- 同一位用户要 Instagram、Threads 也能做：加了，做法见 `docs/DESIGN.md` 第 8 节「Threads、Instagram 的帖子做成图片」。
+- 实测：真 Threads（没登录，插件装进 Chromium）文字、多图、图片视频混着、链接卡片、引用、深色都出了图、存下来了；真 Instagram 没登录的帖子页出了图。
+  登录后的 Instagram 只在信息流和个人主页的弹窗里核对过「按钮放哪、是哪条、接口的数据」，插件没有装进去点过。Threads 登录后的首页、投票帖没看过。
 
 ## 目录
 
