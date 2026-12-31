@@ -336,6 +336,8 @@
   "正在传到对象存储 · {pct}%": "Uploading to object storage · {pct}%",
   "传到对象存储的进度": "Upload to object storage progress",
   "下载好了，正在传到对象存储": "Downloaded, uploading to object storage",
+  "开播了自动录": "Record when it goes live",
+  "开播了会自动录，录好放进素材库": "It'll be recorded when it goes live and added to your Library",
   "去掉赞助片段": "Remove sponsor segments",
   "去掉了{time}赞助": "{time} of sponsors removed",
   "选清晰度和格式…": "Choose quality and format…",

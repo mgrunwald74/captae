@@ -1,7 +1,7 @@
 // 下载页的纯逻辑：任务现在显示成哪种样子、步骤时间线、剩余时间、失败时给什么说明和按钮、保存格式选项。
 // 界面组件（JobRow、Detail、Composer）只管画，判断都在这里，方便和旧界面（ui/js/page-downloads.js）逐条对照。
 import { decimal, lang, N_, t, tAny } from "@/i18n";
-import { siteLabel } from "@/lib/detect";
+import { isRoom, siteLabel } from "@/lib/detect";
 import { clock, dur, home, host, mb } from "@/lib/format";
 import { MOVIES_CAPTAE } from "@/lib/os";
 import type { Job, Section, Settings } from "@/lib/types";
@@ -206,7 +206,7 @@ export function stepsOf(j: Job, s: Settings | null, fresh: [number, number] | nu
 
 /* ---------------- 失败：说明和按钮 ---------------- */
 
-export type FailAction = "login" | "verify" | "retry" | "open_page" | "record_live" | "change_dir" | "settings" | null;
+export type FailAction = "login" | "verify" | "retry" | "open_page" | "record_live" | "watch_live" | "change_dir" | "settings" | null;
 
 /** 后端 errors.rs 给的 action → 界面上的主按钮；第二行小字补充后端那句话没说到的 */
 export function failInfo(j: Job): { title: string; hint?: string; action: FailAction; label?: string } {
@@ -256,6 +256,8 @@ export function failInfo(j: Job): { title: string; hint?: string; action: FailAc
         label: t("在浏览器里打开"),
       };
     case "wait_live":
+      // 抖音、哔哩哔哩的直播间：订阅它，开播了自己录
+      if (!f.startsAt && isRoom(j.url)) return { title, action: "watch_live", label: t("开播了自动录") };
       return {
         title,
         hint: f.startsAt ? t("直播在{time}开始，开始以后再下载", { time: startsAt(f.startsAt) }) : t("直播开始以后再下载"),

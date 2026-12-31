@@ -74,6 +74,9 @@ pub struct Inner {
     logins: Mutex<login::Logins>,
     /// 素材库 AI 分类：等用户确认的整理结果、自动归类排队（categorize.rs）
     pub(crate) categorize: crate::categorize::State,
+    /// 订阅里正在查的那几个、直播间上次看到的样子（subs.rs、live.rs）
+    pub(crate) subs_busy: Arc<Mutex<std::collections::HashSet<i64>>>,
+    pub(crate) live: crate::live::State,
     /// 搜画面：模型下载的进度、读进内存的向量、后台队列的把手（vision/）
     pub(crate) vision: crate::vision::State,
     /// 设置、队列、登录记录、预设存在哪：数据目录里的文件，还是素材库里（服务器模式，state.rs）
@@ -323,6 +326,8 @@ impl Core {
             login_store: RwLock::new(None),
             logins: Mutex::new(logins),
             categorize: Default::default(),
+            subs_busy: Default::default(),
+            live: Default::default(),
             vision: Default::default(),
             state,
             storage,
@@ -820,7 +825,15 @@ impl Core {
                     r.pick.notify_one();
                 }
             }
-            JobAction::Stop => self.stop_recording(id, None)?,
+            JobAction::Stop => {
+                self.stop_recording(id, None)?;
+                // 人点的停止：自动录直播间的，这一场不再接着录（live.rs）
+                self.handle(id).update(|j| {
+                    if let Some(r) = j.rec.as_mut() {
+                        r.by_user = true;
+                    }
+                });
+            }
             _ => {}
         }
         self.persist_queue();
@@ -858,6 +871,14 @@ impl Core {
             r.finish.cancel();
         }
         Ok(())
+    }
+
+    /// 自动录的直播间下播了、或者直播流卡住不动了（live.rs）：停止并保存。和人点的不一样，还在播的话下次照样接着录
+    pub fn stop_stalled(&self, id: JobId) {
+        if self.stop_recording(id, None).is_ok() {
+            self.persist_queue();
+            self.wake.notify_one();
+        }
     }
 
     pub fn set_variant(&self, id: JobId, idx: usize) -> Result<()> {
@@ -1186,6 +1207,9 @@ impl Core {
             }
             // 订阅加进来的：订阅页那一条跟着改成下完了 / 没下成（按条目编号认，任务编号每次打开都重新排）
             if let Some((item, j)) = core.job(id).and_then(|j| j.req.sub_item.map(|i| (i, j))) {
+                if j.req.record_live && matches!(j.state, JobState::Done | JobState::Failed) {
+                    crate::live::on_job_end(&core, item, &j);
+                }
                 match j.state {
                     JobState::Done => crate::subs::on_job_end(&core, item, j.asset_id, true),
                     JobState::Failed => crate::subs::on_job_end(&core, item, None, false),
@@ -1702,13 +1726,13 @@ impl Core {
                     std::fs::metadata(p).and_then(|m| m.modified()).map(|t| t.elapsed().map(|e| e.as_secs() < 1800).unwrap_or(false)).unwrap_or(false)
                 });
                 // 抖音：信息太旧（排队、暂停久了）时 yt-dlp 自己重新解析会失败，从看不见的网页重新读一次（douyin.rs）
-                if ij.is_none() && crate::douyin::handles(&ctx.tools, &job.url) {
+                if ij.is_none() && (crate::douyin::handles(&ctx.tools, &job.url) || crate::douyin::live::is_link(&job.url) || (req.record_live && crate::douyin::is_short(&job.url))) {
                     h.update(|j| j.log(tr!("正在读取视频信息")));
                     let nh = h.clone();
                     let note = move |s: String| {
                         nh.update(|j| j.warn(s));
                     };
-                    let pr = ytdlp::ProbeReq { url: &job.url, headers: &req.headers, item: req.playlist_item, record_live: false, note: &note, auth: None, extra: vec![] };
+                    let pr = ytdlp::ProbeReq { url: &job.url, headers: &req.headers, item: req.playlist_item, record_live: req.record_live, note: &note, auth: None, extra: vec![] };
                     if let ytdlp::Probed::Video { info, mut raw, .. } = ytdlp::probe_url(&ctx.tools, &ctx.http, &pr).await? {
                         ytdlp::prepare_info(&mut raw);
                         tokio::fs::write(&info_json, serde_json::to_vec(&raw).unwrap_or_default()).await?;

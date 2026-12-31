@@ -336,6 +336,8 @@
   "正在传到对象存储 · {pct}%": "Upload in den Objektspeicher · {pct} %",
   "传到对象存储的进度": "Fortschritt des Uploads in den Objektspeicher",
   "下载好了，正在传到对象存储": "Heruntergeladen, Upload in den Objektspeicher läuft",
+  "开播了自动录": "Aufnehmen, sobald live",
+  "开播了会自动录，录好放进素材库": "Wird aufgenommen, sobald es live geht, und zur Mediathek hinzugefügt",
   "去掉赞助片段": "Sponsor-Abschnitte entfernen",
   "去掉了{time}赞助": "{time} Sponsoren entfernt",
   "选清晰度和格式…": "Qualität und Format wählen…",

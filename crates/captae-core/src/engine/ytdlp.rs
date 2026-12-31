@@ -116,7 +116,11 @@ pub fn format_selector(req: &AddRequest, no_watermark: bool, vertical: bool) -> 
         return format!("{v}+ba[ext={a}]/{v}+ba/{v}/{rest}");
     }
     let side = if vertical { "width" } else { "height" };
-    let base = if req.audio_only && crate::sites::douyin::is_douyin(&req.url) {
+    let base = if req.audio_only && req.record_live {
+        // 直播多半没有单独的声音，要连画面一起录下来再抽：录 720p 起最小的那档，不录 1080p 原画。
+        // 不再往下降：抖音各档的声音一样，YouTube 480p 以下的声音差
+        format!("ba/w[{side}>=720]/b")
+    } else if req.audio_only && crate::sites::douyin::is_douyin(&req.url) {
         // 短视频没有单独的声音，只能从带画面的里抽：`normal_540_0`、`normal_720_0` 是 128k 的普通 AAC，
         // 最大的 1080p 反而只有五六十 k（DESIGN 4.8），下它又慢又难听
         "ba/b[format_id=normal_540_0]/b[format_id=normal_720_0]/b".to_string()
@@ -1802,6 +1806,9 @@ mod tests {
         assert_eq!(format_selector(&r, false, true), "bv*[width<=1080]+ba/b[width<=1080]/bv*+ba/b");
         r.audio_only = true;
         assert_eq!(format_selector(&r, false, false), "ba/b");
+        r.record_live = true;
+        assert_eq!(format_selector(&r, false, true), "ba/w[width>=720]/b");
+        r.record_live = false;
         assert_eq!(format_selector(&r, true, false), "ba[format_note!*=watermark]/b[format_note!*=watermark]/ba/b");
         // 抖音只要声音：没有单独的声音时不拿最大的 1080p
         for u in ["https://www.douyin.com/user/self?modal_id=7693510493986868901", "https://v.douyin.com/abc/"] {

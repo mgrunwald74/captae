@@ -1,4 +1,4 @@
-//! `ops` 的测试：后台的三件事按给的间隔做、给手机看的样子里没有路径、几处搬过来以后结果和原来一样。
+//! `ops` 的测试：后台的几件事按给的间隔做、给手机看的样子里没有路径、几处搬过来以后结果和原来一样。
 //! 各条命令本身（参数、返回值、权限）在 `crates/captae-api/src/tests.rs` 里对着 HTTP 接口逐条调。
 
 use super::*;
@@ -45,7 +45,7 @@ fn timing_is_what_the_desktop_app_used() {
     assert_eq!((t.sweep_after, t.backfill_after, t.backfill_max, t.subs_after, t.subs_every), (Duration::from_secs(20), Duration::from_secs(30), 500, Duration::from_secs(60), Duration::from_secs(600)));
 }
 
-/// 后台的三件事：到点补逐句字幕（读进了就发素材库事件）、到点查到期的订阅（查完发 subs 事件、不再到期）、补归类跑过不出错；停得下来
+/// 后台的几件事：到点补逐句字幕（读进了就发素材库事件）、到点查到期的订阅（查完发 subs 事件、不再到期）、补归类跑过不出错；停得下来
 #[cfg(unix)]
 #[tokio::test]
 async fn background_work_runs_on_its_schedule() {
@@ -68,7 +68,7 @@ async fn background_work_runs_on_its_schedule() {
     assert!(c.lib.cues(id, None).unwrap().1.is_empty());
 
     let mut rx = c.subscribe();
-    let t = background::Timing { sweep_after: Duration::from_millis(30), backfill_after: Duration::from_millis(60), backfill_max: 500, subs_after: Duration::from_millis(90), subs_every: Duration::from_millis(200) };
+    let t = background::Timing { sweep_after: Duration::from_millis(30), backfill_after: Duration::from_millis(60), backfill_max: 500, subs_after: Duration::from_millis(90), subs_every: Duration::from_millis(200), live_after: Duration::from_secs(3600), live_every: Duration::from_secs(3600) };
     let bg = background::start_with(c.clone(), t);
     assert!(!bg.finished());
     wait_event(&mut rx, "补逐句字幕以后的素材库事件", |e| matches!(e, Event::Library)).await;

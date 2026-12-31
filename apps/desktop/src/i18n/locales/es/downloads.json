@@ -339,6 +339,8 @@
   "正在传到对象存储 · {pct}%": "Subiendo al almacenamiento de objetos · {pct} %",
   "传到对象存储的进度": "Progreso de la subida al almacenamiento de objetos",
   "下载好了，正在传到对象存储": "Descargado, subiendo al almacenamiento de objetos",
+  "开播了自动录": "Grabar cuando empiece",
+  "开播了会自动录，录好放进素材库": "Se grabará cuando empiece el directo y se añadirá a la Biblioteca",
   "去掉赞助片段": "Quitar segmentos de patrocinio",
   "去掉了{time}赞助": "{time} de patrocinio quitados",
   "选清晰度和格式…": "Elegir calidad y formato…",
