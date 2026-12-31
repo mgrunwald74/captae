@@ -827,6 +827,26 @@ test('settings 消息只收设置表里的键、类型要对：网页部件也�
   for (const bad of [null, undefined, 'inj', 3, []]) assert.deepEqual(P(bad), {});
 });
 
+test('点名要某一路（stream）：跟清晰度、格式一起交给服务器；老服务器不认这一项（400），去掉再交一次；没点名的 400 不重试', async () => {
+  let old = false;
+  const b = paired(fakeBrowser(async req => {
+    if (req.path === '/ext/v1/me') return { status: 200, body: { server: { free: 5e9, version: '1.0.0' } } };
+    if (old && 'stream' in req.body) return { status: 400, body: '不收 stream' };
+    if (req.body.url.endsWith('/bad')) return { status: 400, body: '这个地址下不了' };
+    return { status: 200, body: { id: 1, state: 'queue' } };
+  }));
+  const srv = serverOf(b);
+  const want = { url: 'https://example.com/w', quality: '1080p', format: 'WebM', stream: '303' };
+  const adds = () => b.calls.filter(c => c.path === '/ext/v1/add').map(c => c.body);
+  await srv.add(want);
+  assert.deepEqual(adds(), [want]);
+  old = true;
+  assert.equal((await srv.add(want)).id, server.SRV_BASE + 1);
+  assert.deepEqual(adds().slice(1), [want, { url: want.url, quality: '1080p', format: 'WebM' }]);
+  await assert.rejects(srv.add({ url: 'https://example.com/bad' }), { code: 'SRV_FAILED', message: '这个地址下不了' });
+  assert.equal(adds().length, 4);
+});
+
 test('服务器在反向代理后面停掉：502 这一类也记成连不上、说 SRV_OFFLINE（原来是「没办成 / HTTP 502」，状态 10 分钟不变、不退回本机）；服务器自己说没办成的不改状态', async () => {
   let mode = 'up', changed = 0;
   const b = paired(fakeBrowser(async req => {

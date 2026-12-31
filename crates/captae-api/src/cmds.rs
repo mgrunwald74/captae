@@ -90,6 +90,7 @@ pub(crate) async fn run(api: &Api, cmd: &str, a: &Args) -> Result<Value, Fail> {
         "proxy_status" => Ok(ops::app::proxy_status(c)),
 
         // ---------------- 下载任务
+        "probe_link" => j(ops::tasks::probe_link(c, &a.req::<String>("url")?).await?),
         "add_job" => j(c.add(a.req::<AddRequest>("req")?)?),
         "job_action" => {
             c.act(a.req("id")?, a.req::<JobAction>("action")?)?;

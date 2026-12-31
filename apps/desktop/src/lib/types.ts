@@ -177,6 +177,8 @@ export type AddRequest = {
   url: string;
   quality?: string | null;
   format?: string | null;
+  /** 「选清晰度和格式」里点的那一路（Stream.id）；quality、format 照样带着 */
+  stream?: string | null;
   audio_only?: boolean;
   preset?: string | null;
   output_dir?: string | null;
@@ -196,6 +198,11 @@ export type AddRequest = {
 
 /** 只下视频里的一段（秒）：end 不写就下到最后；precise 精确到帧（重新编码，慢） */
 export type Section = { start: number; end?: number | null; precise?: boolean };
+
+/** 能下的一路画面（核心库 probe.rs 的 Stream）：kbps、bytes 是画面加声音，估算的 */
+export type Stream = { id: string; label: string; height: number; fmt: string; codec?: string; kbps?: number | null; bytes?: number | null; hdr?: boolean; premium?: boolean };
+/** probe_link：下载前看一眼这个链接（核心库的 ProbeInfo，这里只写用到的） */
+export type LinkInfo = { title?: string | null; streams?: Stream[]; audio?: number | null; choose?: boolean; entries?: unknown[] };
 
 /** 后台任务（转换、字幕、剪辑、预设、安装语音识别）的进度 */
 export type TaskStatus = {

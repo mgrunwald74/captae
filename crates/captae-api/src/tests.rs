@@ -26,7 +26,7 @@ struct T {
     http: reqwest::Client,
     /// `http://127.0.0.1:<端口>`
     base: String,
-    /// 调过哪些命令（最后核对 69 条都调过）
+    /// 调过哪些命令（最后核对 70 条都调过）
     called: Mutex<BTreeSet<String>>,
 }
 
@@ -288,6 +288,10 @@ async fn every_command_is_called() {
     assert_eq!(px["mode"], "manual", "{px}");
 
     // ---------------- 下载任务
+    // 视频号没有几档可选，不去解析（别的链接要 yt-dlp 和网络，读格式表在核心库里测）
+    t.call("probe_link", json!({"url": "https://weixin.qq.com/sph/Abc123"})).await.failed();
+    // 有几条链接时不猜是哪一条
+    t.call("probe_link", json!({"url": "https://example.com/a https://example.com/b"})).await.failed();
     let job = t.call("add_job", json!({"req": {"url": "http://127.0.0.1:9/movie.mp4", "origin": "ui"}})).await.ok();
     let jid = job["id"].as_u64().unwrap();
     ws.next_where("新任务", |v| v["type"] == "job" && v["job"]["id"] == jid).await;
@@ -553,7 +557,7 @@ async fn every_command_is_called() {
     t.call("frame_index_set", json!({"action": "不认识的"})).await.failed();
     t.call("frame_index_set", json!({})).await.bad_request();
 
-    // ---------------- 最后：移除一条素材；69 条都调过
+    // ---------------- 最后：移除一条素材；70 条都调过
     let r = t.call("library_remove_missing", json!({"ids": [did, 9999]})).await.ok();
     assert_eq!(r, json!({"done": [9999], "back": [did], "failed": []}), "文件还在的不去掉");
     t.call("library_remove_missing", json!({})).await.bad_request();

@@ -192,6 +192,12 @@ fn library_count(app: State<App>) -> R<u64> {
     app.core.lib.count().map_err(e)
 }
 
+/// 下载页的「选清晰度和格式」：读这个链接有哪几路、各多大
+#[tauri::command]
+async fn probe_link(app: State<'_, App>, url: String) -> R<captae_core::probe::ProbeInfo> {
+    ops::tasks::probe_link(&app.core, &url).await.map_err(e)
+}
+
 #[tauri::command]
 fn add_job(app: State<App>, req: AddRequest) -> R<Job> {
     app.core.add(req).map_err(e)
@@ -822,7 +828,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
         f
     }
     let handler = typed(tauri::generate_handler![
-            boot, set_settings, theme::theme_shown, set_presets, preset_check, take_sniffed, library_count, add_job, job_action, set_variant, pause_all, resume_all,
+            boot, set_settings, theme::theme_shown, set_presets, preset_check, take_sniffed, library_count, probe_link, add_job, job_action, set_variant, pause_all, resume_all,
             reveal, open_path, copy_text, read_clipboard, clip_ask::clip_check, media_server::media_src, choose_save_dir, save_dir_label, window_ctl, library_query, library_tags,
             task_convert, task_subtitle, task_trim, js_log, deps_status, open_url, install_whisper, extension_path, extension_install_help,
             subs_cmds::subs_list, subs_cmds::sub_add, subs_cmds::sub_update, subs_cmds::sub_remove, subs_cmds::sub_check, subs_cmds::sub_item,

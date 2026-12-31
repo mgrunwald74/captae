@@ -7,7 +7,7 @@
   if (window.top !== window || window.__captae) return;
   window.__captae = true;
   const { icon, logo, ring, setRing, doneMark, h, mb, mbOf, speedOf, clock, host } = await import(chrome.runtime.getURL('lib/kit.js'));
-  const { tr, tAny, N_, setLang, lang } = await import(chrome.runtime.getURL('lib/i18n.js'));
+  const { tr, tAny, N_, setLang, lang, decimal } = await import(chrome.runtime.getURL('lib/i18n.js'));
   const { langBase, langCode } = await import(chrome.runtime.getURL('lib/subs.js'));
   const { copyMessageOk, copyEventOk, putBackLimit } = await import(chrome.runtime.getURL('lib/guard.js'));
 
@@ -1420,8 +1420,17 @@
     if (!list.length) out.push({ ch: { q: 'best' }, label: tr('最清晰'), fmt: 'MP4', size: '', rec: true });
     list.forEach((q, k) => out.push({ ch: k ? { q: `${q.height}p` } : { q: 'best' }, label: q.label || `${q.height}p`, fmt: 'MP4', size: mb(q.bytes), rec: k === (rec < 0 ? 0 : rec) }));
     out.push({ ch: { q: 'audio' }, label: tr('只要声音'), fmt: 'MP3', size: mb(p && p.audio) });
+    // 上面几档之外还有别的（别的编码、更低的清晰度）：收在这一行里，点开列出每一路的编码、码率、大小
+    const n = ((p && p.streams) || []).length;
+    if (n > 1) out.push({ more: 'streams', label: tr('全部清晰度和格式（{n} 种）', { n }) });
     return out;
   }
+  /** Captae 读到的每一路画面（核心库 probe.rs 的 Stream）。选了哪一路，编号跟着交过去 */
+  const kbps = k => !k ? '' : k >= 1000 ? `${decimal(k / 1000, 1)} Mbps` : `${k} kbps`;
+  const streamOptions = p => ((p && p.streams) || []).map(s => ({
+    ch: { q: `${s.height}p`, stream: s.id, fmt: s.fmt }, label: s.label, fmt: [s.fmt, s.codec].filter(Boolean).join(' · '),
+    sub: [kbps(s.kbps), s.hdr ? 'HDR' : '', s.premium ? 'Premium' : ''].filter(Boolean).join(' · '), size: mb(s.bytes),
+  }));
 
   async function openMenu(o, byKey) {
     endIntro();
@@ -1501,7 +1510,8 @@
     const { el, m } = mm;
     const had = el.contains(root.activeElement) ? root.activeElement.dataset.k : null;
     const kids = [];
-    if (mm.allSubs && mm.probe && (mm.probe.subs || []).length) return renderAllSubs(mm, had);
+    if (mm.all === 'subs' && mm.probe && (mm.probe.subs || []).length) return renderAll(mm, had, tr('全部字幕（{n} 种）', { n: mm.probe.subs.length }), subOptions(mm.probe, true));
+    if (mm.all === 'streams' && mm.probe && (mm.probe.streams || []).length) return renderAll(mm, had, tr('全部清晰度和格式（{n} 种）', { n: mm.probe.streams.length }), streamOptions(mm.probe));
     const what = m.own && m.own.quoted ? tr('引用的帖子 · @{user}', { user: m.own.user }) : tr('这个视频');
     const head = [mm.probe && mm.probe.choose ? '' : what, m.dur].filter(Boolean).join(' · ');
     const chk = m.kind === 'page' && mm.probe ? verify(m, mm.probe) : null;
@@ -1763,7 +1773,7 @@
     const out = [];
     if (!all) out.push({ head: tr('字幕'), sep: true });
     out.push(...(all ? order : subTop(order)).map(subItem));
-    if (!all && order.length > 3) out.push({ more: true, label: tr('更多字幕（{n} 种）', { n: order.length - 3 }) });
+    if (!all && order.length > 3) out.push({ more: 'subs', label: tr('更多字幕（{n} 种）', { n: order.length - 3 }) });
     const ui = langBase(lang());
     const from = order.find(t => p.lang && langBase(t.code) === langBase(p.lang)) || order[0];
     // 界面语言已经有人工字幕、或者要翻的那一条本来就是界面语言（只有中文的自动字幕、B 站的 AI 中文字幕）时不给
@@ -1772,11 +1782,10 @@
     }
     return out;
   }
-  /** 完整的字幕列表：最上面「返回」回到清晰度那一页 */
-  function renderAllSubs(mm, had) {
+  /** 完整的列表（全部字幕、全部清晰度和格式）：最上面「返回」回到第一页 */
+  function renderAll(mm, had, head, list) {
     const { el } = mm;
-    const n = mm.probe.subs.length;
-    const opts = [{ back: true, label: tr('返回') }, { head: tr('全部字幕（{n} 种）', { n }), sep: true }, ...subOptions(mm.probe, true)];
+    const opts = [{ back: true, label: tr('返回') }, { head, sep: true }, ...list];
     mm.opts = opts;
     const kids = [];
     opts.forEach((o, k) => {
@@ -1789,7 +1798,7 @@
         return;
       }
       const l = h('span', { class: 'l' }, h('span', { text: o.label }), o.fmt ? h('small', { text: o.fmt }) : null);
-      kids.push(h('button', { class: 'cx-item', attrs: { type: 'button', role: 'menuitem' }, data: { k } }, o.sub ? h('span', null, l, h('span', { class: 'sub', text: o.sub })) : l, h('span', { class: 'size' })));
+      kids.push(h('button', { class: 'cx-item', attrs: { type: 'button', role: 'menuitem' }, data: { k } }, o.sub ? h('span', null, l, h('span', { class: 'sub', text: o.sub })) : l, h('span', { class: 'size', text: o.size || '' })));
     });
     el.replaceChildren(...kids);
     place();
@@ -1871,8 +1880,9 @@
       if (b.dataset.k === 'got') { closeMenu(byKey); open({ asset: mm.o.got.assetId, srv: !!mm.o.got.srv }); return; }
       const o = mm.opts[+b.dataset.k];
       if (o && (o.more || o.back)) {
-        mm.allSubs = !!o.more;
+        mm.all = o.more || '';
         renderMenu(mm);
+        el.scrollTop = 0;
         mm.el.querySelector('[data-k]')?.focus({ preventScroll: true });
         return;
       }
@@ -1886,7 +1896,8 @@
         startDownload({ url: o.cover }, {}, { name: tr('{name} · 封面图', { name: m.name }), img: o.cover, kind: 'image', label: tr('封面图'), size: o.size });
         return;
       }
-      if (!o.choose && o.ch.q && o.ch.q !== 'audio') send({ t: 'settings', patch: { qpref: o.ch.q } }).catch(() => {});
+      // 在完整列表里点名的那一路只管这一次，不当成常用的清晰度记
+      if (!o.choose && o.ch.q && o.ch.q !== 'audio' && !o.ch.stream) send({ t: 'settings', patch: { qpref: o.ch.q } }).catch(() => {});
       const info = { post: m.own ? m.url : '', name: o.name || m.name || (m.own ? tr('这条帖子的视频') : ''), img: m.img, label: o.choose ? '' : o.ch.q === 'audio' ? tr('只要声音 · MP3') : [o.label, o.fmt].filter(Boolean).join(' '), size: o.size };
       // 整个合集：地址是合集的，和网页上这个视频下没下过没关系；还要在 Captae 里选条目，这里不问「下载过了」
       const target = o.group ? { url: o.group } : m.item ? { itemId: m.item.id } : { url: o.ch.uri || m.url };

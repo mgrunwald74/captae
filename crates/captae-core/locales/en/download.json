@@ -450,5 +450,8 @@
   "第 {n} 个：视频": "No. {n}: video",
   "第 {n} 个：图片": "No. {n}: image",
   "Threads 的网页里没读到这条帖子，过一会儿再试": "Couldn’t find this post on the Threads page. Try again in a little while",
-  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads says this post isn’t available: it may have been deleted, or the author’s account is private"
+  "Threads 说这条帖子看不了：可能已经删了，或者作者的账号不公开": "Threads says this post isn’t available: it may have been deleted, or the author’s account is private",
+  "这个链接没有别的清晰度可选，直接下载就行": "This link has no other qualities to choose from. Just download it",
+  "选的那一档现在没有了，改下最接近的": "The version you picked is no longer available, so the closest one is downloaded instead",
+  "不认识的格式编号": "Unknown format ID"
 }

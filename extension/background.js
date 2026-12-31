@@ -721,6 +721,7 @@ chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
 /* ---------------- 下载 / 发给 AI ---------------- */
 /* 清晰度选择 ch：
  *   {q:'best'|'1080p'|'720p'|'480p'}      整页交给 yt-dlp，或 M3U8 按高度找最接近的一路
+ *   {q:'1080p', stream:'303', fmt:'WebM'}  整页的：点名要「全部清晰度和格式」里的那一路
  *   {q:'audio'}                           只要声音
  *   {vi: k}                               M3U8 第 k 路
  *   {uri}                                 直链的另一个清晰度（<video> 里的 <source>） */
@@ -740,7 +741,10 @@ function request(it, tab, ch = {}) {
     headers: !isWhole(it) ? refererFor(tab.url, ch.uri || it.url) : {},
   };
   if (q === 'audio') { r.audio_only = true; r.format = 'MP3'; }
-  else if (q !== 'best' && isWhole(it)) r.quality = q;
+  else if (q !== 'best' && isWhole(it)) {
+    r.quality = q;
+    if (ch.stream) { r.stream = ch.stream; r.format = ch.fmt; }
+  }
   // 正在直播：用户点了「从现在开始录」
   if (ch.live) r.record_live = true;
   // 多视频的帖子里只下网页上那一个（content.js 的 verify 对上的那一条，从 1 开始）
