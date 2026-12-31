@@ -304,10 +304,10 @@ mod tests {
         assert_eq!(chapters_in(&all, None), all);
         assert_eq!(chapters_in(&all, Some(&sec(5.0, Some(20.0)))), [ch(0.0, 5.0, "一"), ch(5.0, 15.0, "二")]);
         assert_eq!(chapters_in(&all, Some(&sec(25.0, None))), [ch(0.0, 5.0, "三")]);
-        // 去掉了赞助片段：按剪完以后的时间，整章被剪掉的不要
+        // 去掉了赞助片段：按剪完以后的时间，整章被剪掉的不要；结尾落在剪掉那段里的算到接缝
         let cuts = crate::sponsor::Cuts { dur: 30.0, keep: vec![(0.0, 8.0), (20.0, 30.0)], starts: vec![0.0, 8.2], kinds: vec!["sponsor".into()] };
-        assert_eq!(chapters_cut(all.clone(), Some(&cuts)), [ch(0.0, 8.0, "一"), ch(8.2, 18.2, "三")]);
-        assert_eq!(chapters_cut(all.clone(), None), all);
+        assert_eq!(chapters_cut(all.to_vec(), Some(&cuts)), [ch(0.0, 8.2, "一"), ch(8.2, 18.2, "三")]);
+        assert_eq!(chapters_cut(all.to_vec(), None), all);
         assert_eq!(chapters_file(&[ch(0.0, 1.5, "a=b;c#d\\e\nf")]), ";FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=1500\ntitle=a\\=b\\;c\\#d\\\\e f\n");
     }
 
