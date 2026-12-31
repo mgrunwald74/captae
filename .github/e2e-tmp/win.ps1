@@ -1,4 +1,4 @@
-[Console]::OutputEncoding = [Text.Encoding]::UTF8
+﻿[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
 Add-Type @'
