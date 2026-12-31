@@ -329,5 +329,11 @@
   "这个文件里的 cookie 都过期了。在浏览器里打开那个网站、重新导出一份再导入": "Tous les cookies de ce fichier ont expiré. Ouvrez le site dans le navigateur, exportez un nouveau fichier puis importez-le",
   "没能写进 Captae 的登录存储，原来的登录状态没有动": "Impossible d’écrire dans le stockage des connexions de Captae. Les connexions existantes n’ont pas été modifiées",
   "读不了这个文件：{err}": "Impossible de lire ce fichier : {err}",
-  "这个文件不是文本（要 Netscape 格式的 cookies.txt）": "Ce fichier n’est pas un fichier texte (le fichier cookies.txt doit être au format Netscape)"
+  "这个文件不是文本（要 Netscape 格式的 cookies.txt）": "Ce fichier n’est pas un fichier texte (le fichier cookies.txt doit être au format Netscape)",
+  "把「{title}」存到哪个文件夹？": "Dans quel dossier enregistrer « {title} » ?",
+  "这个下载存到哪个文件夹？": "Dans quel dossier enregistrer ce téléchargement ?",
+  "这{n}个下载存到哪个文件夹？": {
+    "one": "Dans quel dossier enregistrer ce {n} téléchargement ?",
+    "other": "Dans quel dossier enregistrer ces {n} téléchargements ?"
+  }
 }

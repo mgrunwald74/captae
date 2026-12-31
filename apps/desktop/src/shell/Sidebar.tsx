@@ -148,7 +148,7 @@ export function Sidebar({ onToggle }: { onToggle: () => void }) {
                   <MiniRing p={j.size ? j.got / j.size : 0} busy={j.state === "run" && (j.phase === "probe" || (j.phase === "dl" && !j.size))} />
                 </span>
                 <span className="t">{j.phase === "probe" && j.state === "run" ? t("正在读取…") : j.title}</span>
-                {j.state !== "run" && <span className="trail">{j.choose ? t("等你选") : j.state === "pause" ? t("已暂停") : j.boost ? t("正在开始") : t("排队")}</span>}
+                {j.state !== "run" && <span className="trail">{j.askDir ? t("选位置") : j.choose ? t("等你选") : j.state === "pause" ? t("已暂停") : j.boost ? t("正在开始") : t("排队")}</span>}
               </button>
             ))}
           </>

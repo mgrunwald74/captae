@@ -417,5 +417,6 @@
   "还没有连接 Captae 服务器": "No Captae server is connected yet",
   "交给 Captae，列出全部视频和图片，选好再下": "Captae lists all the videos and images for you to pick from",
   "这条帖子里的第{k}个（共{n}个）": "Item {k} of {n} in this post",
-  "这条帖子里有{n}个视频和图片": "{n} videos and images in this post"
+  "这条帖子里有{n}个视频和图片": "{n} videos and images in this post",
+  "在 Captae 里选保存位置…": "Choose where to save in Captae…"
 }

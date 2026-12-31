@@ -66,6 +66,8 @@ pub struct Inner {
     held: Mutex<std::collections::HashSet<JobId>>,
     /// `held` 里从 queue.json 恢复出来的那些（恢复时省掉了「点继续接着下」，不接着下时 release_held 补上）
     restored: Mutex<std::collections::HashSet<JobId>>,
+    /// 有人能弹窗口问用户存到哪（`set_asks_dir`，只有桌面端开）
+    asks_dir: AtomicBool,
     /// 每个任务结束时通知等待者（agent 的同步下载调用）
     done: Mutex<HashMap<JobId, Vec<tokio::sync::oneshot::Sender<Job>>>>,
     /// 登录窗口的存储（桌面端接上；命令行、MCP 自己起的进程没有）
@@ -305,6 +307,7 @@ impl Core {
             restoring: AtomicBool::new(false),
             held: Mutex::new(std::collections::HashSet::new()),
             restored: Mutex::new(std::collections::HashSet::new()),
+            asks_dir: AtomicBool::new(false),
             done: Mutex::new(HashMap::new()),
             login_store: RwLock::new(None),
             logins: Mutex::new(logins),
@@ -575,12 +578,15 @@ impl Core {
             None => fmt,
         };
         let from_sniff = req.from_sniff;
+        let out_dir = req.output_dir.clone();
         let origin = req.origin.clone().unwrap_or_else(|| "ui".into());
         // 只有用户在界面上亲手开始的才插队；插件、AI 助手、命令行加进来的按顺序排
         // 手机上点的「发到电脑」（captae-remote 加进来的，origin 是 `remote:<手机名>`）也是用户亲手开始的
         let remote = origin.strip_prefix("remote:").map(str::to_string);
         let manual = !from_sniff && (origin == "ui" || origin == "extension" || remote.is_some());
         let untitled = d.kind == Kind::Page && req.page_title.is_none();
+        // 只问用户自己点的（Captae 里、浏览器插件里）。订阅、AI 助手、手机、命令行加的没有人在窗口前面等着选，照设置里的保存位置
+        let ask_dir = self.asks_dir.load(Ordering::SeqCst) && out_dir.is_none() && matches!(origin.as_str(), "ui" | "extension" | "clipboard") && self.settings.read().unwrap().ask_dir;
         let mut job = Job {
             id,
             untitled,
@@ -609,6 +615,8 @@ impl Core {
             fail: None,
             choose: false,
             entries: vec![],
+            ask_dir,
+            out_dir,
             playlist: None,
             retry_at: None,
             auto_retries: 0,
@@ -637,8 +645,8 @@ impl Core {
             req,
             meta: None,
         };
-        // 队列状态由调度器决定，这里先放进排队
-        job.state = JobState::Queue;
+        // 队列状态由调度器决定，这里先放进排队；要先问存到哪的停着，选好了再排
+        job.state = if ask_dir { JobState::Pause } else { JobState::Queue };
         job.log(match origin.as_str() {
             "extension" => tr!("来自浏览器插件：{url}", url = job.url),
             "clipboard" => tr!("来自剪贴板：{url}", url = job.url),
@@ -651,6 +659,9 @@ impl Core {
         }
         self.jobs.lock().unwrap().insert(id, job.clone());
         self.emit(Event::Job { job: Box::new(job.clone()) });
+        if ask_dir {
+            self.emit(Event::AskDir { ids: vec![id], new: true });
+        }
         self.persist_queue();
         self.wake.notify_one();
         if let Some(item) = job.req.sub_item {
@@ -678,7 +689,12 @@ impl Core {
 
     pub fn act(&self, id: JobId, a: JobAction) -> Result<()> {
         let h = self.handle(id);
-        let st = self.job(id).ok_or_else(|| anyhow!(tr!("没有这个任务")))?.state;
+        let (st, ask_dir) = self.job(id).map(|j| (j.state, j.ask_dir)).ok_or_else(|| anyhow!(tr!("没有这个任务")))?;
+        // 还没选存到哪：继续、马上开始都是再问一次，选好了才开始
+        if ask_dir && matches!(a, JobAction::Toggle | JobAction::Resume | JobAction::Now) {
+            self.emit(Event::AskDir { ids: vec![id], new: false });
+            return Ok(());
+        }
         match a {
             JobAction::Toggle => return self.act(id, if st == JobState::Pause { JobAction::Resume } else { JobAction::Pause }),
             JobAction::Pause if st.is_active() => {
@@ -844,6 +860,47 @@ impl Core {
                 j.size = j.vars[idx].mb;
             }
         });
+        Ok(())
+    }
+
+    /// 桌面端启动时调一次：能弹窗口问用户存到哪（收 `Event::AskDir`）。没人收的话（命令行、服务器、手机）任务会一直停着等，所以默认不问
+    pub fn set_asks_dir(&self, on: bool) {
+        self.asks_dir.store(on, Ordering::SeqCst);
+    }
+
+    /// 问存到哪的窗口从哪个文件夹打开：上次选的，没有（或者不在了）就是平时存这一类东西的地方
+    pub fn ask_dir_start(&self, id: JobId) -> PathBuf {
+        let s = self.settings();
+        let audio = self.job(id).is_some_and(|j| j.req.audio_only);
+        let usual = self.paths.dir_for_kind(if audio { "audio" } else { "video" }).to_path_buf();
+        [PathBuf::from(s.ask_dir_last), PathBuf::from(s.save_dir)].into_iter().find(|p| p.is_absolute() && p.is_dir()).unwrap_or(usual)
+    }
+
+    /// 给这几个任务单独选了保存的文件夹：还在等着选的开始下，失败了的（「换保存位置」）换过去重试。别的状态的不动
+    pub fn set_job_dir(&self, ids: &[JobId], dir: &Path) -> Result<()> {
+        if !dir.is_absolute() || !dir.is_dir() {
+            bail!(tr!("没有这个文件夹：{path}", path = dir.display()));
+        }
+        for &id in ids {
+            let Some((asking, st)) = self.job(id).map(|j| (j.ask_dir, j.state)) else { continue };
+            if !asking && st != JobState::Failed {
+                continue;
+            }
+            self.handle(id).update(|j| {
+                j.req.output_dir = Some(dir.to_path_buf());
+                j.out_dir = Some(dir.to_path_buf());
+                j.log(tr!("保存位置：{dir}", dir = dir.display()));
+                if asking {
+                    j.ask_dir = false;
+                    j.state = JobState::Queue;
+                }
+            });
+            if !asking {
+                self.act(id, JobAction::Retry)?;
+            }
+        }
+        self.persist_queue();
+        self.wake.notify_one();
         Ok(())
     }
 
@@ -2765,6 +2822,10 @@ impl Core {
                         j.entries = serde_json::from_value(saved["entries"].clone()).unwrap_or_default();
                         j.thumb = saved["thumb"].as_str().map(str::to_string);
                         j.list_kind = saved["listKind"].as_str().map(str::to_string);
+                    } else if saved["askDir"].as_bool() == Some(true) && j.out_dir.is_none() {
+                        // 退出时还没选存到哪：照旧停着，等用户点「选位置」，不一打开就弹窗口
+                        j.state = JobState::Pause;
+                        j.ask_dir = true;
                     } else if st != "pause" && saved["phase"].as_str().unwrap_or("probe") == "probe" {
                         // 退出时还在读取视频信息：重新排队，自动再读一次，不留在暂停状态。
                         // 暂停着的不算：恢复出来的暂停任务 phase 还是 probe，不看 state 的话再重开一次它就自己开始下了
@@ -3207,7 +3268,7 @@ mod tests {
         assert!(usable(&Probe { kind: "audio".into(), has_audio: true, duration: Some(30.0), ..Default::default() }));
         assert_eq!(not_media("x").code, crate::errors::ErrorCode::NoMedia);
         // mgtv-55e8de：网页说 80 分钟，下到的只有 5 分钟
-        let mut j = Job { id: 1, title: "我家那闺女2026".into(), src: String::new(), url: "https://www.mgtv.com/b/899395/24812225.html".into(), plat: None, eng: Engine::YtDlp, fmt: String::new(), dur: String::new(), thumb: None, audio: false, size: 0.0, got: 0.0, speed: 0.0, state: JobState::Run, phase: Phase::Dl, pri: 0, boost: false, err: None, fail: None, choose: false, entries: vec![], playlist: None, retry_at: None, auto_retries: 0, probe_args: vec![], needs_login: false, after_verify: false, live: false, rec: None, when: None, untitled: false, probe_at: None, from: None, done_at: None, log: vec![], segs: vec![], tries: vec![], vars: vec![], v_idx: 0, pick_until: None, merge: 0.0, storing: false, path: None, asset_id: None, tmp: None, section: None, gallery: None, list_kind: None, req: AddRequest::default(), meta: Some(crate::engine::MediaInfo { duration: Some(4849.0), ..Default::default() }) };
+        let mut j = Job { id: 1, title: "我家那闺女2026".into(), src: String::new(), url: "https://www.mgtv.com/b/899395/24812225.html".into(), plat: None, eng: Engine::YtDlp, fmt: String::new(), dur: String::new(), thumb: None, audio: false, size: 0.0, got: 0.0, speed: 0.0, state: JobState::Run, phase: Phase::Dl, pri: 0, boost: false, err: None, fail: None, choose: false, ask_dir: false, out_dir: None, entries: vec![], playlist: None, retry_at: None, auto_retries: 0, probe_args: vec![], needs_login: false, after_verify: false, live: false, rec: None, when: None, untitled: false, probe_at: None, from: None, done_at: None, log: vec![], segs: vec![], tries: vec![], vars: vec![], v_idx: 0, pick_until: None, merge: 0.0, storing: false, path: None, asset_id: None, tmp: None, section: None, gallery: None, list_kind: None, req: AddRequest::default(), meta: Some(crate::engine::MediaInfo { duration: Some(4849.0), ..Default::default() }) };
         let got = Probe { kind: "video".into(), width: Some(1280), height: Some(720), duration: Some(300.0), ..Default::default() };
         let f = preview_after(&j, &got).unwrap();
         assert_eq!((f.code, f.message.as_str()), (crate::errors::ErrorCode::NeedLogin, "这是会员内容，没登录只能下到 5 分钟的试看片段，完整版要登录开了会员的芒果TV 账号"));
@@ -4226,6 +4287,102 @@ mod tests {
         let j = run_job(&core, AddRequest { url: "https://example.com/watch/3".into(), section: Some(Section { start: 5.0, end: Some(10.0), precise: false }), output_dir: Some(out.clone()), ..Default::default() }).await;
         assert!(vod_ran.exists() && !no_socks(&j), "{:?}", j.fail);
     }
+
+    /// 「每次下载都问我存到哪」：只有桌面端问、只问用户自己点的；没选之前不开始，选好了存过去；重开还停着；失败了能单独换
+    #[tokio::test]
+    async fn asks_where_to_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a"), dir.path().join("b"));
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        let core = offline_core(dir.path()).await;
+        let mut rx = core.subscribe();
+        let mut asked = move || {
+            let mut v = vec![];
+            while let Ok(ev) = rx.try_recv() {
+                if let Event::AskDir { ids, new } = ev {
+                    v.push((ids, new));
+                }
+            }
+            v
+        };
+        let req = |n: u32, origin: &str| AddRequest { url: format!("https://example.com/watch/{n}"), origin: Some(origin.into()), ..Default::default() };
+        let waiting = |id: JobId| core.job(id).is_some_and(|j| j.ask_dir && j.state == JobState::Pause);
+
+        // 没有人能弹窗口（命令行、服务器）：开着设置也照常下
+        core.patch_settings(&serde_json::json!({"askDir": true})).unwrap();
+        assert!(!core.add(req(1, "ui")).unwrap().ask_dir);
+        core.set_asks_dir(true);
+        // 没有人在窗口前面等着选的、自己说了存到哪的：不问
+        for o in ["subs", "agent:claude", "remote:iPhone", "share", "api"] {
+            assert!(!core.add(req(2, o)).unwrap().ask_dir, "{o}");
+        }
+        assert!(!core.add(AddRequest { output_dir: Some(a.clone()), ..req(3, "ui") }).unwrap().ask_dir);
+        assert!(asked().is_empty());
+
+        // 用户自己点的：停着等，调度器不碰它；点「继续」「马上开始」是再问一次
+        let ids: Vec<JobId> = ["ui", "extension", "clipboard"].into_iter().map(|o| core.add(req(4, o)).unwrap().id).collect();
+        assert_eq!(asked(), ids.iter().map(|i| (vec![*i], true)).collect::<Vec<_>>());
+        core.schedule_once();
+        core.act(ids[0], JobAction::Resume).unwrap();
+        core.act(ids[1], JobAction::Now).unwrap();
+        assert_eq!(asked(), [(vec![ids[0]], false), (vec![ids[1]], false)]);
+        assert!(ids.iter().all(|i| waiting(*i)));
+
+        // 从哪个文件夹打开：平时存的地方 → 上次选的；上次选的不在了就退回去
+        assert_eq!(core.ask_dir_start(ids[0]), core.paths.movies);
+        core.patch_settings(&serde_json::json!({"askDirLast": b})).unwrap();
+        assert_eq!(core.ask_dir_start(ids[0]), b);
+        core.patch_settings(&serde_json::json!({"askDirLast": dir.path().join("gone")})).unwrap();
+        assert_eq!(core.ask_dir_start(ids[0]), core.paths.movies);
+
+        // 选了不存在的文件夹：不动
+        assert!(core.set_job_dir(&ids, &dir.path().join("gone")).is_err());
+        assert!(ids.iter().all(|i| waiting(*i)));
+        // 选好了：两个一起存过去、开始（这里没有 yt-dlp，马上失败）。第三个还等着，列表里已经拿掉的跳过
+        core.set_job_dir(&[ids[0], ids[1], 9999], &a).unwrap();
+        for i in &ids[..2] {
+            let j = core.wait(*i).await.unwrap();
+            assert!(!j.ask_dir && j.state == JobState::Failed);
+            assert_eq!((j.out_dir.as_deref(), j.req.output_dir.as_deref()), (Some(a.as_path()), Some(a.as_path())));
+        }
+        assert!(waiting(ids[2]));
+        // 重试还存到选好的地方，不再问；「换保存位置」换过去再重试
+        core.act(ids[0], JobAction::Retry).unwrap();
+        assert_eq!(core.wait(ids[0]).await.unwrap().out_dir.as_deref(), Some(a.as_path()));
+        core.set_job_dir(&ids[..1], &b).unwrap();
+        let j = core.wait(ids[0]).await.unwrap();
+        assert_eq!((j.state, j.req.output_dir.as_deref()), (JobState::Failed, Some(b.as_path())));
+        assert!(asked().is_empty());
+    }
+
+    /// 还没选存到哪就退出：重开以后照旧停着等，不自己开始；选过的记得选了哪
+    #[tokio::test]
+    async fn asking_where_to_save_survives_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::portable(&dir.path().join("home"));
+        paths.ensure().unwrap();
+        let open = || Core::open(Options { paths: paths.clone(), sidecar_dir: None, restore: true });
+        let core = open().await.unwrap();
+        core.patch_settings(&serde_json::json!({"askDir": true, "ytdlpPath": dir.path().join("none").display().to_string(), "autoUpdate": false})).unwrap();
+        core.set_asks_dir(true);
+        let (x, y) = (core.add(AddRequest { url: "https://example.com/watch/1".into(), ..Default::default() }).unwrap().id, core.add(AddRequest { url: "https://example.com/watch/2".into(), ..Default::default() }).unwrap().id);
+        core.set_job_dir(&[y], dir.path()).unwrap();
+        core.wait(y).await.unwrap();
+        assert!(core.job(x).unwrap().ask_dir);
+        drop(core);
+
+        let core = open().await.unwrap();
+        core.set_asks_dir(true);
+        core.schedule_once();
+        let find = |u: &str| core.jobs().into_iter().find(|j| j.url.ends_with(u)).unwrap();
+        let j = find("/1");
+        assert!(j.ask_dir && j.state == JobState::Pause && j.out_dir.is_none(), "{:?}", j.state);
+        assert_eq!(find("/2").out_dir.as_deref(), Some(dir.path()));
+        core.set_job_dir(&[j.id], dir.path()).unwrap();
+        assert_eq!(core.wait(j.id).await.unwrap().state, JobState::Failed, "选好以后接着开始");
+    }
+
     // ---------------------------------------------------------------- 2026-10 安全扫描里的几条（F1、F5、F7 / F9、F13 / F14）
 
     /// 不联网的 Core：yt-dlp 指到一个不存在的程序，加进去的任务马上失败，不会真去读网站

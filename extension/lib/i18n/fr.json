@@ -417,5 +417,6 @@
   "还没有连接 Captae 服务器": "Aucun serveur Captae n’est encore connecté",
   "交给 Captae，列出全部视频和图片，选好再下": "Captae liste toutes les vidéos et images, vous choisissez ensuite",
   "这条帖子里的第{k}个（共{n}个）": "Élément {k} sur {n} de cette publication",
-  "这条帖子里有{n}个视频和图片": "{n} vidéos et images dans cette publication"
+  "这条帖子里有{n}个视频和图片": "{n} vidéos et images dans cette publication",
+  "在 Captae 里选保存位置…": "Choisissez l’emplacement dans Captae…"
 }

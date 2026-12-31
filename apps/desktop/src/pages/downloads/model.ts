@@ -28,6 +28,7 @@ export type View =
   | "queue"
   | "pause"
   | "choose" // 播放列表、多视频帖子：选要下的条目
+  | "askdir" // 还没选存到哪
   | "login" // 要登录
   | "verify" // 要人机验证
   | "wait_login" // 登录窗口开着，等用户
@@ -44,7 +45,7 @@ export function viewOf(j: Job, waitingLogin: boolean): View {
       return a === "login" ? "login" : a === "verify" ? "verify" : "fail";
     }
     case "pause":
-      return j.choose ? "choose" : "pause";
+      return j.askDir ? "askdir" : j.choose ? "choose" : "pause";
     case "queue":
       return j.boost ? "starting" : "queue";
     default:
@@ -118,6 +119,8 @@ export function saveDirOf(j: Job, s: Settings | null): string {
   // 图集的 path 就是放图的那个文件夹（「图片 › Captae › 帖子标题」），不截掉一层
   if (j.path && j.gallery) return home(j.path);
   if (j.path) return home(j.path.replace(/[/\\][^/\\]*$/, ""));
+  if (j.askDir) return t("还没选保存位置");
+  if (j.outDir) return home(j.outDir);
   if (s?.saveDir) return home(s.saveDir);
   if (j.gallery) return t("图片 › Captae");
   return j.audio ? t("音乐 › Captae") : t(MOVIES_CAPTAE);
@@ -192,7 +195,7 @@ export function stepsOf(j: Job, s: Settings | null, fresh: [number, number] | nu
         sub = j.fail?.message || j.err || t("没有成功");
       } else if (j.state === "queue") sub = j.boost ? t("正在开始…") : t("排队中 · 最多同时下载{n}个", { n: s?.concurrency ?? 3 });
       // 重新打开 Captae 后恢复出来的暂停任务不记已下载多少（core queue.rs restore_queue），got 是 0：不写「已下载的 0 MB」，点继续照样接着下
-      else if (j.state === "pause") sub = j.choose ? t("选好要下载的视频后继续") : j.got > 0 ? t("已暂停 · 已下载的{size}会保留", { size: mb(j.got) }) : t("已暂停 · 已下载的部分会保留");
+      else if (j.state === "pause") sub = j.askDir ? t("选好保存位置后开始") : j.choose ? t("选好要下载的视频后继续") : j.got > 0 ? t("已暂停 · 已下载的{size}会保留", { size: mb(j.got) }) : t("已暂停 · 已下载的部分会保留");
       else if (j.phase === "probe") sub = t("正在打开网页");
       else if (j.phase === "pick") sub = t("选一个清晰度，倒计时结束自动用{quality}", { quality: variantName(j) });
       else if (j.live && (j.phase === "merge" || j.phase === "post")) sub = j.rec?.interrupted ? t("上次退出时还在录，正在整理录到的部分") : t("正在保存录到的部分");

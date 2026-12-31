@@ -21,6 +21,7 @@ use tauri::{Emitter, Manager, State};
 
 mod agent_cmds;
 mod app_update;
+mod ask_dir;
 mod asset_scope;
 mod category_cmds;
 mod clip_ask;
@@ -551,6 +552,8 @@ fn main() {
                     }
                 });
             });
+            // 「每次下载都问我存到哪」：要在接口开之前接上，插件把 Captae 拉起来以后马上就会交来下载
+            ask_dir::start(app.handle(), &core);
             tauri::async_runtime::block_on(captae_core::api::serve(core.clone(), on_focus))?;
             // 让手机连接这台电脑（局域网，和上面的本机控制接口分开）：上次开着就接着开；手机 App 发布以前不开（remote_cmds.rs 的 PHONES_ENABLED）
             remote_cmds::init(app.handle(), &core);
@@ -821,7 +824,7 @@ fn invoke_handler() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'stat
     }
     let handler = typed(tauri::generate_handler![
             boot, set_settings, theme::theme_shown, set_presets, preset_check, take_sniffed, library_count, add_job, job_action, set_variant, pause_all, resume_all,
-            reveal, open_path, copy_text, read_clipboard, clip_ask::clip_check, media_server::media_src, choose_save_dir, save_dir_label, window_ctl, library_query, library_tags,
+            reveal, open_path, copy_text, read_clipboard, clip_ask::clip_check, media_server::media_src, choose_save_dir, ask_dir::choose_job_dir, save_dir_label, window_ctl, library_query, library_tags,
             task_convert, task_subtitle, task_trim, js_log, deps_status, open_url, install_whisper, extension_path, extension_install_help,
             subs_cmds::subs_list, subs_cmds::sub_add, subs_cmds::sub_update, subs_cmds::sub_remove, subs_cmds::sub_check, subs_cmds::sub_item,
             library_cmds::library_get, library_cmds::library_find_url, library_cmds::library_import, library_cmds::copy_files, drag_link::drag_link, library_cmds::library_cues_search, library_cmds::library_cues, library_cmds::task_cut_lines, library_cmds::library_remove, library_cmds::library_trash, library_cmds::library_trash_many, library_cmds::library_share,

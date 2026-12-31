@@ -328,5 +328,8 @@
   "把代理换成 http 的再试；只下一段的话，也可以整个下完再剪": "Passez à un proxy HTTP et réessayez. Pour une partie seulement, vous pouvez aussi tout télécharger puis rogner",
   "正在传到对象存储 · {pct}%": "Envoi vers le stockage objet · {pct} %",
   "传到对象存储的进度": "Progression de l’envoi vers le stockage objet",
-  "下载好了，正在传到对象存储": "Téléchargé, envoi vers le stockage objet en cours"
+  "下载好了，正在传到对象存储": "Téléchargé, envoi vers le stockage objet en cours",
+  "还没选保存位置": "Emplacement pas encore choisi",
+  "选好文件夹就开始下载": "Le téléchargement commence dès que vous choisissez un dossier",
+  "选好保存位置后开始": "Commence dès que l’emplacement est choisi"
 }

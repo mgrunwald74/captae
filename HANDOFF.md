@@ -848,6 +848,13 @@ Linux r1 做完了：U8、V2、V4 没过，S1 做不了，其余必测都过（K
 Windows 用策略 `HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments` 打开调试端口，Playwright 连上去以后要 `page.emulateMedia({ colorScheme: null })`，不然一直是浅色；
 macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和附带程序取自上一版的 dmg，系统外观用私有框架 SkyLight 切。
 
+## 每次下载都问存到哪（2026-12-31，还没发版）
+
+微信群里有人问能不能每次保存视频时都弹出来选文件夹。原来只有一个总的保存位置。加了设置 › 下载 ›「每次下载都问我存到哪」，默认关，做法见 DESIGN 9.6。
+
+- 在 Linux 真窗口（Xvfb）里走过：粘一条链接、选文件夹、下到那里；取消就不下；四条一起粘只问一次；上次选的文件夹记得住；窗口开着时退出，重开后停在列表里，点「选位置」接着下；Captae 最小化时从插件的接口加任务，窗口能弹到前面；关掉开关不再问。
+- **没测**：macOS、Windows 的真窗口。macOS 上文件夹窗口是从主窗口顶上滑下来的那种，标题写在里面；Windows 上从浏览器点下载时，系统可能不让 Captae 抢到前面、只在任务栏闪。真浏览器里点插件的按钮也没走，走的是插件用的那个本机接口。
+
 ## 目录
 
 ```

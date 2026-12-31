@@ -757,6 +757,10 @@
             bar = false;
             extra = note('warn', 'list', n > 1 ? tr('这是播放列表（或多视频帖子），有{n}个视频。', { n }) : tr('这是一个播放列表。'), h('small', { text: tr('在 Captae 里选要下的，再开始下载。') }));
             foot = 'choose';
+          } else if (j.askDir) {
+            // 设置里开了「每次下载都问我存到哪」：Captae 弹着选文件夹的窗口，选好就开始，点取消这个任务就没了（卡片变成「已在 Captae 里取消」）
+            line = tr('在 Captae 里选保存位置…');
+            busy = true;
           } else {
             line = tr('已暂停');
             tone = 'paused';
@@ -981,7 +985,7 @@
       }
       if (key === 'run') {
         setRing(c._ring, pct, busy);
-        c._txt.textContent = j.state === 'pause' && !j.choose ? tr('已暂停') : j.choose ? tr('要选一下') : busy ? (line || tr('准备中')).replace(/…$/, '') : Math.round(pct * 100) + '%';
+        c._txt.textContent = j.state === 'pause' && !j.choose && !j.askDir ? tr('已暂停') : j.choose ? tr('要选一下') : busy ? (line || tr('准备中')).replace(/…$/, '') : Math.round(pct * 100) + '%';
       } else if (key === 'rec') {
         c._txt.textContent = tr('已录{time}', { time: recClock(Date.now() - j.rec.since) });
       }

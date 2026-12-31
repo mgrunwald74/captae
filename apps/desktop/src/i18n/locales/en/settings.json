@@ -181,5 +181,7 @@
   },
   "用户交流群": "User groups",
   "微信群和 QQ 群，问问题、提建议、聊用法": "WeChat and QQ groups (in Chinese) for questions, ideas and tips",
-  "看二维码": "Show QR codes"
+  "看二维码": "Show QR codes",
+  "每次下载都问我存到哪": "Ask where to save each download",
+  "在 Captae 里或者浏览器里点下载时，先弹出窗口选文件夹；订阅和 AI 助手加的不问，存到上面的位置": "Pick a folder first whenever you start a download in Captae or your browser. Downloads added by subscriptions and AI assistants don’t ask and go to the location above"
 }
