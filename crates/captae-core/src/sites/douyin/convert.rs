@@ -122,8 +122,9 @@ impl Formats {
     }
 }
 
-/// 只有画面的格式（一分半以上的视频，抖音每档再给一份画面和声音分开的）：带声音的里有一样清晰或者更清晰的就不要。
-/// 剩下的（只有分开的那份才有的清晰度）留着，和单独的声音合在一起；一个都不剩时单独的声音也不要。
+/// 只有画面的格式（一分钟以上的视频，抖音每档再给一份画面和声音分开的）：带声音的里有一样清晰或者更清晰的就不要。
+/// 剩下的（只有分开的那份才有的清晰度）留着，和单独的声音合在一起。单独的声音有就一直留着，「只要声音」时只下它，不用下整个视频；
+/// 下视频时选中的那一档自己带声音的话，yt-dlp 不会再配它。
 ///
 /// 和去掉低码率 h265（[`drop_weak_h265`]）的先后有讲究：没声音可配的、带声音的 h264 已经够清晰的，先去掉，免得反正不要的把 h265 比下去；
 /// 再去掉低码率的 h265，免得反正不要的 4K 把分开的 1080p 比下去；剩下带声音的里有够清晰的，只有画面的才算多余
@@ -140,9 +141,6 @@ fn drop_silent(mut list: Vec<Value>) -> Vec<Value> {
     let mut list = drop_weak_h265(list);
     let b = best(&list, false);
     list.retain(|f| !is(f, "acodec", "none") || b.map_or(true, |b| side(f) > b));
-    if !list.iter().any(|f| is(f, "acodec", "none")) {
-        list.retain(|f| !is(f, "vcodec", "none"));
-    }
     list
 }
 
@@ -194,7 +192,7 @@ pub fn to_gallery(detail: &Value, page: &str) -> Option<crate::engine::gallery::
 /// 网页的详情 → yt-dlp 的信息 JSON（`--load-info-json` 用）。格式表照 yt-dlp `_parse_aweme_video_app`：
 /// - 每档 `bit_rate` 一个格式，`is_h265` / `is_bytevc1` 是 h265，字节自家的 bytevc2（h266）放不了，不要
 /// - `download_addr` 带水印（还是 720×720 的方块），不要；`play_addr` 和某一档重复，只有没有 `bit_rate` 时才用
-/// - `format` 是 `mp4` 的带声音；是 `dash` 的只有画面，声音单独在 `bit_rate_audio` 里（2026-12-29 实测，一分半以上的视频才有，
+/// - `format` 是 `mp4` 的带声音；是 `dash` 的只有画面，声音单独在 `bit_rate_audio` 里（2026-12-29 实测，一分钟以上的视频才有，
 ///   `gear_name` 和带声音的那份一样）。带声音的够清晰就不要它们（见 [`drop_silent`]）
 /// - 码率比最好的 h264 还低的 h265 不要（见 [`drop_weak_h265`]）
 pub fn to_info(detail: &Value, page: &str) -> Result<Value, Failure> {
@@ -352,7 +350,7 @@ mod tests {
         assert_eq!(p.site.as_deref(), Some("Douyin"));
     }
 
-    /// 一分半以上的视频：每档还有一份只有画面的（`format: "dash"`，档名一样），声音单独给。2026-12-29 从 7715432269393147579 的详情里照着写的
+    /// 一分钟以上的视频：每档还有一份只有画面的（`format: "dash"`，档名一样），声音单独给。2026-12-29 从 7715432269393147579 的详情里照着写的
     #[test]
     fn silent_dash() {
         let br = |gear: &str, format: &str, w: i64, h: i64, rate: i64| json!({"gear_name": gear, "is_h265": 0, "format": format, "bit_rate": rate,
@@ -362,9 +360,12 @@ mod tests {
             "url_list": {"main_url": "https://v5-dy-o.zjcdn.com/a/", "backup_url": "https://v3-dy-o.zjcdn.com/a/", "fallback_url": "https://www.douyin.com/aweme/v1/play/?a=1"}}}]);
         let ids = |d: &Value| to_info(d, "https://www.douyin.com/video/1234567").unwrap()["formats"].as_array().unwrap().iter()
             .map(|f| format!("{} {} {}", f["format_id"].as_str().unwrap(), f["vcodec"].as_str().unwrap(), f["acodec"].as_str().unwrap())).collect::<Vec<_>>();
-        // 同样清晰的有带声音的：只有画面的、单独的声音都不要
+        // 同样清晰的有带声音的：只有画面的不要；单独的声音留着给「只要声音」用
         d["aweme_detail"]["video"]["bit_rate"] = json!([br("normal_1080_0", "dash", 1080, 1920, 1601), br("normal_1080_0", "mp4", 1080, 1920, 1658), br("low_720_0", "dash", 720, 1280, 1075)]);
-        assert_eq!(ids(&d), ["normal_1080_0 h264 aac"]);
+        assert_eq!(ids(&d), ["normal_1080_0 h264 aac", "audio_0 none aac"]);
+        // 「只要声音」的大小按单独的声音算，1080p 的大小不加上它
+        let p = crate::probe::from_ytdlp(&to_info(&d, "https://www.douyin.com/video/1234567").unwrap());
+        assert_eq!((p.audio, p.qualities[0].bytes), (Some(671370), Some(16580)));
         // 1080p 只有分开的那份：留着，配单独的声音（yt-dlp 合起来），720p 的分开那份照样不要
         d["aweme_detail"]["video"]["bit_rate"] = json!([br("normal_1080_0", "dash", 1080, 1920, 1601), br("low_720_0", "dash", 720, 1280, 1075), br("normal_720_0", "mp4", 720, 1280, 1224)]);
         assert_eq!(ids(&d), ["normal_1080_0_dash h264 none", "normal_720_0 h264 aac", "audio_0 none aac"]);
@@ -380,13 +381,13 @@ mod tests {
         // 有声音可配、但反正不要的（带声音的一样清晰）：也不能把码率比带声音的 h264 高的 h265 比下去
         d["aweme_detail"]["video"]["bit_rate_audio"] = audio;
         d["aweme_detail"]["video"]["bit_rate"] = json!([h265(br("adapt_4", "mp4", 2160, 3840, 1000)), br("normal_1080_0", "dash", 1080, 1920, 1601), br("normal_1080_0", "mp4", 1080, 1920, 900)]);
-        assert_eq!(ids(&d), ["adapt_4 h265 aac", "normal_1080_0 h264 aac"]);
+        assert_eq!(ids(&d), ["adapt_4 h265 aac", "normal_1080_0 h264 aac", "audio_0 none aac"]);
         // 带声音的只有低码率的 h265 4K：照样不能把分开的 h264 1080p 比下去
         d["aweme_detail"]["video"]["bit_rate"] = json!([h265(br("adapt_lowest_4_1", "mp4", 2160, 3840, 1000)), br("normal_1080_0", "dash", 1080, 1920, 1601)]);
         assert_eq!(ids(&d), ["normal_1080_0_dash h264 none", "audio_0 none aac"]);
-        // 分开的那份是低码率的 h265，去掉以后单独的声音也不留
+        // 分开的那份是低码率的 h265，去掉
         d["aweme_detail"]["video"]["bit_rate"] = json!([h265(br("adapt_lowest_4_1", "dash", 2160, 3840, 1000)), br("normal_1080_0", "mp4", 1080, 1920, 1658)]);
-        assert_eq!(ids(&d), ["normal_1080_0 h264 aac"]);
+        assert_eq!(ids(&d), ["normal_1080_0 h264 aac", "audio_0 none aac"]);
         // 低码率的 h265 4K 反正不要，不能拿它当理由丢掉分开的 1080p
         d["aweme_detail"]["video"]["bit_rate"] = json!([h265(br("adapt_lowest_4_1", "mp4", 2160, 3840, 1000)), br("normal_1080_0", "dash", 1080, 1920, 1601), br("normal_720_0", "mp4", 720, 1280, 1724)]);
         assert_eq!(ids(&d), ["normal_1080_0_dash h264 none", "normal_720_0 h264 aac", "audio_0 none aac"]);
