@@ -118,6 +118,15 @@ function Body({ s, open }: { s: Settings; open: boolean }) {
         <div className="cp-set-sw">
           <Switch
             placement="end"
+            label={t("每次下载都问我存到哪")}
+            description={t("在 Captae 里或者浏览器里点下载时，先弹出窗口选文件夹；订阅和 AI 助手加的不问，存到上面的位置")}
+            checked={!!s.askDir}
+            onChange={(e) => setSettings({ askDir: e.target.checked })}
+          />
+        </div>
+        <div className="cp-set-sw">
+          <Switch
+            placement="end"
             label={t("用显卡加速转换")}
             description={t("转换格式、把字幕嵌进画面时用显卡编码，快很多，文件稍大；显卡编不了时自动换回普通编码")}
             checked={s.hwEncode ?? true}

@@ -183,6 +183,8 @@
   "用户交流群": "Grupos de usuarios",
   "微信群和 QQ 群，问问题、提建议、聊用法": "Grupos de WeChat y QQ (en chino) para preguntas, ideas y consejos",
   "看二维码": "Ver códigos QR",
+  "每次下载都问我存到哪": "Preguntar dónde guardar cada descarga",
+  "在 Captae 里或者浏览器里点下载时，先弹出窗口选文件夹；订阅和 AI 助手加的不问，存到上面的位置": "Al iniciar una descarga en Captae o en el navegador, primero eliges la carpeta. Las que añaden las suscripciones y los asistentes de IA no preguntan y van a la ubicación de arriba",
   "标题§文件名": "Título",
   "作者 - 标题§文件名": "Autor - Título",
   "日期 标题§文件名": "Fecha Título",

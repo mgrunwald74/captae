@@ -43,6 +43,11 @@ export function removeJob(j: Job, title?: string, desc?: string) {
   jobAction(j.id, "remove").then((ok) => ok && notify(title ?? t("已移除"), desc ?? j.title));
 }
 
+/** 给这一个任务选存到哪：还没选的选好就开始下，失败了的换过去重试（后端 ask_dir.rs） */
+export function chooseDir(j: Job) {
+  invoke<boolean>("choose_job_dir", { id: j.id }).catch((e) => notify(t("没有换成§换保存位置没有成功"), errText(e)));
+}
+
 /** 失败时的主按钮做的事（按钮文字见 model.failInfo） */
 export function runFail(j: Job, a: FailAction) {
   switch (a) {
@@ -81,6 +86,11 @@ export function runFail(j: Job, a: FailAction) {
         openDialog("settings");
         break;
       }
+      // 这个任务单独选过文件夹的，换它自己的；别的换设置里的保存位置
+      if (j.outDir) {
+        chooseDir(j);
+        break;
+      }
       invoke<string | null>("choose_save_dir")
         .then((d) => d && retry(j))
         .catch((e) => notify(t("没有换成§换保存位置没有成功"), errText(e)));
@@ -117,7 +127,7 @@ export function rowMenu(j: Job, view: View, askCancel: (j: Job) => void): Dropdo
       openPage,
       { label: t("移除"), icon: Delete02Icon, danger: true, divider: true, onSelect: () => removeJob(j) },
     ];
-  if (view === "choose") return [copyLink, openPage, { label: t("移除"), icon: Delete02Icon, danger: true, divider: true, onSelect: () => removeJob(j) }];
+  if (view === "choose" || view === "askdir") return [copyLink, openPage, { label: t("移除"), icon: Delete02Icon, danger: true, divider: true, onSelect: () => removeJob(j) }];
   // 录直播：不排先后、不暂停；「取消录制」会删掉录到的（先确认）
   if (recBusy(j))
     return [

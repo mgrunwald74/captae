@@ -17,7 +17,7 @@ import { addJob, jobAction, setVariant, useApp } from "@/lib/store";
 import type { Job, SegState, Settings } from "@/lib/types";
 import { Collapse, Elapsed, FileIcon, Icon, IconSwap, ProgressBar, StepTimeline, Thumb, TipIcon } from "@/parts";
 import { copyWithToast } from "@/shell/actions";
-import { addGroup, removeJob, revealJob, runFail, stopRecording } from "./act";
+import { addGroup, chooseDir, removeJob, revealJob, runFail, stopRecording } from "./act";
 import { errorText, etaOf, failInfo, formatPair, groupLabel, groupOf, isHls, logText, progress, recBusy, recLimit, saveDirOf, segCount, stepIndex, stepsOf, untitled, variantName, variantNote, type View } from "./model";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
@@ -189,9 +189,14 @@ function Actions({ j, view, onAskCancel }: { j: Job; view: View; onAskCancel: (j
         </span>
       </div>
     );
-  if (view === "choose")
+  if (view === "choose" || view === "askdir")
     return (
       <div className="cp-dactions">
+        {view === "askdir" && (
+          <Button size="sm" className="cp-pill" icon={<Icon icon={Folder01Icon} size={14} />} onClick={() => chooseDir(j)}>
+            {t("选位置")}
+          </Button>
+        )}
         <span className="end">
           <Button variant="ghost" size="sm" icon={<Icon icon={Delete02Icon} size={14} />} onClick={() => removeJob(j)}>
             {t("移除")}

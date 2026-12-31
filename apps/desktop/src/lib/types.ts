@@ -91,6 +91,10 @@ export type Job = {
   /** 播放列表 / 多视频帖子：停在 state=pause、phase=probe，等用户选条目 */
   choose?: boolean;
   entries?: Entry[];
+  /** 还没选存到哪（设置里开了「每次下载都问我存到哪」）：停在 state=pause，选好文件夹才开始 */
+  askDir?: boolean;
+  /** 单独给这个任务选的文件夹；没有就是照设置里的保存位置 */
+  outDir?: string;
   /** 这个视频属于哪个播放列表（YouTube watch?v=…&list=…，默认只下这一个）。B 站分 P：index 是第几 P，count 是一共几 P（读不到就没有）。
    *  合集（B 站、抖音）有 title；怎么区分是哪一种见 pages/downloads/model.ts 的 groupOf */
   playlist?: { id: string; url: string; title?: string; count?: number; index?: number };
@@ -141,6 +145,8 @@ export type Settings = {
   nameTemplate?: string;
   /** 下完把标题、作者、日期、封面、章节写进文件，默认开 */
   embedInfo?: boolean;
+  /** 每次下载前都弹出文件夹窗口问存到哪（只有桌面端，src-tauri/src/ask_dir.rs），默认关 */
+  askDir?: boolean;
   browser: string;
   jsRuntimePath?: string;
   autoUpdate?: boolean;

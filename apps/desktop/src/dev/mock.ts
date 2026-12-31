@@ -120,6 +120,8 @@ const SETTINGS: Settings = {
   // &name={author}/{title}：自定义了文件名（截图用）
   nameTemplate: q.get("name") ?? "",
   embedInfo: true,
+  // &askdir：开着「每次下载都问我存到哪」
+  askDir: q.has("askdir"),
   browser: "chrome",
   jsRuntimePath: "",
   autoUpdate: true,
@@ -934,6 +936,10 @@ export function createMock() {
         audio: !!req.audio_only,
         pri: manual ? Math.min(0, ...pris) - 1 : Math.max(0, ...pris) + 1,
       });
+      if (state.settings.askDir && manual) {
+        j.state = "pause";
+        j.askDir = true;
+      }
       if (j.state === "run") {
         probeStart.set(id, Date.now());
         log(j, "正在读取视频信息");
@@ -1163,6 +1169,19 @@ export function createMock() {
       return { model: state.settings.whisperModel };
     },
     save_dir_label: () => state.settings.saveDir || "影片 › Captae",
+    // 演示里不弹选文件夹的窗口，当成选好了
+    choose_job_dir: ({ id }) => {
+      const j = find(id);
+      j.outDir = "/Users/demo/Movies/课程";
+      if (j.askDir) {
+        delete j.askDir;
+        j.state = "run";
+        probeStart.set(id, Date.now());
+        log(j, `保存位置：${j.outDir}`);
+        send(j);
+      } else core.job_action({ id, action: "retry" }, ctx);
+      return true;
+    },
     choose_save_dir: () => {
       state.settings.saveDir = "/Users/demo/Movies/Captae 素材";
       emit({ type: "settings", settings: { ...state.settings } });

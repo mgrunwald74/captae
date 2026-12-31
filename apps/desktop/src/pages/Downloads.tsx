@@ -507,7 +507,7 @@ export function Downloads() {
   /* ---------------- 有任务：列表 ---------------- */
 
   // 录着的直播不算（「全部暂停」不动它，后端也不让暂停）
-  const act = lists.run.filter((j) => isActive(j) && !j.choose && !recBusy(j));
+  const act = lists.run.filter((j) => isActive(j) && !j.choose && !j.askDir && !recBusy(j));
   const allPaused = act.length > 0 && act.every((j) => j.state === "pause");
   const running = all.filter((j) => j.state === "run");
   const speed = running.reduce((s, j) => s + (j.phase === "dl" ? j.speed : 0), 0);

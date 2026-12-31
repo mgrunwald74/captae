@@ -324,5 +324,11 @@
   "这个文件里的 cookie 都过期了。在浏览器里打开那个网站、重新导出一份再导入": "All the cookies in this file have expired. Open the site in your browser, export a new file and import that",
   "没能写进 Captae 的登录存储，原来的登录状态没有动": "Couldn't save to Captae's sign-in storage. The existing sign-ins weren't changed",
   "读不了这个文件：{err}": "Couldn't read this file: {err}",
-  "这个文件不是文本（要 Netscape 格式的 cookies.txt）": "This file isn't text (it must be a Netscape-format cookies.txt)"
+  "这个文件不是文本（要 Netscape 格式的 cookies.txt）": "This file isn't text (it must be a Netscape-format cookies.txt)",
+  "把「{title}」存到哪个文件夹？": "Where do you want to save “{title}”?",
+  "这个下载存到哪个文件夹？": "Where do you want to save this download?",
+  "这{n}个下载存到哪个文件夹？": {
+    "one": "Where do you want to save this {n} download?",
+    "other": "Where do you want to save these {n} downloads?"
+  }
 }

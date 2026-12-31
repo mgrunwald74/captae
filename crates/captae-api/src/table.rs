@@ -146,7 +146,7 @@ pub fn full_access(entry: Entry) -> bool {
     matches!(entry, Desktop | Web)
 }
 
-/// 桌面端另外 60 条 Tauri 命令不在表里（等于拒绝）：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器，在服务器上没有意义。
+/// 桌面端另外 61 条 Tauri 命令不在表里（等于拒绝）：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器，在服务器上没有意义。
 /// 这里记着每一条在网页版（第 3 阶段）换成什么，`(命令, 换成什么)`
 pub const ELSEWHERE: &[(&str, &str)] = &[
     ("reveal", "没有访达。素材详情里换成「下载到这台设备」（GET /files?p=…&dl=1）"),
@@ -160,6 +160,7 @@ pub const ELSEWHERE: &[(&str, &str)] = &[
     ("drag_link", "浏览器 drop 事件里的链接（dataTransfer 的 text/uri-list）"),
     ("window_ctl", "去掉：没有窗口，网页版不画窗口按钮"),
     ("choose_save_dir", "去掉：保存位置固定在数据卷里，设置里只读、带用量条"),
+    ("choose_job_dir", "去掉，同上：网页版不能给单个下载选文件夹，「每次下载都问我存到哪」这个设置也藏掉"),
     ("pick_folder", "去掉：预设的「移动到指定文件夹」在网页版里改成填数据卷里的子文件夹"),
     ("pick_audio_file", "换成上传：「换一段声音」先把文件传到服务器"),
     ("media_src", "不需要：这是 Linux 桌面端的本机播放服务，网页版直接用 GET /files"),
@@ -223,18 +224,18 @@ mod tests {
     #[test]
     fn table_is_sane() {
         assert_eq!(COMMANDS.len(), 70, "S3 归的类 26 + 33，加 1.0 新加的 engine_parts、简单剪辑的 5 条、搜画面的 3 条、批量清掉失效素材的 1 条、选清晰度和格式的 probe_link");
-        assert_eq!(ELSEWHERE.len(), 60, "S3 归的类：服务器上没有意义的 43 条，加 1.0 新加的 open_licenses 和播放器的 5 条，加入 Apple Music 的 6 条（M2）和 2 条（M3），多选移到废纸篓 1 条（issue #21），导入 cookies.txt 1 条（issue #17），用户交流群 1 条");
+        assert_eq!(ELSEWHERE.len(), 61, "S3 归的类：服务器上没有意义的 43 条，加 1.0 新加的 open_licenses 和播放器的 5 条，加入 Apple Music 的 6 条（M2）和 2 条（M3），多选移到废纸篓 1 条（issue #21），导入 cookies.txt 1 条（issue #17），用户交流群 1 条，每次下载都问存到哪 1 条");
         let mut names: Vec<&str> = COMMANDS.iter().map(|c| c.name).chain(ELSEWHERE.iter().map(|c| c.0)).collect();
         names.sort_unstable();
         let n = names.len();
         names.dedup();
-        assert_eq!((n, names.len()), (130, 130), "130 条 Tauri 命令每条只归一类（加入 Apple Music：M2 加了 6 条、M3 加了 2 条，只在 macOS 注册；issue #21 加了 library_trash_many，issue #17 加了 login_import_cookies；用户交流群加了 community；批量清掉失效素材加了 library_remove_missing；选清晰度和格式加了 probe_link）");
+        assert_eq!((n, names.len()), (131, 131), "131 条 Tauri 命令每条只归一类（加入 Apple Music：M2 加了 6 条、M3 加了 2 条，只在 macOS 注册；issue #21 加了 library_trash_many，issue #17 加了 login_import_cookies；用户交流群加了 community；批量清掉失效素材加了 library_remove_missing；选清晰度和格式加了 probe_link；每次下载都问存到哪加了 choose_job_dir）");
         // 桌面端什么都能调；手机能调的网页版都能调
         for c in COMMANDS {
             assert!(c.entries.contains(&Desktop), "{}", c.name);
             assert!(!c.entries.contains(&Lan) || c.entries.contains(&Web), "{}", c.name);
         }
-        // 这 60 条谁都调不到
+        // 这 61 条谁都调不到
         for (name, how) in ELSEWHERE {
             assert!(!how.is_empty());
             for e in [Desktop, Lan, Web] {

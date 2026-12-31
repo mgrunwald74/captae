@@ -177,6 +177,10 @@ pub struct Settings {
     pub name_template: String,
     /// 下完把标题、作者、日期、封面、章节写进文件（tagging.rs）。默认开
     pub embed_info: bool,
+    /// 每次下载前都弹出文件夹窗口问存到哪（桌面端；只问用户自己点的下载，见 `Core::set_asks_dir`）。默认关
+    pub ask_dir: bool,
+    /// 上次在那个窗口里选的文件夹：下次打开时从这里开始
+    pub ask_dir_last: String,
     /// 上手引导里选的浏览器（chrome / edge / brave / arc），决定打开哪个扩展页
     pub browser: String,
     /// 自定义 JS 运行时（deno / node / bun 的路径），yt-dlp 解 YouTube 的验证要用；
@@ -241,6 +245,8 @@ impl Default for Settings {
             save_dir: String::new(),
             name_template: String::new(),
             embed_info: true,
+            ask_dir: false,
+            ask_dir_last: String::new(),
             browser: "chrome".into(),
             js_runtime_path: String::new(),
             auto_update: true,

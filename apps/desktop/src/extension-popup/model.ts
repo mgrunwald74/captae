@@ -69,6 +69,8 @@ export type JobLite = {
   fail?: Fail | null;
   choose?: boolean;
   entries?: { id: string; title: string }[] | null;
+  /** 还没选存到哪（Captae 弹着选文件夹的窗口） */
+  askDir?: boolean | null;
   live?: boolean | null;
   rec?: Rec | null;
   /** 这个任务在我的服务器上（编号是加过偏移的，extension/lib/server.js 的 SRV_BASE） */
@@ -184,6 +186,7 @@ export function rowView(it: Item, dl: Record<string, Dl>, jobs: Record<number, J
     if (j.state === "done") return { k: "done", job: j };
     if (j.state === "failed") return { k: "failed", job: j };
     if (j.choose) return { k: "choose", job: j };
+    if (j.askDir) return { k: "run", p: 0, busy: true, text: t("在 Captae 里选保存位置") };
     if (recording(j)) return { k: "rec", job: j };
     if (j.rec && (j.state === "run" || j.state === "queue")) return { k: "saving", job: j };
     const p = j.size > 0 ? Math.min(0.99, j.got / j.size) : 0;

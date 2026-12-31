@@ -1912,6 +1912,20 @@ assets/               字体（Geist）、上手引导的剧照、站点图标
   网页版可能选了和系统相反的，构建时另外在 `<head>` 最前面放一个很小的 `assets/theme-boot-*.js`（`vite.web.config.ts`；服务器的内容安全策略不许内联脚本），画第一笔之前就把 `data-theme` 定好。
 - **演示构建**：默认浅色（截图和以前一样），加 `&theme=dark` 看深色，`&theme=system` 跟着系统。
 
+### 9.6 每次下载都问存到哪（`src-tauri/src/ask_dir.rs`，2026-12-31，微信群里提的）
+
+设置 › 下载 ›「每次下载都问我存到哪」（`askDir`），默认关。开了以后，在 Captae 里或者浏览器里点下载，先弹系统的文件夹窗口，选好才开始。
+
+- **任务先加进列表、停着等**（`Job.ask_dir`，状态是 `pause`），核心库发 `Event::AskDir`，桌面端收到再弹窗口，选好了调 `Core::set_job_dir`。
+  不在 `add` 里等着用户选：插件经宿主加任务最多等 30 秒，窗口可能开着好几分钟。选的文件夹写进任务自己的 `req.output_dir`（以前只有命令行和 AI 助手会带），重试、重开以后还存到那里；多视频帖子挑出来的几条跟着它，不再问。
+- **谁会问**：来源是 `ui`、`extension`、`clipboard` 的，而且没带保存位置。订阅、AI 助手、手机、分享链接加的不问，电脑前面可能没有人。
+  命令行和服务器没有窗口：只有桌面端启动时调了 `set_asks_dir(true)`，别的程序读到这个设置也照常下。
+- **一次只开一个窗口**：0.3 秒内连着加进来的（一次粘几条链接、插件「全部下载」）问一次，存到同一个文件夹；窗口开着时又来的，关了再一起问。
+- **点取消**：刚加的就是不下了，和浏览器的「另存为」一样。没选就退出 Captae 的，重开以后还停在列表里，那一行写「还没选保存位置」，点「选位置」再选；这时点取消，任务还留着。「继续」「马上开始」对这种任务也是再问一次。
+- 窗口从上次选的文件夹打开（`askDirLast`），那个文件夹不在了就用保存位置。Captae 藏着、最小化时先把主窗口拿出来，文件夹窗口挂在它上面，不会被浏览器挡住。
+- 单独选过文件夹的任务失败了（没有写入权限、盘满了），「换保存位置」只换它自己的（`choose_job_dir`），不改总的保存位置。
+- 网页版没有这一项，文件只能存在数据卷里（17.5）。
+
 ## 10. 动效
 
 规矩和数值在 `docs/MOTION.md`（代码注释里的「配方 a」「配方 c5」指它的小节）。数值来自 Emil Kowalski《Animations on the Web》课程的曲线和时长，加上对几款参考应用录屏的逐帧实测；
@@ -1921,7 +1935,7 @@ assets/               字体（Geist）、上手引导的剧照、站点图标
 
 - `cargo test -p captae-core`：单元测试 + 端到端（本机有 ffmpeg、aria2c、yt-dlp 时真的跑下载、合并、入库、转换、剪辑、拼接、换音轨、字幕、预设）。
   `cargo test -p captae-desktop`：命令白名单、登录窗口的地址和导航规则、旧地址的路由。
-  `cargo test -p captae-api`：后端接口（第 16 节）的 69 条命令每条至少调一次、入口权限表、`/files` 的越界路径、`/events`；本机有 ffmpeg 时转换、剪辑这些真的跑。
+  `cargo test -p captae-api`：后端接口（第 16 节）的 70 条命令每条至少调一次、入口权限表、`/files` 的越界路径、`/events`；本机有 ffmpeg 时转换、剪辑这些真的跑。
   搜画面（6.3）要真模型的测试（分词和预处理对着 Python 的输出、平均向量、改存外部数据、S2 测试集的命中率、模型自检；**按精度各有一份**：fp32、fp16 的各平台都执行，
   int8 的「和 Python 接近」「平均向量」「命中率」只在 macOS 上有，macOS 以外另有一条看着「int8 过不了自检」）在没设 `CAPTAE_TEST_VISION_MODELS=<放着 S2 模型的目录>` 时跳过并打印一行（跳过的测试照样算通过，所以验收和真机上另设 `CAPTAE_TEST_VISION_REQUIRE=1`：找不到模型就失败。2026-12-03 Linux 容器里一次「7 条都过」其实一条都没执行，就是这样看错的）；
   队列、下载（本机假服务）、两道门、抽帧规则不用模型。Linux 上另设 `CAPTAE_ORT_DYLIB=<libonnxruntime.so 的路径>`。
@@ -2412,15 +2426,15 @@ Captae 更新带来了更新的 yt-dlp、而 yt-dlp 的自动更新关着（或�
 
 ### 16.3 入口权限表（`crates/captae-api/src/table.rs`）
 
-`COMMANDS` 里登记了 69 条命令各自能调的入口，**没登记的一律 403**（沿用 `captae-remote`「没列出来的一律拒绝」的做法）。先查表、再看请求体。
+`COMMANDS` 里登记了 70 条命令各自能调的入口，**没登记的一律 403**（沿用 `captae-remote`「没列出来的一律拒绝」的做法）。先查表、再看请求体。
 
-- `Desktop`、`Web`（主人）：69 条都能调。
+- `Desktop`、`Web`（主人）：70 条都能调。
 - `Lan`（手机）：只有 14 条。`captae-remote` 现在的白名单对应的 6 条（`add_job`、`job_action`、`set_variant`、`choose_entries`、`library_query`、`library_get`），
   加上只读的 `library_categories`、`library_cues`、`library_cues_search`、`library_frames_search`（搜画面，6.3；开关、暂停、下载模型手机不能），和 1.0 第 4 阶段放开的 4 条：`edl_get`、`edl_set`、`library_keyframes`、`library_waveform`（回去的东西里没有路径）。
   `task_export_edl`、`library_frames_at` 回的是电脑上的路径，这个入口不给手机；手机导出、取时间轴的小图走 `captae-remote` 里不带路径的写法（`/v1/exports`、`/v1/library/{id}/frame`，第 18 节）。
   改设置、删素材、整理分类、订阅、转换这些手机都不能。
   手机也不能连 `/events`、不能取 `/files`：事件里有完整的设置和电脑上的路径，`captae-remote` 给手机的是筛过的事件、按素材编号取的文件。
-- 桌面端另外 60 条命令不在表里：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器、登录窗口、应用内更新、本机 MCP 配置、主窗口里的原生播放器、Mac 上的「音乐」，在服务器上没有意义。
+- 桌面端另外 61 条命令不在表里：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器、登录窗口、应用内更新、本机 MCP 配置、主窗口里的原生播放器、Mac 上的「音乐」，在服务器上没有意义。
   `table.rs` 的 `ELSEWHERE` 逐条记着它们在网页版（第 3 阶段）换成什么。69 + 60 = 129，就是桌面端全部的 Tauri 命令（S3 归类时是 59 + 43 = 102，1.0 加了 `engine_parts`、只在桌面端有的 `open_licenses`，简单剪辑的 5 条（`edl_get`、`edl_set`、`task_export_edl`、`library_keyframes`、`library_frames_at`），和搜画面的 3 条（`library_frames_search`、`frame_index_status`、`frame_index_set`），和只在桌面端有的播放器 5 条 `player_*`：网页版用浏览器的 `<video>`；加入 Apple Music 的 6 条 `music_prepare`、`task_music_add`、`music_reveal`、`music_permission`、`music_open_privacy`、`pick_image_file`，和对歌词时间的组件 2 条 `music_pack_install`、`music_pack_remove`，都只在 macOS 注册，网页版没有 Apple Music，6.4；素材库多选以后一起移到废纸篓的 `library_trash_many`，issue #21，网页版的界面一条条调 `library_trash`；桌面端导入 cookies.txt 的 `login_import_cookies`，issue #17，网页版是上传），测试里核对这个数。
 
 除了「能不能调」，有几条命令按入口多管一层参数（`guard.rs`）：
@@ -2669,7 +2683,7 @@ Captae 更新带来了更新的 yt-dlp、而 yt-dlp 的自动更新关着（或�
 - **直链**：服务器模式和 socks 代理下不交给 aria2c，用自带下载器（`engine/direct.rs`）。文件 8 MB 起、服务器认 Range 时分几路（设置里的「下载加速」，最多 8 路），每一路都过内网检查；不认 Range、不让同时连几路时退回一路。
   对方连上了却不发数据（不回响应头，或者发到一半停住）时等 60 秒（和 aria2c 的 `--timeout` 默认值一样）就断开，算一次网络错误，隔 2 秒从停住的地方接着要；有进展就重新数次数，连着 5 次没进展才报「网络不稳定，连接超时了」。
   （1.0 合并对象存储时加的：之前只有 15 秒的连接超时，碰上这样的服务器任务会一直停在「下载中」。录电台流的那一路没有加，它本来就是一个连接一直开着。）
-- **界面不调桌面端才有的命令**（1.0 第 3 阶段 D）：`captae-api` 的 `ELSEWHERE` 那 55 条在服务器上是 403，网页版的界面一条都不该发出来（`remote_*` 四条是「设置 › 手机」的，归手机配这台服务器那一块）。各处换成了什么：
+- **界面不调桌面端才有的命令**（1.0 第 3 阶段 D）：`captae-api` 的 `ELSEWHERE` 那 61 条在服务器上是 403，网页版的界面一条都不该发出来（`remote_*` 四条是「设置 › 手机」的，归手机配这台服务器那一块）。各处换成了什么：
   粘贴（`read_clipboard`）走浏览器的剪贴板接口，读不了就是空的；「在访达中显示」（`reveal`）是「下载到这台设备」，先 HEAD 一次，文件夹和已经不在的说明下载不了；
   失败时的「换保存位置」（`choose_save_dir`）去「设置 › 保存位置」；预设的「移动到指定文件夹」不给选文件夹（`pick_folder`），新步骤里不出这一项；
   要登录、要验证的任务（`login_open`）去「设置 › 已登录的网站」；换一段声音（`pick_audio_file`）是上传；不问 `agent_info`、`mcp_*`、`app_update_*`、`clip_check`、`site_project_dir`。

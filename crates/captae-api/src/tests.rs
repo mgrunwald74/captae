@@ -1,10 +1,10 @@
 //! 接口的测试：对着临时目录里的 `Core` 起一个只听 127.0.0.1 的服务，用 HTTP 客户端去调。
-//! 覆盖：69 条命令每条至少调一次、权限表（没登记的 403、手机调不了主人才能调的）、按入口多管的那层参数、
+//! 覆盖：70 条命令每条至少调一次、权限表（没登记的 403、手机调不了主人才能调的）、按入口多管的那层参数、
 //! `/files` 的越界路径、`/events` 收得到任务事件。
 //!
 //! 要外部工具的命令：本机有 ffmpeg / ffprobe 时真的跑（和核心库的端到端测试一样）；yt-dlp、Python 用假程序（sh 脚本），
 //! 不联网、不装东西。没有 ffmpeg 时那几条命令照样调一次，只核对它确实进到了命令里（回的是命令自己的失败，不是 403 / 参数不对）。
-//! 假程序是 sh 脚本，所以「69 条命令每条调一次」那一项只在 unix 跑（和核心库里写成大段 sh 的测试一样）；别的几项各平台都跑。
+//! 假程序是 sh 脚本，所以「70 条命令每条调一次」那一项只在 unix 跑（和核心库里写成大段 sh 的测试一样）；别的几项各平台都跑。
 
 // Windows 上那一项不编译，只给它用的几个帮手（假的登录存储、生成测试视频……）就没人用了，不为这个报警告
 #![cfg_attr(not(unix), allow(dead_code, unused_mut, unused_imports))]
@@ -227,9 +227,9 @@ fn cookie(domain: &str, name: &str) -> captae_core::login::Cookie {
     serde_json::from_value(json!({"domain": domain, "name": name, "value": "v", "path": "/", "secure": true, "expirationDate": 4102444800.0_f64})).unwrap()
 }
 
-// ------------------------------------------------------------------ 69 条命令
+// ------------------------------------------------------------------ 70 条命令
 
-/// 69 条命令每条至少调一次（`Web` 入口：主人，全部能调），能核对结果的核对结果
+/// 70 条命令每条至少调一次（`Web` 入口：主人，全部能调），能核对结果的核对结果
 #[cfg(unix)]
 #[tokio::test]
 async fn every_command_is_called() {
@@ -596,7 +596,7 @@ async fn entries_and_allow_list() {
     let lan = setup(Entry::Lan).await;
     let desktop = setup(Entry::Desktop).await;
 
-    // 桌面端另外 60 条命令（加入 Apple Music：M2 6 条、M3 2 条；多选移到废纸篓 1 条；导入 cookies.txt 1 条；用户交流群 1 条）、随便编的名字：三个入口都是 403
+    // 桌面端另外 61 条命令（加入 Apple Music：M2 6 条、M3 2 条；多选移到废纸篓 1 条；导入 cookies.txt 1 条；用户交流群 1 条）、随便编的名字：三个入口都是 403
     for t in [&web, &lan, &desktop] {
         for (cmd, _) in ELSEWHERE {
             t.call(cmd, json!({})).await.forbidden();
@@ -605,7 +605,7 @@ async fn entries_and_allow_list() {
             t.call(cmd, json!({})).await.forbidden();
         }
     }
-    // 表里的 69 条：手机只调得到登记了 Lan 的那 14 条，别的全是 403；连请求体不是 JSON 也先看权限
+    // 表里的 70 条：手机只调得到登记了 Lan 的那 14 条，别的全是 403；连请求体不是 JSON 也先看权限
     let mut lan_ok = vec![];
     for c in COMMANDS {
         let r = lan.http.post(format!("{}/api/{}", lan.base, c.name)).body("{不是 JSON").send().await.unwrap();

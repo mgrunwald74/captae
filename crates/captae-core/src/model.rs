@@ -425,6 +425,12 @@ pub struct Job {
     pub choose: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub entries: Vec<Entry>,
+    /// 还没选存到哪（设置里开了「每次下载都问我存到哪」）：停在 state=pause、phase=probe，选好文件夹才开始（`Core::set_job_dir`）
+    #[serde(rename = "askDir", skip_serializing_if = "std::ops::Not::not")]
+    pub ask_dir: bool,
+    /// 单独给这个任务选的文件夹（请求里的 `output_dir`）；没有就是照设置里的保存位置
+    #[serde(rename = "outDir", skip_serializing_if = "Option::is_none")]
+    pub out_dir: Option<PathBuf>,
     /// 这个视频属于哪个播放列表（YouTube `watch?v=…&list=…`）
     #[serde(skip_serializing_if = "Option::is_none")]
     pub playlist: Option<PlaylistRef>,
@@ -539,6 +545,9 @@ pub enum Event {
     Job { job: Box<Job> },
     /// 任务被移除
     JobRemoved { id: JobId },
+    /// 要问用户存到哪（桌面端弹文件夹窗口，src-tauri/src/ask_dir.rs）。
+    /// `new`：刚加进来的，窗口里点取消就是不下了；不是的话（重开以后点「继续」）取消了任务还留着
+    AskDir { ids: Vec<JobId>, new: bool },
     /// 订阅查出新东西了：fresh 是还没处理的新条目一共几个（侧栏的数字），news 是只提醒的订阅这次出的（弹提示条）
     Subs { fresh: i64, news: Vec<crate::subs::News> },
     /// 任务完成并入库

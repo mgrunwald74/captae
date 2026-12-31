@@ -428,6 +428,7 @@
   "交给 Captae，列出全部视频和图片，选好再下": "Captae listet alle Videos und Bilder zur Auswahl auf",
   "这条帖子里的第{k}个（共{n}个）": "Element {k} von {n} in diesem Beitrag",
   "这条帖子里有{n}个视频和图片": "{n} Videos und Bilder in diesem Beitrag",
+  "在 Captae 里选保存位置…": "Speicherort in Captae wählen…",
   "全部清晰度和格式（{n} 种）": {
     "one": "Alle Qualitäten und Formate ({n})",
     "other": "Alle Qualitäten und Formate ({n})"
