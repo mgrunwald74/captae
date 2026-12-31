@@ -159,6 +159,26 @@ pub async fn anchor(http: &reqwest::Client, uid: i64) -> Result<(String, Option<
     }
 }
 
+/// 直播的各档补上高度。yt-dlp 只给档位的名字、不给分辨率，选「1080p」「720p」就一档都对不上，总是录最高的；
+/// 存 MP4 时又先挑 H.264，哪场直播的 4K 只有 HEVC 就会录成 1080p。按网站给这一档的叫法填（竖屏的填短边），原画多半是 1080p
+fn name_heights(raw: &mut Value) {
+    for f in raw.get_mut("formats").and_then(Value::as_array_mut).into_iter().flatten() {
+        if f["height"].is_u64() {
+            continue;
+        }
+        // 同一档有几条线路时，yt-dlp 在后面加编号：`source-3`
+        let h = match f["format_id"].as_str().and_then(|id| id.split('-').next()) {
+            Some("dolby" | "4K") => 2160,
+            Some("source" | "blue_ray") => 1080,
+            Some("ultra_high_res") => 720,
+            Some("high_res") => 480,
+            Some("low") => 360,
+            _ => continue,
+        };
+        f["height"] = json!(h);
+    }
+}
+
 /// 哔哩哔哩的站点模块：自己不读（交给 yt-dlp），只在 yt-dlp 前后补上分 P 的几样
 pub struct Bilibili;
 
@@ -193,6 +213,7 @@ impl Site for Bilibili {
             }
             let mut r = ytdlp::probe_generic(cx, url).await;
             if let Ok(Probed::Video { info, raw, .. }) = &mut r {
+                name_heights(raw);
                 if let Ok((_, name)) = &known {
                     let title = crate::live::name_title(&name.0, raw["title"].as_str().unwrap_or_default());
                     for k in ["uploader", "channel"] {
@@ -226,6 +247,20 @@ impl Site for Bilibili {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn live_heights() {
+        let mut v = json!({"formats": [
+            {"format_id": "ultra_high_res-0"}, {"format_id": "blue_ray"}, {"format_id": "source-3"}, {"format_id": "4K-1"},
+            {"format_id": "4K-2", "height": 1440}, {"format_id": "hls-1"}
+        ]});
+        name_heights(&mut v);
+        let h: Vec<_> = v["formats"].as_array().unwrap().iter().map(|f| f["height"].as_u64()).collect();
+        assert_eq!(h, [Some(720), Some(1080), Some(1080), Some(2160), Some(1440), None]);
+        let mut none = json!({"title": "a"});
+        name_heights(&mut none);
+        assert_eq!(none, json!({"title": "a"}));
+    }
 
     #[test]
     fn live_rooms() {
