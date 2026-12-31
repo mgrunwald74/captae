@@ -62,14 +62,15 @@ def media():
 class App:
     k = 0; p = None; ws = None
     def start(self, *args):
-        self.k += 1; self.log = OUT / f"app-{self.k}.log"; e = dict(os.environ, CAPTAE_HOME=str(HOME), CAPTAE_LOG="info", CAPTAE_TEST_NO_CLIPBOARD="1", CAPTAE_TEST_PLAYER_AO="null", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9222 --remote-allow-origins=*")
+        self.k += 1; self.log = OUT / f"app-{self.k}.log"; e = dict(os.environ, CAPTAE_HOME=str(HOME), CAPTAE_LOG="info", CAPTAE_TEST_NO_CLIPBOARD="1", CAPTAE_TEST_PLAYER_AO="null", WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9333 --remote-allow-origins=*")
         self.p = subprocess.Popen([EXE, *args], env=e, stdout=open(self.log, "ab"), stderr=subprocess.STDOUT)
         if WIN:
             import urllib.request, websocket
             for _ in range(60):
                 time.sleep(1)
-                try: url = [t for t in json.load(urllib.request.urlopen("http://127.0.0.1:9222/json", timeout=2)) if t["type"] == "page"][0]["webSocketDebuggerUrl"]; break
+                try: url = [t for t in json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=2)) if t["type"] == "page"][0]["webSocketDebuggerUrl"]; break
                 except Exception: url = None
+            if not url: print(ps("(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | select -First 1).CommandLine; netstat -ano | findstr 9333"))
             assert url, "窗口没有起来"; self.ws = websocket.create_connection(url, timeout=60)
         else: time.sleep(4)
         for _ in range(20):
