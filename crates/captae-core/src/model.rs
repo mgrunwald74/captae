@@ -122,6 +122,9 @@ pub struct AddRequest {
     pub threads: Option<u32>,
     /// 多视频帖子里的第几个（从 1 开始）：yt-dlp `--playlist-items`。选条目时生成的任务用
     pub playlist_item: Option<u32>,
+    /// 从列表里选出来的一条，自己又是 B 站的分 P 视频时：不再停下来问，各 P 全部下（`Core::choose` 填）
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub all_parts: bool,
     /// 正在直播时从现在开始录（不传时遇到直播会停下来，错误码 live）
     pub record_live: bool,
     /// 录直播最多录多少秒：录满了自动「停止并保存」（AI 助手默认 10 分钟、命令行 `--max-minutes`）；不传就一直录到有人点停止
@@ -267,8 +270,8 @@ pub struct Entry {
     pub item: Option<u32>,
 }
 
-/// YouTube `watch?v=…&list=…`：默认只下这一个，记下它属于哪个播放列表。
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+/// 这个视频属于哪个列表：YouTube `watch?v=…&list=…`、B 站的分 P 和合集、番剧的一季、抖音的合集。默认只下这一个，记下来给「下载整个」用。
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct PlaylistRef {
     pub id: String,
     /// 整个列表的地址：界面「改成下载整个列表」时拿它新建任务
@@ -279,6 +282,9 @@ pub struct PlaylistRef {
     /// 这一个是第几个（B 站链接里的 `?p=`）
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub index: Option<u32>,
+    /// 列表的名字（B 站、抖音的合集读视频时就知道；播放列表、分 P 没有）
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 /// 录直播：什么时候开始录、录到哪里。存进 queue.json：Captae 在录制中途退出（或者崩溃）时，下次打开据此把录到的部分整理好

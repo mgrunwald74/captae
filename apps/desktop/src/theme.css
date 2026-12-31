@@ -1130,6 +1130,9 @@ button {
 .cp-meta svg {
   flex: none;
 }
+.cp-meta .cp-link {
+  flex: none;
+}
 .cp-meta .u {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1311,8 +1314,12 @@ button {
   padding: 4px;
   border-radius: var(--r-md);
   background: var(--well);
+  /* 合集、播放列表常有几十上百条：列表自己滚，「下载 N 个」「全不选」一直在旁边（露出半行，看得出下面还有） */
+  max-height: 408px;
+  overflow-y: auto;
 }
 .cp-entry {
+  flex: none;
   display: grid;
   grid-template-columns: auto 44px minmax(0, 1fr) auto;
   align-items: center;

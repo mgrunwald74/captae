@@ -298,7 +298,10 @@ async fn probe(args: &[String]) -> Result<i32> {
         println!("  {}", tr!("文件大小 {size}", size = mb(Some(s))));
     }
     if let Some(pl) = &info.playlist {
-        println!("{}", tr!("这是播放列表里的一个视频（整个列表：{url}）", url = pl.url));
+        match &pl.title {
+            Some(t) => println!("{}", tr!("这个视频在合集「{title}」里（整个合集：{url}）", title = t, url = pl.url)),
+            None => println!("{}", tr!("这是播放列表里的一个视频（整个列表：{url}）", url = pl.url)),
+        }
     }
     eprintln!("{}", tr!("用了 {sec} 秒", sec = captae_core::i18n::decimal(ms as f64 / 1000.0, 1)));
     Ok(OK)

@@ -21,6 +21,8 @@ const TAG: &str = "CAPTAE|";
 pub const PROBE_TIMEOUT: Duration = Duration::from_secs(120);
 /// 播放列表最多列多少条（频道、超长列表只列前面这些）
 pub const MAX_ENTRIES: u32 = 500;
+/// YouTube 的合辑没有尽头，越往后离原来的视频越远：只列前面这些
+pub const MAX_MIX: u32 = 100;
 /// YouTube 默认客户端读不到公开视频时换用的一组 player_client。
 /// 2026-11-23 用 yt-dlp 2026.10.26 实测（换一组客户端的做法见 docs/DESIGN.md 第 4.1 节）
 pub const YT_ALT_CLIENTS: &str = "tv_simply,web_embedded";
@@ -333,13 +335,38 @@ pub fn youtube_id(url: &str) -> Option<String> {
 
 /// YouTube `watch?v=…&list=…`：这个视频属于哪个播放列表。
 pub fn youtube_list_of(url: &str) -> Option<PlaylistRef> {
-    youtube_id(url)?;
+    let video = youtube_id(url)?;
     let u = url::Url::parse(url.trim()).ok()?;
-    let id = u.query_pairs().find(|(k, _)| k == "list").map(|(_, v)| v.to_string())?;
-    if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+    let id = list_param(&u)?;
+    // 合辑的列表地址本来就当列表读（youtube_mix）；普通列表的地址带着 v= 时 yt-dlp 只读那一个视频，照样说它在哪个列表里
+    if u.path().starts_with("/playlist") && is_mix(&id) {
         return None;
     }
-    Some(PlaylistRef { url: format!("https://www.youtube.com/playlist?list={id}"), id, count: None, index: None })
+    // 合辑的列表页打不开（YouTube 回「This playlist type is unviewable」），要从里面的一个视频打开：把视频编号也写进地址（youtube_mix 认它）
+    let url = if is_mix(&id) { format!("https://www.youtube.com/playlist?list={id}&v={video}") } else { format!("https://www.youtube.com/playlist?list={id}") };
+    Some(PlaylistRef { url, id, ..Default::default() })
+}
+
+fn list_param(u: &url::Url) -> Option<String> {
+    let id = u.query_pairs().find(|(k, _)| k == "list").map(|(_, v)| v.to_string())?;
+    (!id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')).then_some(id)
+}
+
+/// YouTube 的合辑（Mix）：按一个视频推荐出来的一串，没有尽头。编号以 RD 开头；RDCLAK 开头的是 YouTube Music 编的普通播放列表
+fn is_mix(id: &str) -> bool {
+    id.starts_with("RD") && !id.starts_with("RDCLAK")
+}
+
+/// 合辑的列表地址（`playlist?list=RD…`，后面多半带着 `&v=`）→ 能打开它的看视频页地址。不是合辑、不知道从哪个视频开始的返回 None
+pub fn youtube_mix(url: &str) -> Option<String> {
+    let u = url::Url::parse(url.trim()).ok()?;
+    if !is_youtube(url) || !u.path().starts_with("/playlist") {
+        return None;
+    }
+    let id = list_param(&u).filter(|id| is_mix(id))?;
+    // 没带视频编号时：最常见的那种编号就是 RD 加视频编号
+    let video = youtube_id(url).or_else(|| id.strip_prefix("RD").filter(|v| v.len() == 11).map(str::to_string))?;
+    Some(format!("https://www.youtube.com/watch?v={video}&list={id}"))
 }
 
 // B 站分 P 的几个函数在 sites/bilibili.rs，这里留着原来的名字
@@ -376,8 +403,14 @@ async fn run_probe(tools: &Toolbox, url: &str, headers: &BTreeMap<String, String
     };
     let mut c = tools.command(Tool::YtDlp).map_err(|e| errors::from_anyhow(&e, url))?;
     c.arg("-J");
+    // B 站：yt-dlp 列合集、收藏夹、UP 主的视频时只给视频编号，标题在它请求到的接口回复里、但没有交出来。让它把请求到的网页也存一份，自己从里面补
+    let pages = crate::sites::bilibili::pages_dir(tools, url);
+    if let Some(d) = &pages {
+        c.arg("--write-pages").current_dir(d.path());
+    }
+    let mix = youtube_mix(url);
     // B 站多 P：yt-dlp 把分 P 当播放列表，加了 --no-playlist 就只给第 1 P（哪些链接要当列表读由站点模块说，sites/bilibili.rs）
-    if !crate::sites::keeps_playlist(url) {
+    if mix.is_none() && !crate::sites::keeps_playlist(url) {
         c.arg("--no-playlist");
     }
     match item {
@@ -386,14 +419,14 @@ async fn run_probe(tools: &Toolbox, url: &str, headers: &BTreeMap<String, String
         }
         // 播放列表只列条目（标题、时长、缩略图），不逐个解析，快很多
         None => {
-            c.args(["--flat-playlist", "--playlist-end"]).arg(MAX_ENTRIES.to_string());
+            c.args(["--flat-playlist", "--playlist-end"]).arg(if mix.is_some() { MAX_MIX } else { MAX_ENTRIES }.to_string());
         }
     }
     for (k, v) in headers {
         c.arg("--add-headers").arg(format!("{k}:{v}"));
     }
     // 地址前面的 `--`：以 - 开头的一律当地址，不会被当成 yt-dlp 的选项（`--exec` 能跑命令）
-    c.args(auth_args).args(extra).arg("--").arg(url);
+    c.args(auth_args).args(extra).arg("--").arg(mix.as_deref().unwrap_or(url));
     let r = crate::tools::run_full(c, PROBE_TIMEOUT).await?;
     // 报错进任务记录、错误原文、AI 助手之前，先把 cookie 的值抹掉
     let stderr = match auth {
@@ -403,7 +436,11 @@ async fn run_probe(tools: &Toolbox, url: &str, headers: &BTreeMap<String, String
     if !r.ok {
         return Err(errors::classify(&stderr, url));
     }
-    serde_json::from_slice(&r.stdout).map_err(|e| Failure::new(ErrorCode::Tool, tr!("Captae Engine 返回的信息读不了"), format!("{}\n{stderr}", tr!("yt-dlp 返回的 JSON 无法解析：{error}", error = e))))
+    let mut v = serde_json::from_slice(&r.stdout).map_err(|e| Failure::new(ErrorCode::Tool, tr!("Captae Engine 返回的信息读不了"), format!("{}\n{stderr}", tr!("yt-dlp 返回的 JSON 无法解析：{error}", error = e))))?;
+    if let Some(d) = &pages {
+        crate::sites::bilibili::fill(&mut v, &crate::sites::bilibili::read_pages(d.path()));
+    }
+    Ok(v)
 }
 
 /// yt-dlp `-J` 的结果里，每个格式的 `cookies` 字段是这个格式适用的 cookies（明文，见 YoutubeDL._calc_headers）。
@@ -548,9 +585,11 @@ pub async fn probe_generic(cx: &crate::sites::Cx<'_>, start: &str) -> std::resul
                         mark_live(&mut raw);
                         info.live_status = Some("is_live".into());
                     }
+                    // B 站：读网页时就看到了它属于哪个合集（bilibili::fill 放在这里），取出来，不留在信息文件里
+                    let season = crate::sites::bilibili::take_season(&mut raw);
                     let playlist = match youtube_list_of(&start) {
                         Some(p) => Some(p),
-                        None => crate::sites::playlist_of(http, &start).await,
+                        None => crate::sites::playlist_of(http, &start).await.or(season),
                     };
                     return Ok(Probed::Video { info, raw, playlist, extra });
                 }
@@ -1704,6 +1743,9 @@ mod tests {
         assert_eq!(p.url, "https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG");
         assert!(youtube_list_of("https://www.youtube.com/watch?v=M7XYiGAYKJ4").is_none());
         assert!(youtube_list_of("https://www.youtube.com/playlist?list=PLabc").is_none());
+        // 列表地址里带着视频编号：读的是那个视频，列表照样认得出来；合辑的这种地址直接当列表读
+        assert_eq!(youtube_list_of("https://www.youtube.com/playlist?list=PLabc&v=M7XYiGAYKJ4").unwrap().url, "https://www.youtube.com/playlist?list=PLabc");
+        assert!(youtube_list_of("https://www.youtube.com/playlist?list=RDM7XYiGAYKJ4&v=M7XYiGAYKJ4").is_none());
     }
 
     #[test]

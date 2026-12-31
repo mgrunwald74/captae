@@ -16,6 +16,7 @@
   "类型：{kind}  时长：{dur}  来源：{site}": "類型：{kind}  長度：{dur}  來源：{site}",
   "文件大小 {size}": "檔案大小 {size}",
   "这是播放列表里的一个视频（整个列表：{url}）": "這是播放清單裡的一部影片（整個清單：{url}）",
+  "这个视频在合集「{title}」里（整个合集：{url}）": "這部影片在合集「{title}」裡（整個合集：{url}）",
   "用了 {sec} 秒": "花了 {sec} 秒",
   "--sample 后面写要下多少 MB，比如 --sample 5": "--sample 後面寫要下載多少 MB，例如 --sample 5",
   "{bytes} 字节（{method}），ffprobe：{kind} {format} {dur} {size}{codecs}，用了 {sec} 秒": "{bytes} 位元組（{method}），ffprobe：{kind} {format} {dur} {size}{codecs}，花了 {sec} 秒",

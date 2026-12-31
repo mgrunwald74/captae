@@ -19,6 +19,7 @@
   "类型：{kind}  时长：{dur}  来源：{site}": "Type: {kind}  Duration: {dur}  Source: {site}",
   "文件大小 {size}": "File size {size}",
   "这是播放列表里的一个视频（整个列表：{url}）": "This video is part of a playlist (whole playlist: {url})",
+  "这个视频在合集「{title}」里（整个合集：{url}）": "This video is in the collection “{title}” (whole collection: {url})",
   "用了 {sec} 秒": "Took {sec} s",
   "--sample 后面写要下多少 MB，比如 --sample 5": "--sample needs the number of MB to download, for example --sample 5",
   "{bytes} 字节（{method}），ffprobe：{kind} {format} {dur} {size}{codecs}，用了 {sec} 秒": "{bytes} bytes ({method}), ffprobe: {kind} {format} {dur} {size}{codecs}, took {sec} s",

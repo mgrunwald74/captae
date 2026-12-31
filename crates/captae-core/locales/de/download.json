@@ -158,6 +158,11 @@
   "这是分 P 视频里的第 {index} P（共 {n} P），只下载这一 P（全部分 P：{url}）": "Das ist Teil {index} von {n} eines mehrteiligen Videos. Nur dieser Teil wird heruntergeladen (alle Teile: {url})",
   "这是分 P 视频里的一 P，只下载这一 P（全部分 P：{url}）": "Das ist ein Teil eines mehrteiligen Videos. Nur dieser Teil wird heruntergeladen (alle Teile: {url})",
   "这是播放列表里的一个视频，只下载这一个（整个列表：{url}）": "Dieses Video gehört zu einer Playlist. Nur dieses wird heruntergeladen (ganze Playlist: {url})",
+  "这个视频在合集「{title}」里，只下载这一个（整个合集：{url}）": "Dieses Video gehört zur Sammlung „{title}“. Nur dieses wird heruntergeladen (ganze Sammlung: {url})",
+  "抖音这次没给出列表，过一会儿再试": "Douyin hat die Liste diesmal nicht geliefert. Versuche es später noch einmal",
+  "抖音的作者主页列不出作品。作者建了合集的，粘合集的链接能整个下；没有合集的，可以一次粘好几个视频链接": "Captae kann die Videos eines Douyin-Profils nicht auflisten. Hat der Ersteller Sammlungen, füge den Link einer Sammlung ein, um sie ganz herunterzuladen. Andernfalls kannst du mehrere Video-Links auf einmal einfügen",
+  "哔哩哔哩这次没给这个 UP 主的投稿列表。登录哔哩哔哩以后再试，还不行就过几分钟": "Bilibili hat die Videos dieses Erstellers diesmal nicht geliefert. Melde dich bei Bilibili an und versuche es noch einmal. Hilft das nicht, warte ein paar Minuten",
+  "读到第 {n} 个以后抖音没再给，先列出这些": "Douyin hat nach Eintrag {n} nichts mehr geliefert. Hier ist, was bisher gelesen wurde",
   "有 {n} 种清晰度可选：{list}": {
     "one": "{n} Qualität verfügbar: {list}",
     "other": "{n} Qualitäten verfügbar: {list}"

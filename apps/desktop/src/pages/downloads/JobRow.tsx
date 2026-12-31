@@ -23,8 +23,8 @@ import { jobAction, setVariant } from "@/lib/store";
 import type { Job } from "@/lib/types";
 import { Countdown, Elapsed, Icon, IconSwap, ProgressBar, SiteIcon, Swap, Thumb, TipIcon } from "@/parts";
 import { cancelLogin, copyWithToast, pickEntries } from "@/shell/actions";
-import { canSubtitle, retried, revealJob, rowMenu, runFail, stopRecording } from "./act";
-import { errorText, etaOf, failInfo, isHls, probeSince, progress, recBusy, recLimit, segCount, tickOf, untitled, variantName, type View } from "./model";
+import { addGroup, canSubtitle, retried, revealJob, rowMenu, runFail, stopRecording } from "./act";
+import { errorText, etaOf, failInfo, groupLabel, isHls, probeSince, progress, recBusy, recLimit, segCount, tickOf, untitled, variantName, type View } from "./model";
 
 export const ROW_SPRING = { type: "spring", duration: 0.4, bounce: 0 } as const;
 export const ROW_EXIT = { duration: 0.15, ease: [0.23, 1, 0.32, 1] } as const;
@@ -118,6 +118,21 @@ export const JobRow = memo(function JobRow({ ref, job: j, view, waitKind, select
             <>
               <span>·</span>
               <span className="u mono">{j.src}</span>
+            </>
+          )}
+          {j.playlist && view !== "choose" && (
+            <>
+              <span>·</span>
+              <button
+                className="cp-link"
+                title={j.playlist.title}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  addGroup(j.playlist!);
+                }}
+              >
+                {groupLabel(j.playlist)}
+              </button>
             </>
           )}
         </div>

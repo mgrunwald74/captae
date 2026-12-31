@@ -89,8 +89,9 @@ export type Job = {
   /** 播放列表 / 多视频帖子：停在 state=pause、phase=probe，等用户选条目 */
   choose?: boolean;
   entries?: Entry[];
-  /** 这个视频属于哪个播放列表（YouTube watch?v=…&list=…，默认只下这一个）。B 站分 P：index 是第几 P，count 是一共几 P（读不到就没有） */
-  playlist?: { id: string; url: string; count?: number; index?: number };
+  /** 这个视频属于哪个播放列表（YouTube watch?v=…&list=…，默认只下这一个）。B 站分 P：index 是第几 P，count 是一共几 P（读不到就没有）。
+   *  合集（B 站、抖音）有 title；怎么区分是哪一种见 pages/downloads/model.ts 的 groupOf */
+  playlist?: { id: string; url: string; title?: string; count?: number; index?: number };
   /** 读取时认出来是正在进行的直播，而且要从现在开始录（record_live） */
   live?: boolean;
   /** 录直播（model.rs 的 Rec）：since 开始录的时刻；until 停下的时刻；secs 录了几秒（整理好以后才有）；

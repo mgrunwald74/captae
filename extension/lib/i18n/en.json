@@ -206,6 +206,13 @@
   "这是一个播放列表": "This is a playlist",
   "在 Captae 里选要下的": "Choose what to download in Captae",
   "交给 Captae，列出全部视频，选好再下": "Captae lists all the videos for you to pick from",
+  "选别的分 P": "Choose other parts",
+  "下载整个合集": "Download the whole collection",
+  "下载整个列表": "Download the whole playlist",
+  "共{n}个": {
+    "one": "{n} video",
+    "other": "{n} videos"
+  },
   "读不到清晰度：Captae 没有连上。点下面会先打开 Captae。": "Can't load qualities: Captae isn't connected. Choosing below opens Captae first.",
   "央视网的高清画面是加密的，下下来会花屏。这里按网页交给 Captae，下画质低一些、能正常播放的版本。": "CCTV's HD video is encrypted and would download scrambled. Captae will download it from the page link instead, at a lower quality that plays normally.",
   "仍然交给 Captae": "Send to Captae anyway",

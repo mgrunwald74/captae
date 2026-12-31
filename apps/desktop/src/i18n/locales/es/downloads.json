@@ -169,6 +169,13 @@
   "选别的分 P": "Elegir otras partes",
   "下载全部分 P": "Descargar todas las partes",
   "下载整个列表": "Descargar toda la lista",
+  "下载整个合集": "Descargar toda la colección",
+  "这个视频在合集「{title}」里（共{n}个），只下了这一个。": {
+    "one": "Este vídeo está en la colección “{title}” ({n} vídeo). Solo se ha descargado este.",
+    "other": "Este vídeo está en la colección “{title}” ({n} vídeos). Solo se ha descargado este."
+  },
+  "这个视频在合集「{title}」里，只下了这一个。": "Este vídeo está en la colección “{title}”. Solo se ha descargado este.",
+  "这个视频在一个合集里，只下了这一个。": "Este vídeo está en una colección. Solo se ha descargado este.",
   "就用{quality}": "Usar {quality}",
   "已经开始下载，清晰度不能再改了": "La descarga ya empezó; ya no se puede cambiar la calidad",
   "计算中": "Calculando",

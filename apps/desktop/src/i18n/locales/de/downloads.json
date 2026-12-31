@@ -169,6 +169,13 @@
   "选别的分 P": "Andere Teile wählen",
   "下载全部分 P": "Alle Teile herunterladen",
   "下载整个列表": "Ganze Playlist herunterladen",
+  "下载整个合集": "Ganze Sammlung herunterladen",
+  "这个视频在合集「{title}」里（共{n}个），只下了这一个。": {
+    "one": "Dieses Video gehört zur Sammlung „{title}“ ({n} Video). Nur dieses wurde heruntergeladen.",
+    "other": "Dieses Video gehört zur Sammlung „{title}“ ({n} Videos). Nur dieses wurde heruntergeladen."
+  },
+  "这个视频在合集「{title}」里，只下了这一个。": "Dieses Video gehört zur Sammlung „{title}“. Nur dieses wurde heruntergeladen.",
+  "这个视频在一个合集里，只下了这一个。": "Dieses Video gehört zu einer Sammlung. Nur dieses wurde heruntergeladen.",
   "就用{quality}": "{quality} verwenden",
   "已经开始下载，清晰度不能再改了": "Der Download hat begonnen, die Qualität lässt sich nicht mehr ändern",
   "计算中": "Berechnung",

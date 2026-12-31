@@ -2,7 +2,7 @@
 // 界面组件（JobRow、Detail、Composer）只管画，判断都在这里，方便和旧界面（ui/js/page-downloads.js）逐条对照。
 import { decimal, lang, N_, t, tAny } from "@/i18n";
 import { siteLabel } from "@/lib/detect";
-import { clock, dur, home, mb } from "@/lib/format";
+import { clock, dur, home, host, mb } from "@/lib/format";
 import { MOVIES_CAPTAE } from "@/lib/os";
 import type { Job, Section, Settings } from "@/lib/types";
 import type { Step } from "@/parts";
@@ -354,4 +354,20 @@ export function timeText(s: number): string {
 export function sectionLabel(sec: Section): string {
   const tt = (x: number) => (x < 0.5 ? "0:00" : clock(x));
   return sec.end != null ? `${tt(sec.start)}–${tt(sec.end)}` : t("{start}–结尾", { start: tt(sec.start) });
+}
+
+/* ---------------- 视频旁边的那一串 ---------------- */
+
+/** job.playlist 是什么：parts B 站分 P；set 合集（B 站合集和番剧、抖音合集）；list 播放列表（YouTube 的合辑也算） */
+export function groupOf(url: string): "parts" | "set" | "list" {
+  const h = host(url);
+  if (/(^|\.)bilibili\.com$/.test(h)) return /\/video\//.test(url) ? "parts" : "set";
+  return /(^|\.)douyin\.com$/.test(h) ? "set" : "list";
+}
+
+/** 「整个都下」那个入口的名字 */
+export function groupLabel(p: NonNullable<Job["playlist"]>): string {
+  const kind = groupOf(p.url);
+  if (kind === "parts") return p.count ? t("选别的分 P") : t("下载全部分 P");
+  return kind === "set" ? t("下载整个合集") : t("下载整个列表");
 }
