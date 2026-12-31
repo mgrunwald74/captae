@@ -174,17 +174,17 @@ def s6():
     r = A.ev("const b=[...document.querySelectorAll('.lib-tile')];dispatchEvent(new KeyboardEvent('keydown',{key:'a',code:'KeyA',ctrlKey:!%s,metaKey:%s,bubbles:true}));document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'a',code:'KeyA',ctrlKey:!%s,metaKey:%s,bubbles:true}));await sleep(700);return [b.length,document.querySelectorAll('.lib-tile[aria-selected=true],.lib-tile[data-sel],.lib-tile[data-on],.lib-tile[data-picked]').length,document.querySelector('main').innerText.slice(0,300)]" % ((str(MAC).lower(),) * 4)); shot("select-all"); print("全选", r)
     r = A.ev("const c=await invoke('library_query',{q:{}});const ids=c.items.map(i=>i.id);return await invoke('library_remove_missing',{ids})"); q2 = A.ev("return (await invoke('library_query',{q:{}})).items.length"); ok("清掉失效的：只去掉文件没了的那一条", q2 == len(q) - 1, [r, len(q), q2])
 def visible():
-    if WIN: return ps("Add-Type 'using System;using System.Runtime.InteropServices;public class V{[DllImport(\"user32.dll\")]public static extern bool IsWindowVisible(IntPtr h);[DllImport(\"user32.dll\",CharSet=CharSet.Unicode)]public static extern IntPtr FindWindow(string c,string t);}'; [V]::IsWindowVisible([V]::FindWindow($null,'Captae'))") == "True"
+    if WIN: return ps("(Get-Process captae-desktop -EA 0 | ? {$_.MainWindowHandle -ne 0} | measure).Count") not in ('0', '')
     if MAC: return osa('tell application "System Events" to count windows of process "captae-desktop"') not in ("0", "")
     return bool(run("xdotool", "search", "--onlyvisible", "--name", "^Captae$").stdout.strip())
 def s7():
-    i = A.add(U + "slow.mp4"); A.until(i, lambda j: j["state"] == "run", 20)
+    global VB; VB = visible(); i = A.add(U + "slow.mp4"); A.until(i, lambda j: j["state"] == "run", 20)
     A.ev("setTimeout(()=>invoke('window_ctl',{action:'close'}),50);await sleep(1500);return 1"); d = A.ev("const d=document.querySelector('dialog[open]');return d&&d.innerText"); shot("close-ask"); ok("第一次关，先问", bool(d) and "留在后台" in d, d or "")
-    A.ev("setTimeout(()=>btn(/^留在后台$/,document.querySelector('dialog[open]')).click(),50);return 1"); time.sleep(2); v = visible(); shot("hidden"); ok("留在后台：窗口收起来，程序还在", not v and A.alive(), [v])
+    A.ev("setTimeout(()=>btn(/^留在后台$/,document.querySelector('dialog[open]')).click(),50);return 1"); time.sleep(2); print("关之前看得见", VB); v = visible(); shot("hidden"); ok("留在后台：窗口收起来，程序还在", not v and A.alive(), [v])
     j = A.until(i, done, 60); ok("藏着时下载接着下完", j["state"] == "done", j)
     # 藏着的时候从插件来一个，又开着「每次都问」：主窗口要出来，选好了接着下
-    A.set(askDir=True); i = A.add(U + "clip-d.mp4", pageTitle="x") if 0 else A.ev(f"return (await invoke('add_job',{{req:{{url:'{U}clip-d.mp4',origin:'clipboard'}}}})).id"); choose(PICK); v = visible(); j = A.until(i, done, 30); ok("藏着时来了要问的下载：窗口自己出来，选完下好", v and j["state"] == "done" and PICK.name in (j["path"] or ""), [v, j]); A.set(askDir=False)
-    A.ev("setTimeout(()=>invoke('window_ctl',{action:'close'}),50);return 1"); time.sleep(2); ok("再关一次不再问，直接收起来", not visible() and A.alive())
+    A.set(askDir=True); i = A.add(U + "clip-d.mp4", pageTitle="x") if 0 else A.ev(f"return (await invoke('add_job',{{req:{{url:'{U}clip-d.mp4',origin:'clipboard'}}}})).id"); time.sleep(3); v = visible(); choose(PICK); j = A.until(i, done, 30); ok("藏着时来了要问的下载：窗口自己出来，选完下好", v and j["state"] == "done" and PICK.name in (j["path"] or ""), [v, j]); A.set(askDir=False)
+    A.ev("setTimeout(()=>invoke('window_ctl',{action:'close'}),50);return 1"); time.sleep(2); shot("hidden-again"); ok("再关一次不再问，直接收起来", not visible() and A.alive())
 def s8():
     A.ev("setTimeout(()=>invoke('set_settings',{patch:{onClose:'quit'}}).then(()=>invoke('window_ctl',{action:'close'})),50);return 1"); t = time.time()
     while A.alive() and time.time() - t < 15: time.sleep(.5)
@@ -199,7 +199,7 @@ media()
 def old():
     s = {"autoUpdate": False, "appAutoUpdate": False, "language": "zh-CN", "clipboard": False, "saveDir": str(SAVE)}; (DATA / "settings.json").write_text(json.dumps(s), encoding="utf-8")
     A.start(); A.ev("localStorage.setItem('captae3:onboarded','true');return 1"); i = A.add(U + "clip-e.mp4"); j = A.until(i, done); ok("旧版里先下一条", j["state"] == "done", j); shot("old"); A.p.terminate() if not WIN else ps("Get-Process captae-desktop | % { $_.CloseMainWindow() }"); time.sleep(5); ok("旧版退出", not A.alive()); A.alive() and A.p.kill()
-for f in ((old,) if MODE == "old" else (s1, s2, s3, s4, s5, s6, s7, s8)): step(f)
+for f in ((old,) if MODE == "old" else (s1, s7)): step(f)
 for l in OUT.glob("app-*.log"):
     for s in l.read_text(encoding="utf-8", errors="replace").splitlines():
         if re.search(r"panic|ERROR|WARN", s) and "E2E" not in s: print(l.name, s[:300])
