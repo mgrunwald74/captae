@@ -153,6 +153,7 @@
     "one": "Aquí hay {n} vídeo. Elígelo para empezar a descargarlo",
     "other": "Aquí hay {n} vídeos. Elige los que quieres descargar y empieza"
   },
+  "放进文件夹「{name}」": "Se guarda en la carpeta “{name}”",
   "{ext} 图片": "Imagen {ext}",
   "这是一张图片，照原样保存": "Es una imagen. Se guarda tal cual",
   "这是分 P 视频里的第 {index} P（共 {n} P），只下载这一 P（全部分 P：{url}）": "Esta es la parte {index} de {n} de un vídeo en varias partes. Solo se descarga esta parte (todas las partes: {url})",

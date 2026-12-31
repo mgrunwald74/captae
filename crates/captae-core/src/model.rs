@@ -107,6 +107,9 @@ pub struct AddRequest {
     pub audio_only: bool,
     pub preset: Option<String>,
     pub output_dir: Option<PathBuf>,
+    /// 从合集、播放列表里一次选了几个的：合集的名字，存到保存位置下面这个名字的文件夹里（`Core::choose` 填，用的时候再清理成文件夹名，见 `dest`）
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
     /// 来源页面（插件嗅探时带上）
     pub page_url: Option<String>,
     pub page_title: Option<String>,
@@ -151,6 +154,14 @@ impl AddRequest {
     /// 这个地址是不是网页给的（经浏览器插件来的）。是的话一律查内网地址：网页不该能让 Captae 去读本机和内网
     pub fn from_web(&self) -> bool {
         self.web || self.from_sniff || self.origin.as_deref() == Some("extension")
+    }
+
+    /// 文件最后放在哪：保存位置，或者它下面那个合集名字的文件夹（只会是一层，名字写什么都跑不到保存位置外面）
+    pub fn dest(&self, save_dir: &std::path::Path) -> PathBuf {
+        match &self.folder {
+            Some(f) => save_dir.join(crate::util::safe_dir_name(f)),
+            None => save_dir.to_path_buf(),
+        }
     }
 }
 

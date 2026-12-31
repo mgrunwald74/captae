@@ -153,6 +153,7 @@
     "one": "There's {n} video here. Choose it to start downloading",
     "other": "There are {n} videos here. Choose the ones to download, then start"
   },
+  "放进文件夹「{name}」": "Saving to the folder “{name}”",
   "{ext} 图片": "{ext} image",
   "这是一张图片，照原样保存": "This is an image. Saving it as is",
   "这是分 P 视频里的第 {index} P（共 {n} P），只下载这一 P（全部分 P：{url}）": "This is part {index} of {n} of a multi-part video. Downloading only this part (all parts: {url})",
