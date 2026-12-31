@@ -163,6 +163,8 @@ export type Settings = {
   /** 去掉 YouTube 视频里的赞助片段（sponsor.rs），默认关；sponsorKinds 是去掉哪几种（SettingsSponsor.tsx 的 KINDS） */
   skipSponsors?: boolean;
   sponsorKinds?: string[];
+  /** 关主窗口时做什么：空 = 还没选过，先问 / background 留在后台 / quit 退出（src-tauri/src/tray.rs）。网页版不用它 */
+  onClose?: string;
   /** M4 加入 Apple Music（只在 Mac 版桌面端）：形式是只要音频还是音乐视频，默认 audio；弹窗里改了也改这里，插件和 AI 助手也用它（PLAN 2.8） */
   musicForm?: MusicForm;
   /** 加入 Apple Music：用 Shazam 认歌，默认开；关掉以后只按视频标题搜 */
@@ -289,6 +291,10 @@ export type CaptaeEvent =
   | { type: "remote" }
   /** Captae 自己的更新状态变了（src-tauri/src/app_update.rs） */
   | { type: "app_update"; status: AppUpdateStatus }
+  /** 主窗口点了关闭、还没选过做什么：问一句（shell/CloseAsk.tsx）。tray 是这个桌面有没有托盘 */
+  | { type: "close_ask"; tray: boolean }
+  /** 主窗口藏起来了，留在后台 */
+  | { type: "window_hidden" }
   /** 搜画面的状态变了：模型下载的进度、看到第几条素材、暂停 / 继续（core vision/） */
   | { type: "frame_index"; status: FrameIndex };
 

@@ -940,6 +940,26 @@ macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和
 - 在 Linux 真窗口（Xvfb）里走过：粘一条链接、选文件夹、下到那里；取消就不下；四条一起粘只问一次；上次选的文件夹记得住；窗口开着时退出，重开后停在列表里，点「选位置」接着下；Captae 最小化时从插件的接口加任务，窗口能弹到前面；关掉开关不再问。
 - **没测**：macOS、Windows 的真窗口。macOS 上文件夹窗口是从主窗口顶上滑下来的那种，标题写在里面；Windows 上从浏览器点下载时，系统可能不让 Captae 抢到前面、只在任务栏闪。真浏览器里点插件的按钮也没走，走的是插件用的那个本机接口。
 
+## 关窗口时留在后台、托盘（2026-12-31，分支 `claude/project-thread-m4ah70`，GitHub issue #13）
+
+微信群和 issue #13 都有人要。1.1.0 以前点关闭就是退出，三个系统都没有托盘。做法见 DESIGN 14.9。
+
+维护者没表过态、写的时候定下的：第一次点关闭先问，「以后都这样，不再问」默认勾着；macOS 留在程序坞里，不加菜单栏图标；没有托盘的 Linux 桌面改成最小化。
+
+测了什么：
+
+- Linux 真窗口（容器，Xvfb + openbox）：没有托盘、老式托盘（stalonetray）、StatusNotifierWatcher 三种情况下的弹窗、藏窗口、图标和菜单、退出；藏着时下载继续，播放器和右栏小预览里正在放的、刚点了还没放出来的都停下；
+  `--background` 启动；连点关闭、问着时再关；退出后没有留下 aria2c。
+- macOS 真窗口（GitHub Actions，macOS 15，调试版）：红灯、⌘W、程序坞图标、全屏时关、藏着时退出、`--background` 启动。
+- Windows 真窗口（GitHub Actions，Server 2025，调试版）：窗口按钮和系统的关闭、溢出小窗口里的图标、左键打开、右键菜单退出、`--background` 启动后打开图标收掉、问着时再关。
+
+Linux 包：托盘图标用的库在 deb 里是「推荐」不是「依赖」（见 DESIGN 14.7），AppImage 自己带着。应用内更新上来的 deb 用户没装过它时，关窗口是最小化，
+手动 `sudo apt install libayatana-appindicator3-1` 以后就有图标。
+
+没测到：真的 GNOME（装了 AppIndicator 扩展）和 KDE 桌面；Wayland；Windows 10。
+
+测真窗口的脚本测完删了，要看翻这个分支的历史 `.github/e2e-tmp/`。
+
 ## 目录
 
 ```

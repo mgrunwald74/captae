@@ -76,6 +76,7 @@ function Body({ s, open }: { s: Settings; open: boolean }) {
       <div className="cp-group">
         <Language s={s} />
         <Appearance s={s} />
+        <OnClose s={s} />
       </div>
 
       <h3 className="cp-set-h">{t("下载§设置里的一组")}</h3>
@@ -272,6 +273,26 @@ function Appearance({ s }: { s: Settings }) {
           { value: "system", label: t("跟随系统§外观") },
           { value: "light", label: t("浅色") },
           { value: "dark", label: t("深色") },
+        ]}
+      />
+    </Row>
+  );
+}
+
+/** 点主窗口的关闭以后做什么（src-tauri/src/tray.rs）。没选过时存空，点关闭会问一句（shell/CloseAsk.tsx） */
+function OnClose({ s }: { s: Settings }) {
+  return (
+    <Row title={t("关闭窗口时")} sub={platform === "mac" ? t("留在后台时下载不停，图标还在程序坞里") : t("留在后台时下载不停，窗口收进系统托盘")}>
+      <Select
+        size="sm"
+        aria-label={t("关闭窗口时")}
+        className="cp-set-select"
+        value={s.onClose === "background" || s.onClose === "quit" ? s.onClose : "ask"}
+        onChange={(v) => setSettings({ onClose: v === "ask" ? "" : v })}
+        options={[
+          { value: "ask", label: t("先问我") },
+          { value: "background", label: t("留在后台") },
+          { value: "quit", label: t("退出 Captae") },
         ]}
       />
     </Row>

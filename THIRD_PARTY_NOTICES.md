@@ -48,7 +48,7 @@ GPL 程序和库的源码获取方式和书面承诺见 `licenses/README.md`。
 ## 3. Linux AppImage 里随带的系统库
 
 AppImage 要在不同的发行版上直接运行，打包时会把 GTK 3、WebKitGTK 4.1 和它们依赖的一部分系统库从打包机器（Ubuntu 22.04）拷进 AppImage。
-这些库动态链接、没有改动，主要是 LGPL-2.1-or-later，其余是 MIT、BSD 这类宽松许可证；清单、许可证和源码（Ubuntu 的源码包）见 `licenses/linux-appimage-libs.md`。
+这些库动态链接、没有改动，主要是 LGPL-2.1-or-later，其余大多是 MIT、BSD 这类宽松许可证（托盘图标要的 libayatana-indicator3 是 GPL-3.0，和 Captae 的 AGPL-3.0-or-later 兼容）；清单、许可证和源码（Ubuntu 的源码包）见 `licenses/linux-appimage-libs.md`。
 .deb 不带这些库，用系统自己的。Windows 版用系统自带的 WebView2（没有时安装程序从微软下载），不随包分发。
 
 ## 4. 用到时才下载的（不在安装包里）

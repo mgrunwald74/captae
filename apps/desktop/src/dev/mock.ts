@@ -1235,7 +1235,15 @@ export function createMock() {
     site_snapshot: ({ id }) => (Number(id) === 130 && !q.has("nosnap") ? "/Users/demo/Documents/Captae/Durian Open Movie 2026-11-25/snapshots/p01.html" : null),
     site_open_project: () => "http://127.0.0.1:50000/__captae/enter?t=0&to=%2F__captae%2Fproject%2F",
     js_log: () => undefined,
-    window_ctl: () => undefined,
+    // 演示：点关闭就出「留在后台还是退出」那个弹窗（&notray：Linux 桌面没有托盘时的说法）
+    window_ctl: ({ action }) => {
+      if (action === "close" && !state.settings.onClose) emit({ type: "close_ask", tray: !q.has("notray") });
+    },
+    close_choice: ({ choice, remember }) => {
+      if (choice === "cancel" || !remember) return;
+      state.settings = { ...state.settings, onClose: String(choice) };
+      emit({ type: "settings", settings: { ...state.settings } });
+    },
   };
 
   const tables = [core, libraryHandlers, categoryHandlers, agentHandlers, extensionHandlers, remoteHandlers, updateHandlers, subsHandlers];
