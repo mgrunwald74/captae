@@ -225,6 +225,11 @@ export function toggle() {
   else if (media) play ? void media.play().catch(() => set({ playing: false })) : media.pause();
 }
 
+/** 正在放就停下（主窗口藏到后台时，shell/CloseAsk.tsx） */
+export function pause() {
+  if (live.playing) toggle();
+}
+
 let scrubTo: number | null = null;
 let scrubTick = 0;
 function flushScrub() {

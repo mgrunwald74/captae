@@ -53,7 +53,7 @@ AI 助手   ──MCP stdio────────> captae mcp --stdio ──HT
 ```
 
 桌面端启动时在随机端口监听 127.0.0.1，把端口和随机 token 写进 `<数据目录>/control.json`（权限 0600）。命令行、MCP 进程、插件宿主读这个文件找到桌面端，请求都带 token。
-这样 AI 助手发起的下载会出现在桌面端的下载列表里，用户看得到，也能暂停和取消；桌面端没开时 MCP 照样能用。只有主窗口关掉（退出）时才删 `control.json`。
+这样 AI 助手发起的下载会出现在桌面端的下载列表里，用户看得到，也能暂停和取消；桌面端没开时 MCP 照样能用。只有退出时才删 `control.json`（关窗口、留在后台不算，14.9）。
 
 自己起的 Core（命令行、桌面端没开时的 MCP）不恢复也不写 `queue.json`：不然它结束时会用自己的几个任务把桌面端保存的未完成任务覆盖掉。
 代价是桌面端关着时用命令行或 AI 助手下的东西，不会出现在之后打开的桌面端下载列表里（文件照样进素材库，AI 调用记录也在）。
@@ -1871,7 +1871,7 @@ assets/               字体（Geist）、上手引导的剧照、站点图标
   - 重新装外壳时先把整个 .app 删掉再建：原地覆盖已经签过名的文件，内核还记着旧的签名，启动时会被当成「签名无效」直接结束。
   - 窗口从没显示过时 WebKit 会把页面的脚本挂起：耗时长、中间又不发事件的命令（比如订阅时读整个频道的 `sub_add`），回复会一直卡到下一次有事件或 `eval.js` 把页面叫醒。
     这类命令结束前发一个事件（`sub_add` 结束前发 `subs`），实测脚本也别把「回复慢」当成命令卡住。
-- **退出**：⌘Q、关主窗口、收到 SIGTERM（`kill`、关机）/ SIGHUP（启动它的终端关了）/ SIGINT（终端里 Ctrl-C）都走同一个退出流程（`RunEvent::Exit`）：删 `control.json`、
+- **退出**：⌘Q、托盘菜单里的「退出 Captae」、关主窗口（选了退出的，14.9）、收到 SIGTERM（`kill`、关机）/ SIGHUP（启动它的终端关了）/ SIGINT（终端里 Ctrl-C）都走同一个退出流程（`RunEvent::Exit`）：删 `control.json`、
   结束还在跑的 yt-dlp、ffmpeg、aria2c 连同子进程；录直播的原始数据留着，下次打开整理好。收到信号 5 秒还没退完、或者又来一个信号，就自己做完这两件事直接退出（`main.rs` 的 `quit_on_signals`）。
 - 命令行：`captae probe <链接> [--json]`、`captae download <链接> [--sample <MB>] [--items 1,2|all] [--record-live [--max-minutes N]] [--json]`、`captae update [--force] [--json]`、
   `<链接>` 也可以是用引号括起来的一整段分享文案，从里面取第一条链接（和桌面端输入框同一个规则，`detect::pick_links`）。
@@ -2046,7 +2046,7 @@ Linux 的附带程序不放 `/usr/bin`：会和系统的 ffmpeg、aria2c 冲突�
 - 剪贴板提示（接 9.1）：Windows 看 `GetClipboardSequenceNumber`，「Captae 在不在前台」不靠窗口的焦点事件（焦点在 WebView2 子窗口里，点回 Captae 时 tao 不发 `Focused(true)`），
   改成每半秒看 `GetForegroundWindow` 是不是主窗口、登录窗口；Linux 用 X11 XFixes 的剪贴板事件计数（不读内容），连不上 X11（纯 Wayland）时只在窗口拿到 / 失去焦点时各读一次。
 - 退出：Windows 关机、注销时 tao 会让主窗口走正常的关闭流程，和关窗口一样收拾；调试版从控制台跑时接住 Ctrl-C、关控制台。Linux 的 SIGTERM / SIGHUP / SIGINT 和 macOS 一样。
-- 没有托盘（三个平台都没有），关主窗口就是退出。Linux 上玻璃的底色调实了一些，WebKitGTK 画不出模糊时字也不被下面的内容干扰。
+- 关主窗口时留在后台还是退出、托盘图标：见 14.9。Linux 上玻璃的底色调实了一些，WebKitGTK 画不出模糊时字也不被下面的内容干扰。
 - 打开浏览器的扩展程序页面（`open_browser.rs`）：按浏览器的程序路径起它、带 `chrome://extensions`；没装那个浏览器时复制地址。Linux 在文件管理器里显示失败时退回打开所在文件夹。
 
 ### 14.7 打包（接第 12 节）
@@ -2089,6 +2089,19 @@ Linux 的附带程序不放 `/usr/bin`：会和系统的 ffmpeg、aria2c 冲突�
 - 本机：Windows 用 `cargo check --target x86_64-pc-windows-gnu`（mingw）只查编译；Linux 用 Docker 里的 Ubuntu 22.04 跑测试（arm64 也行）。
   单元测试的假程序：unix 是 sh 脚本，Windows 是 `.cmd` 调同名 `.ps1`（`tools::testkit`）。录直播那几组、几个假 yt-dlp 写成大段 sh 的测试只在 unix 跑；Windows 的 Ctrl-C 送达由 `interrupt_lets_tool_finish` 测（要先 `cargo build -p captae-cli`）。
 - 真机：在 Devin 的 Windows Server 2022、Ubuntu 22.04 虚拟机上打包、安装、逐项实测（脚本和记录只在维护者本机 `work/winlinux/`）。不在别人正用着的电脑上起测试版（第 11 节）的规矩一样适用。
+
+### 14.9 关窗口时留在后台、托盘（`tray.rs`、`shell/CloseAsk.tsx`，GitHub issue #13，2026-12-31）
+
+- 点主窗口的关闭（窗口按钮、Alt+F4、⌘W、任务栏里的关闭）看设置 `onClose`：空 = 先问（默认，老用户升级上来也是），`background` 留在后台，`quit` 退出（1.1.0 以前的样子）。
+  在「设置 › 通用 › 关闭窗口时」改；弹窗里的「以后都这样，不再问」默认勾着，选完就存进 `onClose`。
+- 留在后台：主窗口藏起来，下载、订阅、录直播、插件和 MCP 的本机接口照常。藏之前发 `window_hidden`，页面把正在放的停下（`engine.ts` 的 `pause`）：不停的话 `<video>` 会接着出声。
+- 问的时候后端发 `close_ask`，页面弹窗，选完调 `close_choice`。页面卡住、弹窗出不来时也关得掉：问出来 1 秒以后再关一次就退出（1 秒以内算连点，不理）。
+- 托盘图标（Windows、Linux）：选了留在后台时一直在；没选的话只在窗口藏着时在，包括插件用 `--background` 拉起来的那种。左键打开窗口（Linux 上点哪个键都出菜单，由桌面定），
+  菜单两项：打开 Captae、退出 Captae。窗口藏没藏自己记（`HIDDEN`），不问窗口：Linux 上刚调完 `show` 就问，问到的还是旧的。
+- macOS 不放菜单栏图标：图标还在程序坞里，点它发 `RunEvent::Reopen`，窗口就回来。全屏时先退出全屏、等动画走完再藏，不然那块全屏空间会留下一片黑。
+- Linux 的桌面不一定有托盘：先看装没装 appindicator 的库（`libappindicator-sys` 找不到库会 panic），再看会话总线上有没有 `org.kde.StatusNotifierWatcher`，
+  没有的话看 X11 的老式托盘（`_NET_SYSTEM_TRAY_S0`，库自己会退回它）。都没有（没装扩展的 GNOME）时不藏，改成最小化，弹窗里的说法也跟着换。
+- 更新：留在后台的人很少真的退出，「退出时装上」不太会轮到，靠侧栏和设置里的「重新打开」。
 
 ## 15. Captae 自己的更新（`apps/desktop/src-tauri/src/app_update.rs`）
 
@@ -2306,7 +2319,7 @@ Captae 更新带来了更新的 yt-dlp、而 yt-dlp 的自动更新关着（或�
   `task_export_edl`、`library_frames_at` 回的是电脑上的路径，这个入口不给手机；手机导出、取时间轴的小图走 `captae-remote` 里不带路径的写法（`/v1/exports`、`/v1/library/{id}/frame`，第 18 节）。
   改设置、删素材、整理分类、订阅、转换这些手机都不能。
   手机也不能连 `/events`、不能取 `/files`：事件里有完整的设置和电脑上的路径，`captae-remote` 给手机的是筛过的事件、按素材编号取的文件。
-- 桌面端另外 60 条命令不在表里：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器、登录窗口、应用内更新、本机 MCP 配置、主窗口里的原生播放器、Mac 上的「音乐」，在服务器上没有意义。
+- 桌面端另外 61 条命令不在表里：它们要的是用户面前那台电脑的窗口、访达、剪贴板、浏览器、登录窗口、应用内更新、本机 MCP 配置、主窗口里的原生播放器、Mac 上的「音乐」，在服务器上没有意义。
   `table.rs` 的 `ELSEWHERE` 逐条记着它们在网页版（第 3 阶段）换成什么。68 + 60 = 128，就是桌面端全部的 Tauri 命令（S3 归类时是 59 + 43 = 102，1.0 加了 `engine_parts`、只在桌面端有的 `open_licenses`，简单剪辑的 5 条（`edl_get`、`edl_set`、`task_export_edl`、`library_keyframes`、`library_frames_at`），和搜画面的 3 条（`library_frames_search`、`frame_index_status`、`frame_index_set`），和只在桌面端有的播放器 5 条 `player_*`：网页版用浏览器的 `<video>`；加入 Apple Music 的 6 条 `music_prepare`、`task_music_add`、`music_reveal`、`music_permission`、`music_open_privacy`、`pick_image_file`，和对歌词时间的组件 2 条 `music_pack_install`、`music_pack_remove`，都只在 macOS 注册，网页版没有 Apple Music，6.4；素材库多选以后一起移到废纸篓的 `library_trash_many`，issue #21，网页版的界面一条条调 `library_trash`；桌面端导入 cookies.txt 的 `login_import_cookies`，issue #17，网页版是上传），测试里核对这个数。
 
 除了「能不能调」，有几条命令按入口多管一层参数（`guard.rs`）：

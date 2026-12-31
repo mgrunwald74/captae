@@ -194,6 +194,8 @@ pub struct Settings {
     pub language: String,
     /// 外观（桌面端）：空 = 跟随系统 / light / dark。网页版不看它，用浏览器自己记的（apps/desktop/src/lib/theme.ts）
     pub theme: String,
+    /// 关主窗口时做什么（桌面端 tray.rs）：空 = 还没选过，先问 / background 留在后台（托盘、程序坞）/ quit 退出
+    pub on_close: String,
     /// 不读这台机器上和内网里的地址（net.rs 的内网地址检查）。不写 = 按模式：桌面端不拦（有人用它下自己 NAS、路由器上的文件），
     /// 服务器模式拦；写了 true / false 就照写的。设置界面没有这个开关，要改直接改 settings.json。
     /// 浏览器插件交来的地址不看这一项，一律拦
@@ -240,6 +242,7 @@ impl Default for Settings {
             cookies_from_browser: String::new(),
             language: String::new(),
             theme: String::new(),
+            on_close: String::new(),
             block_internal: None,
             music_form: "audio".into(),
             music_shazam: true,
