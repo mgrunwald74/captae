@@ -179,6 +179,35 @@ async fn find_url_and_small_things() {
     library::remove(&c, id).unwrap();
     assert!(c.lib.get(id).unwrap().is_none() && library::remove(&c, id).is_err());
 
+    // 批量清掉失效的：文件不在的去掉，又回来了的留着、文件不动，已经不在库里的算去掉了
+    let (gone, back) = (add(&c, "video", "被移走的", "gone.mp4"), add(&c, "video", "又回来的", "back.mp4"));
+    let back_path = c.lib.get(back).unwrap().unwrap().path;
+    let _ = std::fs::remove_file(c.lib.get(gone).unwrap().unwrap().path);
+    std::fs::remove_file(&back_path).unwrap();
+    let missing = || library::query(&c, &crate::library::Query { missing: true, ..Default::default() }).unwrap().items.iter().map(|a| a.id).collect::<std::collections::HashSet<_>>();
+    assert!(missing().is_superset(&[gone, back].into()));
+    // 筛出来以后、确认之前文件回来了
+    std::fs::write(&back_path, b"x").unwrap();
+    // 看不了在不在的（这里用一圈互相指的链接，读它报错但不是「没有」）：不算失效，也不去掉
+    #[cfg(unix)]
+    let odd = {
+        let odd = add(&c, "video", "看不了的", "odd.mp4");
+        let p = c.lib.get(odd).unwrap().unwrap().path;
+        std::fs::remove_file(&p).unwrap();
+        std::os::unix::fs::symlink(&p, &p).unwrap();
+        assert!(!missing().contains(&odd));
+        let r = library::remove_missing(&c, &[odd]);
+        assert_eq!((r.done.len(), r.back.len(), r.failed.len()), (0, 0, 1));
+        assert!(c.lib.get(odd).unwrap().is_some());
+        odd
+    };
+    let r = library::remove_missing(&c, &[gone, back, 9999]);
+    assert_eq!((r.done, r.back, r.failed.len()), (vec![gone, 9999], vec![back], 0));
+    #[cfg(unix)]
+    library::remove(&c, odd).unwrap();
+    assert!(c.lib.get(gone).unwrap().is_none() && c.lib.get(back).unwrap().is_some() && back_path.is_file());
+    library::remove(&c, back).unwrap();
+
     // 素材库一页的样子（界面按这几个键读）
     add(&c, "video", "一", "1.mp4");
     let page = serde_json::to_value(library::query(&c, &Default::default()).unwrap()).unwrap();

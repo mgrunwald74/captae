@@ -7,7 +7,7 @@ use captae_core::library::Query;
 use captae_core::ops;
 use captae_core::presets::Preset;
 use captae_core::subtitle::{LineCut, SubOpts};
-use captae_core::{tr, AddRequest, JobAction};
+use captae_core::{tr, AddRequest, Core, JobAction};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -58,6 +58,12 @@ fn camel(k: &str) -> String {
 
 fn j<T: Serialize>(v: T) -> Result<Value, Fail> {
     Ok(serde_json::to_value(v)?)
+}
+
+/// 要逐个看盘的（只看失效的、清掉失效的）放到别的线程上做：几千条、又是网络盘时要一会儿，不占着处理请求的线程
+async fn off_thread<T: Send + 'static>(c: &Core, f: impl FnOnce(&Core) -> T + Send + 'static) -> Result<T, Fail> {
+    let c = c.clone();
+    tokio::task::spawn_blocking(move || f(&c)).await.map_err(|e| Fail::Failed(e.to_string()))
 }
 
 /// 没有返回值的命令
@@ -139,12 +145,19 @@ pub(crate) async fn run(api: &Api, cmd: &str, a: &Args) -> Result<Value, Fail> {
 
         // ---------------- 素材库
         "library_count" => j(c.lib.count()?),
-        "library_query" => j(ops::library::query(c, &a.req::<Query>("q")?)?),
+        "library_query" => {
+            let q = a.req::<Query>("q")?;
+            j(off_thread(c, move |c| ops::library::query(c, &q)).await??)
+        }
         "library_get" => j(c.lib.get(a.req("id")?)?),
         "library_tags" => j(ops::library::tags(c, a.req("id")?, a.opt("add")?, a.opt("remove")?)?),
         "library_remove" => {
             ops::library::remove(c, a.req("id")?)?;
             NONE
+        }
+        "library_remove_missing" => {
+            let ids = a.req::<Vec<i64>>("ids")?;
+            j(off_thread(c, move |c| ops::library::remove_missing(c, &ids)).await?)
         }
         "library_cues" => j(ops::library::cues(c, a.req("id")?, a.opt::<String>("lang")?.as_deref())?),
         "library_cues_search" => j(ops::library::cues_search(c, &a.req::<String>("q")?, a.opt("per")?, a.opt("kind")?)?),
