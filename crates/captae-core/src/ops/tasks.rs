@@ -42,6 +42,8 @@ pub async fn subtitle(core: &Core, id: i64, opts: SubOpts, embed: Option<Embed>,
     let title = tr!("{title} 的字幕", title = a.title);
     // 进度：放字幕轨只是照搬，几秒钟；烧进画面要重新编码，占四成
     let k = match embed {
+        // 要翻译时一共五步，取字幕、翻译、导出是前四步（subtitle::run 按四步报），放进视频是最后一步：正好对上界面的步骤
+        Some(_) if opts.translate_to.is_some() => 0.8,
         Some(Embed::Burn) => 0.6,
         Some(Embed::Track) => 0.9,
         None => 1.0,

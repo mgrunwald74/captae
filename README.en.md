@@ -88,6 +88,7 @@ Select an item in the Library, then on the right go to “Tools › Subtitles”
 - **Original**: “Site subtitles” downloads the site's own subtitles (YouTube, Bilibili and the like); if there are none, “Speech to text” recognizes them on this computer.
 - **Translation**: turn on “Translate to English” (it follows the interface language), and under “Translation” choose the video's own subtitles in that language, YouTube auto-translate, or the AI model from Settings.
   A track from the site is lined up with the original by time, line by line. YouTube auto-translations sometimes can't be downloaded again for a few minutes; if an AI model is set up, Captae then translates with it instead.
+  To set one up, go to “Settings › AI model”, choose a service (DeepSeek, OpenAI and so on) and add your own key; local Ollama and LM Studio don't need one. If “Model” is empty (Gemini, Ollama, LM Studio), type a model name too. This is separate from connecting an “AI assistant”.
 - **Subtitles show** “Original + translation” makes them bilingual: two lines per subtitle, the translation on top and the original below in a smaller size.
 - **Put subtitles in the video** (saves a new video, the original file isn't touched):
   - “Subtitle track”: no re-encoding, done in seconds. Turn them on or off and switch languages in the player's subtitle menu (QuickTime, iPhone, Apple TV, IINA and VLC all support it); there's a “translation + original” track and an original-only track. In MP4 the player decides how they look; MKV carries the look chosen below.

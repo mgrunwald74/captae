@@ -94,6 +94,8 @@
   "接口地址": "URL de l’API",
   "模型": "Modèle",
   "密钥（本地的可以不填）": "Clé (facultative en local)",
+  "还没填密钥": "clé manquante",
+  "去 {name} 的网站申请密钥": "Obtenir une clé sur le site de {name}",
   "让 AI 助手使用 Captae": "Autoriser les assistants IA à utiliser Captae",
   "Claude、Cursor 等可以帮你下载和找素材": "Claude, Cursor et d’autres peuvent télécharger et chercher dans la Bibliothèque pour vous",
   "帮助": "Aide",

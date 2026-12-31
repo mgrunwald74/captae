@@ -674,6 +674,17 @@
   gap: 12px;
   padding: 2px 0;
 }
+/* 「翻译成中文」还不能开：开关和名字照常变淡，下面说缺什么、「去设置」那一句不淡（原来一起淡到一半，看不清） */
+.lib-needai.ui-sw[data-disabled] .ui-sw__row {
+  opacity: 1;
+}
+.lib-needai .ui-sw__control,
+.lib-needai .ui-sw__label {
+  opacity: 0.5;
+}
+.lib-needai .cp-link {
+  cursor: pointer;
+}
 .lib-steps {
   padding: 2px 2px 0;
 }

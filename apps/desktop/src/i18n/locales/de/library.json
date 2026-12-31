@@ -429,7 +429,10 @@
     "one": "{n} Objekt ist noch ohne Kategorie",
     "other": "{n} Objekte sind noch ohne Kategorie"
   },
-  "先在设置里填 AI 模型": "Richte zuerst in den Einstellungen ein KI-Modell ein",
+  "要用 AI 模型翻译：在设置里选一家服务、填上密钥。连上「AI 助手」不算": "Zum Übersetzen brauchst du ein KI-Modell: Wähle in den Einstellungen einen Dienst und trag deinen Schlüssel ein. Ein verbundener „KI-Assistent“ reicht nicht",
+  "识别模型只管把声音转成文字。翻译还要一个 AI 模型：在设置里选一家服务、填上密钥": "Das Erkennungsmodell wandelt nur Ton in Text um. Zum Übersetzen brauchst du zusätzlich ein KI-Modell: Wähle in den Einstellungen einen Dienst und trag deinen Schlüssel ein",
+  "只把声音转成原文，不翻译；翻译用的是设置里的 AI 模型": "Wandelt Sprache nur in Text der Originalsprache um; übersetzt wird mit dem KI-Modell aus den Einstellungen",
+  "还没填 AI 模型的密钥": "Der Schlüssel für das KI-Modell fehlt noch",
   "用你在设置里填的 AI 模型翻译": "Nutzt das KI-Modell aus den Einstellungen",
   "没有放进分类": "Konnte nicht in die Kategorie verschoben werden",
   "{n}项放进了「{name}」": {
