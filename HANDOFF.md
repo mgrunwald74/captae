@@ -848,6 +848,23 @@ Linux r1 做完了：U8、V2、V4 没过，S1 做不了，其余必测都过（K
 Windows 用策略 `HKCU\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments` 打开调试端口，Playwright 连上去以后要 `page.emulateMedia({ colorScheme: null })`，不然一直是浅色；
 macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和附带程序取自上一版的 dmg，系统外观用私有框架 SkyLight 切。
 
+## 关窗口时留在后台、托盘（2026-12-31，分支 `claude/project-thread-m4ah70`，GitHub issue #13）
+
+微信群和 issue #13 都有人要。1.1.0 以前点关闭就是退出，三个系统都没有托盘。做法见 DESIGN 14.9。
+
+维护者没表过态、写的时候定下的：第一次点关闭先问，「以后都这样，不再问」默认勾着；macOS 留在程序坞里，不加菜单栏图标；没有托盘的 Linux 桌面改成最小化。
+
+测了什么：
+
+- Linux 真窗口（容器，Xvfb + openbox）：没有托盘、老式托盘（stalonetray）、StatusNotifierWatcher 三种情况下的弹窗、藏窗口、图标和菜单、退出；藏着时下载继续、正在放的视频停下；
+  `--background` 启动；连点关闭、问着时再关；退出后没有留下 aria2c。
+- macOS 真窗口（GitHub Actions，macOS 15，调试版）：红灯、⌘W、程序坞图标、全屏时关、藏着时退出、`--background` 启动。
+- Windows 真窗口（GitHub Actions，Server 2025，调试版）：窗口按钮和系统的关闭、溢出小窗口里的图标、左键打开、右键菜单退出、`--background` 启动后打开图标收掉、问着时再关。
+
+没测到：真的 GNOME（装了 AppIndicator 扩展）和 KDE 桌面；Wayland；Windows 10。
+
+测真窗口的脚本测完删了，要看翻这个分支的历史 `.github/e2e-tmp/`。
+
 ## 目录
 
 ```
