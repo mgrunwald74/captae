@@ -856,7 +856,7 @@ macOS 用调试版的 `CAPTAE_HOME/data/eval.js` 执行网页脚本，libmpv 和
 
 测了什么：
 
-- Linux 真窗口（容器，Xvfb + openbox）：没有托盘、老式托盘（stalonetray）、StatusNotifierWatcher 三种情况下的弹窗、藏窗口、图标和菜单、退出；藏着时下载继续、正在放的视频停下；
+- Linux 真窗口（容器，Xvfb + openbox）：没有托盘、老式托盘（stalonetray）、StatusNotifierWatcher 三种情况下的弹窗、藏窗口、图标和菜单、退出；藏着时下载继续，播放器和右栏小预览里正在放的、刚点了还没放出来的都停下；
   `--background` 启动；连点关闭、问着时再关；退出后没有留下 aria2c。
 - macOS 真窗口（GitHub Actions，macOS 15，调试版）：红灯、⌘W、程序坞图标、全屏时关、藏着时退出、`--background` 启动。
 - Windows 真窗口（GitHub Actions，Server 2025，调试版）：窗口按钮和系统的关闭、溢出小窗口里的图标、左键打开、右键菜单退出、`--background` 启动后打开图标收掉、问着时再关。

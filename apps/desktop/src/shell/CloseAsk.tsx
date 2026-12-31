@@ -26,7 +26,7 @@ export function CloseAskHost() {
       }),
     [],
   );
-  // 窗口藏起来了：正在放的停下，不然看不见窗口、声音还在响
+  // 窗口藏起来了：正在放的停下，不然看不见窗口、声音还在响。素材详情里的小预览自己停（library/Detail.tsx 的 LegacyPreview）
   useEffect(() => onEvent("window_hidden", pause), []);
 
   const choose = (choice: Choice) => {

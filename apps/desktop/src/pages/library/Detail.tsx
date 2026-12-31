@@ -33,7 +33,7 @@ import { t } from "@/i18n";
 import { fileSrc, invoke, native, platform } from "@/lib/bridge";
 import { bare, home } from "@/lib/format";
 import { getPref, setPref } from "@/lib/prefs";
-import { useApp } from "@/lib/store";
+import { onEvent, useApp } from "@/lib/store";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Collapse, Icon, IconSwap, TipIcon } from "@/parts";
 import { addTag, convert, copyLink, moveToTrash, openFile, openProject, openSnapshot, openSource, redownload, removeTag, REVEAL, revealFile, revealProject, shareToAI, useOp } from "./act";
@@ -219,6 +219,16 @@ export function LegacyPreview({ a, seek, onSeeked, onConvert, onBig }: { a: Asse
     }
     onSeeked?.();
   }, [seek?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 主窗口藏到后台了（shell/CloseAsk.tsx）：放着的停下；还没读出来的退回封面，免得读好了又放起来
+  useEffect(
+    () =>
+      onEvent("window_hidden", () => {
+        const m = media.current;
+        if (m && m.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) m.pause();
+        else setPlay(false);
+      }),
+    [],
+  );
   const onMeta = (e: { currentTarget: HTMLMediaElement }) => {
     if (pending.current != null) {
       e.currentTarget.currentTime = pending.current;

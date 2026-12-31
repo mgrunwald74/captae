@@ -2094,7 +2094,7 @@ Linux 的附带程序不放 `/usr/bin`：会和系统的 ffmpeg、aria2c 冲突�
 
 - 点主窗口的关闭（窗口按钮、Alt+F4、⌘W、任务栏里的关闭）看设置 `onClose`：空 = 先问（默认，老用户升级上来也是），`background` 留在后台，`quit` 退出（1.1.0 以前的样子）。
   在「设置 › 通用 › 关闭窗口时」改；弹窗里的「以后都这样，不再问」默认勾着，选完就存进 `onClose`。
-- 留在后台：主窗口藏起来，下载、订阅、录直播、插件和 MCP 的本机接口照常。藏之前发 `window_hidden`，页面把正在放的停下（`engine.ts` 的 `pause`）：不停的话 `<video>` 会接着出声。
+- 留在后台：主窗口藏起来，下载、订阅、录直播、插件和 MCP 的本机接口照常。藏之前发 `window_hidden`，页面把正在放的停下（播放器是 `engine.ts` 的 `pause`，Windows、Linux 右栏的小预览是 `Detail.tsx` 的 `LegacyPreview`；还在打开的也不再自己放起来）：不停的话 `<video>` 会接着出声。
 - 问的时候后端发 `close_ask`，页面弹窗，选完调 `close_choice`。页面卡住、弹窗出不来时也关得掉：问出来 1 秒以后再关一次就退出（1 秒以内算连点，不理）。
 - 托盘图标（Windows、Linux）：选了留在后台时一直在；没选的话只在窗口藏着时在，包括插件用 `--background` 拉起来的那种。左键打开窗口（Linux 上点哪个键都出菜单，由桌面定），
   菜单两项：打开 Captae、退出 Captae。窗口藏没藏自己记（`HIDDEN`），不问窗口：Linux 上刚调完 `show` 就问，问到的还是旧的。
