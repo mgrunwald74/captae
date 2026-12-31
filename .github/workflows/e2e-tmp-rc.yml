@@ -1,0 +1,64 @@
+# 临时：1.2.0 发版前在 Windows、macOS 真窗口上测，合并前删掉
+name: e2e-tmp rc
+on:
+  push:
+    branches: [claude/project-thread-3hb59a]
+    paths: ['.github/workflows/e2e-tmp-rc.yml', '.github/e2e-tmp/**']
+permissions:
+  contents: read
+  actions: read
+env: { GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}', RUN: '53014564413', PYTHONUTF8: '1' }
+jobs:
+  win:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - shell: bash
+        run: |
+          pip install --quiet websocket-client pillow pyautogui
+          for i in $(seq 120); do st=$(gh api "repos/$R/actions/runs/$RUN/jobs" --jq '.jobs[]|select(.name=="windows").status'); [ "$st" = completed ] && break; sleep 30; done
+          gh run download "$RUN" -R "$R" -n captae-windows -D new; gh release download v1.1.0 -R "$R" -p '*x64-setup.exe' -D old; find new old -type f
+      - shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $k = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'; New-Item $k -Force | Out-Null; Set-ItemProperty $k 'captae-desktop.exe' '--remote-debugging-port=9222 --remote-allow-origins=*'
+          $d = "$env:LOCALAPPDATA\Captae"
+          Start-Process (Get-ChildItem old -Recurse -Filter *setup.exe)[0].FullName -ArgumentList '/S' -Wait
+          python .github\e2e-tmp\t.py "$d\captae-desktop.exe" $d shots\old old
+          Start-Process (Get-ChildItem new -Recurse -Filter *setup.exe)[0].FullName -ArgumentList '/S' -Wait
+          (Get-Item "$d\captae-desktop.exe").VersionInfo.ProductVersion
+          python .github\e2e-tmp\t.py "$d\captae-desktop.exe" $d shots\new new
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: rc-win, path: shots, retention-days: 3 }
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - id: bin
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            target/debug/captae-desktop
+            target/debug/captae
+          key: mac-rc-${{ hashFiles('Cargo.lock', 'crates/**', 'apps/desktop/src/**', 'apps/desktop/src-tauri/**') }}
+      - if: steps.bin.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with: { toolchain: stable }
+      - if: steps.bin.outputs.cache-hit != 'true'
+        env: { TAURI_CONFIG: '{"identifier":"app.captae.rctest"}', CARGO_PROFILE_DEV_DEBUG: '0' }
+        run: |
+          (cd apps/desktop && npm ci --no-audit --no-fund >/dev/null && npx vite build | tail -1)
+          cargo build -p captae-desktop -p captae-cli 2>&1 | tail -5
+      - run: |
+          gh release download v1.1.0 -R "$R" -p '*aarch64.dmg' -O old.dmg; hdiutil attach -nobrowse -readonly -mountpoint /tmp/mnt old.dmg >/dev/null; cp -R /tmp/mnt/Captae.app /tmp/CaptaeRC.app; hdiutil detach /tmp/mnt >/dev/null
+          C=/tmp/CaptaeRC.app/Contents; cp target/debug/captae-desktop target/debug/captae $C/MacOS/; /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier app.captae.rctest' $C/Info.plist; codesign --force --deep -s - /tmp/CaptaeRC.app; ls $C/MacOS
+          export CAPTAE_LIBMPV=$C/Frameworks/libmpv.2.dylib
+          python3 .github/e2e-tmp/t.py $C/MacOS/captae-desktop $C/MacOS shots
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: rc-mac, path: shots, retention-days: 3 }
