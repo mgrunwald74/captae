@@ -132,7 +132,7 @@ def key(*seq):
         time.sleep(.6)
 def choose(path):
     time.sleep(3.5); shot("folder-dialog"); p = str(path)
-    if WIN: key(p.replace("/", "\\"), ("enter",))
+    if WIN: key(p.replace("/", "\\"), ("enter",)); time.sleep(1.5); key(("enter",))
     elif MAC: key(("cmd+shift+g",)); time.sleep(1); key(p, ("enter",)); time.sleep(1); key(("enter",))
     else: key(("ctrl+l",), p, ("enter",))
     time.sleep(1.5); shot("folder-chosen")
@@ -146,7 +146,7 @@ def s1():
     if MODE != "new": (DATA / "settings.json").write_text(json.dumps({"autoUpdate": False, "appAutoUpdate": False, "language": "zh-CN", "clipboard": False, "saveDir": str(SAVE)}), encoding="utf-8")
     A.start(); A.ev("localStorage.setItem('captae3:onboarded','true');setTimeout(()=>location.reload(),100)"); time.sleep(4)
     if MODE == "new": d = A.ev("return [document.body.innerText.includes('1.2.0'),(document.querySelector('dialog[open]')||{}).innerText||'',(await invoke('boot')).libraryCount]"); shot("updated"); ok("覆盖装以后：旧素材还在，弹更新说明", d[0] and d[2] == 1, d)
-    A.ev("const b=btn(/^(知道了|好)$/,document.querySelector('dialog[open]')||document);b&&b.click();return !!b")
+    A.ev("const b=btn(/^(知道了|好的?)$/,document.querySelector('dialog[open]')||document);b&&b.click();return !!b")
     b = A.ev("const s=(await invoke('boot')).settings;return {save:s.saveDir,ask:s.askDir,name:s.nameTemplate,embed:s.embedInfo,sponsor:s.skipSponsors,close:s.onClose}"); ok("全新打开，默认值", not b["ask"] and not b["sponsor"] and b["embed"] and not b["name"], b); shot("first")
 def s2():
     A.ev("await invoke('set_settings',{patch:{saveDir:%s}})" % json.dumps(str(SAVE))) if MODE == "new" else None; i = A.add(U + "clip-a.mp4"); j = A.until(i, done); ok("直链下完，存在保存位置", j["state"] == "done" and Path(j["path"]).is_file(), j)
