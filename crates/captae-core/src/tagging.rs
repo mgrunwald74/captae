@@ -79,8 +79,10 @@ pub fn chapters_cut(list: Vec<Chapter>, cuts: Option<&crate::sponsor::Cuts>) -> 
     let Some(c) = cuts.filter(|c| c.count() > 0) else { return list };
     list.into_iter()
         .filter_map(|x| {
+            // 按原视频的时间算还剩多少：剪出来的每段会多带几帧，按剪完的时间算，整章剪掉的也会剩下零点几秒
+            let left: f64 = c.keep.iter().map(|(a, b)| (b.min(x.end) - a.max(x.start)).max(0.0)).sum();
             let (start, end) = (c.at(x.start), c.at(x.end));
-            (end - start >= 0.1).then_some(Chapter { start, end, title: x.title })
+            (left >= 0.1 && end > start).then_some(Chapter { start, end, title: x.title })
         })
         .collect()
 }

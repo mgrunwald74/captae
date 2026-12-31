@@ -4230,7 +4230,7 @@ mod tests {
             }
         });
         std::env::set_var("CAPTAE_SPONSORBLOCK_API", &api);
-        let info = format!(r#"{{"id":"{id}","title":"With ads","duration":90,"ext":"mp4","extractor_key":"Youtube","width":160,"height":90,"formats":[{{"format_id":"18","width":160,"height":90,"vcodec":"avc1","acodec":"mp4a","ext":"mp4"}}]}}"#);
+        let info = format!(r#"{{"id":"{id}","title":"With ads","duration":90,"ext":"mp4","extractor_key":"Youtube","width":160,"height":90,"uploader":"Me","chapters":[{{"start_time":0,"end_time":20,"title":"open"}},{{"start_time":20,"end_time":40,"title":"ad"}},{{"start_time":40,"end_time":90,"title":"main"}}],"formats":[{{"format_id":"18","width":160,"height":90,"vcodec":"avc1","acodec":"mp4a","ext":"mp4"}}]}}"#);
         let fake = dir.path().join("yt-dlp");
         // 读信息、下字幕（写进 -P / -o 给的地方）、下视频
         crate::tools::testkit::write_script(
@@ -4285,6 +4285,17 @@ mod tests {
         assert!(ran() == 2 && full.asset_id != j.asset_id && full.sponsor.is_none(), "{full:?}");
         let fa = core.lib.get(full.asset_id.unwrap()).unwrap().unwrap();
         assert!((fa.duration.unwrap() - 90.0).abs() < 0.5 && p.exists() && crate::sponsor::of(&core, fa.id).is_none());
+
+        // 和自定义文件名、写进文件的章节一起用：名字照模板，章节跟着往前挪，整章被剪掉的不写
+        core.patch_settings(&serde_json::json!({"nameTemplate": "{author}/{title}"})).unwrap();
+        let named = run_job(&core, AddRequest { output_dir: Some(dir.path().join("named")), ..req(Some(true)) }).await;
+        let np = named.path.clone().unwrap();
+        assert_eq!(np, dir.path().join("named/Me/With ads.mp4"), "{:?}", named.log);
+        let o = std::process::Command::new(crate::tools::which("ffprobe").unwrap()).args(["-v", "error", "-show_chapters", "-of", "json"]).arg(&np).output().unwrap().stdout;
+        let v: serde_json::Value = serde_json::from_slice(&o).unwrap();
+        let ch: Vec<(String, i64)> = v["chapters"].as_array().unwrap().iter().map(|c| (c["tags"]["title"].as_str().unwrap().into(), c["start_time"].as_str().unwrap().parse::<f64>().unwrap().round() as i64)).collect();
+        assert_eq!(ch, [("open".to_string(), 0), ("main".to_string(), 20)]);
+        core.patch_settings(&serde_json::json!({"nameTemplate": ""})).unwrap();
 
         // 设置里打开，任务不用写；查不到时整个下载，说明原因（这里用「片头」让假服务报错）
         core.patch_settings(&serde_json::json!({"skipSponsors": true, "sponsorKinds": ["intro"]})).unwrap();
